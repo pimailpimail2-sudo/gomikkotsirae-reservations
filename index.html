@@ -353,7 +353,35 @@ input:focus, select:focus, textarea:focus {
 }
 .resv-row:active { transform: scale(.985); }
 .resv-row.is-cancel { opacity: .55; }
-.resv-row.is-done { opacity: .72; }
+.resv-row.is-done {
+  position: relative;
+  opacity: .5;
+}
+.resv-row.is-done::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 92px;
+  top: 50%;
+  height: 2px;
+  background: currentColor;
+  opacity: .6;
+  transform: translateY(-50%);
+  pointer-events: none;
+  border-radius: 2px;
+}
+.resv-row.is-done .resv-time,
+.resv-row.is-done .resv-name,
+.resv-row.is-done .resv-pax,
+.resv-row.is-done .resv-meta,
+.resv-row.is-done .resv-memo {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.resv-row.is-done .resv-right {
+  position: relative;
+  z-index: 1;
+}
 
 .resv-time {
   font-size: 18px;
