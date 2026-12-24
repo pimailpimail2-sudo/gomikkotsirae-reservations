@@ -1,4 +1,5 @@
 [
+  {"id":"naver_1448408480","source":"naver","date":"2026-12-25","time":"10:30","name":"김*진","pax":2,"paxDetail":"","seat":"홀/룸 (네이버)","phone":"","memo":"네이버 #1448408480 · 요청: ㄷㅎ","status":"confirmed","updatedAt":1798121838000},
   {"id":"naver_1443501870","source":"naver","date":"2026-12-25","time":"12:30","name":"신정은","pax":5,"paxDetail":"어른 4, 아이 1","seat":"홀 확정","phone":"010-9084-7280","memo":"유모차 · 브런치 생신 예약 (네이버 #1443501870)","status":"confirmed","updatedAt":1798115800000},
   {"id":"phone_20261225_1300_8963","source":"phone","date":"2026-12-25","time":"13:00","name":"김범수","pax":9,"paxDetail":"어른 6, 아이 3","seat":"룸 확정(합석 가능)","phone":"8963","memo":"","status":"confirmed","updatedAt":1798114620000},
   {"id":"phone_20261225_1900_pkr","source":"phone","date":"2026-12-25","time":"19:00","name":"박건룡","pax":5,"paxDetail":"성인 5","seat":"","phone":"","memo":"","status":"confirmed","updatedAt":1798115900000},
