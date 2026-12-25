@@ -65,6 +65,7 @@ GitHub Pages는 `gh-pages` 브랜치 루트(`/`)에서 서비스됩니다.
 - 실시간: `postgres_changes`(INSERT) 구독 + 탭 복귀/30초 재조회 폴백, 최근 100개 로드
 - 닉네임은 브라우저 `localStorage('chatSender')`에 저장 (첫 전송 시 입력)
 - 사진: 입력창 왼쪽 `📷` 버튼 → 긴 변 1280px·JPEG 품질 0.78로 자동 축소 → Storage 공개 버킷 `chat-images`에 업로드 후 `image_url`과 함께 메시지 저장. 썸네일을 누르면 전체화면 확대(라이트박스).
+- 알림음: 헤더의 `🔔`/`🔕` 버튼(`localStorage('chatSound')`, 기본 켜짐). 다른 사람이 보낸 새 메시지가 도착하면 `assets/siraeda.mp3`를 재생하고, 본인이 보낸 메시지에는 울리지 않습니다.
 - 내용을 비우려면 SQL Editor에서 `delete from public.chat_messages;`
 
 ### 읽음 수

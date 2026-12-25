@@ -1015,6 +1015,25 @@ input:focus, select:focus, textarea:focus {
   white-space: nowrap;
 }
 .chat-nick.is-empty { color: var(--quiet); }
+.chat-sound {
+  flex-shrink: 0;
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-sound:active { transform: scale(.95); }
+.chat-sound.is-off { opacity: .6; }
 .chat-nick-bar {
   display: flex;
   gap: 6px;
@@ -1261,6 +1280,7 @@ input:focus, select:focus, textarea:focus {
   }
   .chat-head-actions { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
   .chat-nick { font-size: 11px; padding: 4px 8px; max-width: 96px; min-width: 0; }
+  .chat-sound { width: 28px; height: 28px; font-size: 13px; }
   .chat-msgs { padding: 8px 7px; gap: 6px; }
   .chat-who { font-size: 10px; margin: 0 3px 2px; }
   .chat-day { font-size: 10px; padding: 2px 8px; }
@@ -1293,6 +1313,7 @@ input:focus, select:focus, textarea:focus {
   .chat-head { padding: 9px 10px; }
   .chat-head h2 { font-size: 14px; }
   .chat-nick { font-size: 11px; padding: 4px 9px; max-width: 120px; }
+  .chat-sound { width: 30px; height: 30px; font-size: 14px; }
   .chat-msgs { padding: 10px 9px; gap: 7px; }
   .chat-bubble { font-size: 13px; padding: 7px 10px; }
   .chat-at { font-size: 9px; }
@@ -1371,6 +1392,7 @@ input:focus, select:focus, textarea:focus {
   <div class="chat-head">
     <h2>고미꽃시래</h2>
     <div class="chat-head-actions">
+      <button type="button" class="chat-sound" id="chatSoundBtn" aria-label="알림음 끄기" title="알림음 끄기">🔔</button>
       <button type="button" class="chat-nick" id="chatNickBtn" title="닉네임 설정">이름 설정</button>
       <button type="button" class="btn small chat-close-btn" id="chatCloseBtn">닫기</button>
     </div>
@@ -2345,6 +2367,14 @@ input:focus, select:focus, textarea:focus {
   const chatLightbox = document.getElementById("chatLightbox");
   const chatLightboxImg = document.getElementById("chatLightboxImg");
   const chatLightboxClose = document.getElementById("chatLightboxClose");
+  const chatSoundBtn = document.getElementById("chatSoundBtn");
+  const CHAT_SOUND_KEY = "chatSound";
+  const siraedaAudio = new Audio("./assets/siraeda.mp3");
+  try { siraedaAudio.preload = "auto"; } catch (e) {}
+  let chatSoundOn = true;
+  try { chatSoundOn = localStorage.getItem(CHAT_SOUND_KEY) !== "off"; } catch (e) {}
+  const chatOwnIds = new Set();
+  let lastSoundedId = 0;
   const chatMq = window.matchMedia ? window.matchMedia("(min-width: 680px)") : null;
   const CHAT_CLIENT_KEY = "chatClientId";
 
@@ -2550,6 +2580,39 @@ input:focus, select:focus, textarea:focus {
     }
   }
 
+  function updateChatSoundBtn() {
+    chatSoundBtn.textContent = chatSoundOn ? "🔔" : "🔕";
+    const label = chatSoundOn ? "알림음 끄기" : "알림음 켜기";
+    chatSoundBtn.setAttribute("aria-label", label);
+    chatSoundBtn.title = label;
+    chatSoundBtn.classList.toggle("is-on", chatSoundOn);
+    chatSoundBtn.classList.toggle("is-off", !chatSoundOn);
+  }
+  function tryPlayChatSound() {
+    try {
+      siraedaAudio.currentTime = 0;
+      const p = siraedaAudio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      chatSoundBtn.dataset.ring = String(Date.now());
+    } catch (e) {}
+  }
+  function playIncomingChatSound(row) {
+    if (!chatSoundOn) return;
+    const id = Number(row && row.id);
+    if (!id || id <= lastSoundedId) return;
+    const sender = String((row && row.sender) || "직원");
+    if (sender === chatSender) return;
+    if (chatOwnIds.has(id)) return;
+    lastSoundedId = id;
+    tryPlayChatSound();
+  }
+  function toggleChatSound() {
+    chatSoundOn = !chatSoundOn;
+    try { localStorage.setItem(CHAT_SOUND_KEY, chatSoundOn ? "on" : "off"); } catch (e) {}
+    updateChatSoundBtn();
+    if (chatSoundOn) tryPlayChatSound();
+  }
+
   function renderChat(opts) {
     const forceBottom = !!(opts && opts.forceBottom);
     const nearBottom = chatMsgs.scrollHeight - chatMsgs.scrollTop - chatMsgs.clientHeight < 90;
@@ -2644,6 +2707,8 @@ input:focus, select:focus, textarea:focus {
       return Promise.resolve(false);
     }
     const countUnread = chatLoaded && !(opts && opts.quiet);
+    const wasFirstDone = chatFirstFetchDone;
+    const prevMax = chatMaxId;
     return sb.from("chat_messages")
       .select("id,sender,body,image_url,created_at")
       .order("id", { ascending: false })
@@ -2652,11 +2717,17 @@ input:focus, select:focus, textarea:focus {
         if (res.error) throw res.error;
         const rows = Array.isArray(res.data) ? res.data : [];
         let changed = false;
+        let newestIncoming = null;
         rows.slice().reverse().forEach(r => {
+          const rid = Number(r && r.id);
+          if (wasFirstDone && rid && rid > prevMax && !chatHas(rid)) {
+            if (String(r.sender || "직원") !== chatSender && !chatOwnIds.has(rid)) newestIncoming = r;
+          }
           if (ingestChatRow(r, countUnread)) changed = true;
         });
         chatLoaded = true;
         if (changed || !chatFirstFetchDone) { chatFirstFetchDone = true; renderChat(); }
+        if (newestIncoming) playIncomingChatSound(newestIncoming);
         markChatRead();
         return true;
       })
@@ -2672,10 +2743,12 @@ input:focus, select:focus, textarea:focus {
     if (!sb) return;
     sb.channel("chat-live")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, payload => {
-        const changed = ingestChatRow(payload && payload.new, true);
+        const row = payload && payload.new;
+        const changed = ingestChatRow(row, true);
         if (changed) {
           renderChat();
           markChatRead();
+          playIncomingChatSound(row);
         }
       })
       .subscribe();
@@ -2823,6 +2896,7 @@ input:focus, select:focus, textarea:focus {
         .single())
       .then(res => {
         if (res.error) throw res.error;
+        chatOwnIds.add(Number(res.data && res.data.id));
         ingestChatRow(res.data, false);
         chatInput.value = "";
         growChatInput();
@@ -2868,6 +2942,7 @@ input:focus, select:focus, textarea:focus {
       .single()
       .then(res => {
         if (res.error) throw res.error;
+        chatOwnIds.add(Number(res.data && res.data.id));
         ingestChatRow(res.data, false);
         chatInput.value = "";
         growChatInput();
@@ -2902,6 +2977,10 @@ input:focus, select:focus, textarea:focus {
   });
   chatLightboxClose.addEventListener("click", closeChatLightbox);
   chatLightbox.addEventListener("click", ev => { if (ev.target === chatLightbox) closeChatLightbox(); });
+  chatSoundBtn.addEventListener("click", toggleChatSound);
+  const unlockChatAudio = () => { try { siraedaAudio.load(); } catch (e) {} };
+  window.addEventListener("pointerdown", unlockChatAudio, { once: true, capture: true });
+  window.addEventListener("keydown", unlockChatAudio, { once: true, capture: true });
   chatSend.addEventListener("click", sendChat);
   chatInput.addEventListener("input", growChatInput);
   chatInput.addEventListener("keydown", ev => {
@@ -2934,6 +3013,7 @@ input:focus, select:focus, textarea:focus {
 
   updateChatNick();
   updateChatDot();
+  updateChatSoundBtn();
   renderChat();
 
   // 좌우 스와이프로 날짜 이동 (사진 갤러리처럼)
