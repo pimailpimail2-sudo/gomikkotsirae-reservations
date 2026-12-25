@@ -922,25 +922,23 @@ input:focus, select:focus, textarea:focus {
 .shell { display: block; }
 
 .chat-fab {
-  position: fixed;
-  left: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 35;
   appearance: none;
   border: 0;
+  width: 100%;
   background: var(--key);
   color: var(--on-key);
-  border-radius: 999px;
-  min-height: 52px;
-  padding: 0 20px;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 0 16px;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  box-shadow: var(--shadow);
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06);
   transition: transform 120ms ease-out;
 }
 .chat-fab:active { transform: scale(.97); }
@@ -1374,6 +1372,8 @@ input:focus, select:focus, textarea:focus {
           <button type="button" class="btn cal-open-btn" id="openCalBtn" aria-label="달력 열기">달력</button>
         </div>
       </div>
+
+      <button type="button" class="chat-fab" id="chatFab" aria-label="고미꽃시래 대화 열기">고미꽃시래 대화<span class="chat-dot" id="chatDot"></span></button>
     </div>
 
     <div class="card" id="listCard" style="min-width:0;touch-action:pan-y;">
@@ -1417,7 +1417,6 @@ input:focus, select:focus, textarea:focus {
 </div>
 
 <div class="chat-scrim" id="chatScrim"></div>
-<button type="button" class="chat-fab" id="chatFab" aria-label="고미꽃시래 대화 열기">대화<span class="chat-dot" id="chatDot"></span></button>
 
 <div class="fab-bar">
   <div class="fab-inner">
