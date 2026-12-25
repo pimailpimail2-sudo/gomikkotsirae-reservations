@@ -2724,7 +2724,67 @@ button.todo-tag {
   const chatSoundBtn = document.getElementById("chatSoundBtn");
   const CHAT_SOUND_KEY = "chatSound";
   const siraedaAudio = new Audio("./assets/siraeda.mp3");
-  try { siraedaAudio.preload = "auto"; } catch (e) {}
+  try { siraedaAudio.preload = "auto"; siraedaAudio.playsInline = true; } catch (e) {}
+  let chatAudioCtx = null;
+  let chatAudioBuffer = null;
+  let chatAudioLoading = false;
+  let chatAudioUnlocked = false;
+  function getChatAudioCtx() {
+    if (chatAudioCtx) return chatAudioCtx;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { chatAudioCtx = new Ctx(); } catch (e) { return null; }
+    return chatAudioCtx;
+  }
+  async function loadChatAudioBuffer() {
+    if (chatAudioBuffer || chatAudioLoading) return chatAudioBuffer;
+    const ctx = getChatAudioCtx();
+    if (!ctx) return null;
+    chatAudioLoading = true;
+    try {
+      const res = await fetch("./assets/siraeda.mp3", { cache: "force-cache" });
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      chatAudioBuffer = await ctx.decodeAudioData(arr);
+      return chatAudioBuffer;
+    } catch (e) {
+      return null;
+    } finally {
+      chatAudioLoading = false;
+    }
+  }
+  function unlockChatAudio() {
+    const ctx = getChatAudioCtx();
+    if (ctx) {
+      try {
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (e) {}
+      loadChatAudioBuffer();
+    }
+    if (!chatAudioUnlocked) {
+      try {
+        siraedaAudio.muted = true;
+        const p = siraedaAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            siraedaAudio.pause();
+            siraedaAudio.currentTime = 0;
+            siraedaAudio.muted = false;
+            chatAudioUnlocked = true;
+          }).catch(() => { siraedaAudio.muted = false; });
+        } else {
+          siraedaAudio.muted = false;
+        }
+      } catch (e) {
+        siraedaAudio.muted = false;
+      }
+    }
+  }
   let chatSoundOn = true;
   try { chatSoundOn = localStorage.getItem(CHAT_SOUND_KEY) !== "off"; } catch (e) {}
   const chatOwnIds = new Set();
@@ -2945,11 +3005,41 @@ button.todo-tag {
     chatSoundBtn.classList.toggle("is-off", !chatSoundOn);
   }
   function tryPlayChatSound() {
+    chatSoundBtn.dataset.ring = String(Date.now());
+    const ctx = getChatAudioCtx();
+    if (ctx && chatAudioBuffer) {
+      try {
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const src = ctx.createBufferSource();
+        src.buffer = chatAudioBuffer;
+        const gain = ctx.createGain();
+        gain.gain.value = 1.4;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+        return;
+      } catch (e) {}
+    } else if (ctx && !chatAudioBuffer) {
+      loadChatAudioBuffer().then(buf => {
+        if (!buf) return;
+        try {
+          if (ctx.state === "suspended") ctx.resume().catch(() => {});
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const gain = ctx.createGain();
+          gain.gain.value = 1.4;
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(0);
+        } catch (e) {}
+      });
+    }
     try {
+      siraedaAudio.muted = false;
+      siraedaAudio.volume = 1;
       siraedaAudio.currentTime = 0;
       const p = siraedaAudio.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
-      chatSoundBtn.dataset.ring = String(Date.now());
     } catch (e) {}
   }
   function playIncomingChatSound(row) {
@@ -3334,9 +3424,9 @@ button.todo-tag {
   chatLightboxClose.addEventListener("click", closeChatLightbox);
   chatLightbox.addEventListener("click", ev => { if (ev.target === chatLightbox) closeChatLightbox(); });
   chatSoundBtn.addEventListener("click", toggleChatSound);
-  const unlockChatAudio = () => { try { siraedaAudio.load(); } catch (e) {} };
-  window.addEventListener("pointerdown", unlockChatAudio, { once: true, capture: true });
-  window.addEventListener("keydown", unlockChatAudio, { once: true, capture: true });
+  window.addEventListener("pointerdown", unlockChatAudio, { capture: true });
+  window.addEventListener("touchstart", unlockChatAudio, { capture: true, passive: true });
+  window.addEventListener("keydown", unlockChatAudio, { capture: true });
   chatSend.addEventListener("click", sendChat);
   chatInput.addEventListener("input", growChatInput);
   chatInput.addEventListener("keydown", ev => {
