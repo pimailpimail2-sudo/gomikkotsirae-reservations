@@ -355,6 +355,39 @@ input:focus, select:focus, textarea:focus {
   line-height: 1.4;
   color: var(--quiet);
 }
+.owner-delete-wrap {
+  margin: 6px 0 8px;
+}
+.owner-delete-btn {
+  width: 100%;
+  background: rgb(220 38 38 / .10);
+  color: var(--cancel);
+  border: 1px solid rgb(220 38 38 / .25);
+}
+.owner-delete-confirm {
+  background: rgb(220 38 38 / .08);
+  border: 1px solid rgb(220 38 38 / .25);
+  border-radius: 14px;
+  padding: 12px;
+}
+.owner-delete-confirm-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cancel);
+}
+.owner-delete-confirm-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+.owner-delete-confirm .sheet-actions {
+  margin-top: 10px;
+}
+.btn.danger-solid {
+  background: var(--cancel);
+  color: #fff;
+}
 .date-picker-btn {
   min-width: 118px;
   width: auto;
@@ -1595,6 +1628,18 @@ button.todo-tag {
 
     <div class="error-text" id="formErr"></div>
 
+    <div class="owner-delete-wrap" id="ownerDeleteField" style="display:none;">
+      <button type="button" class="btn owner-delete-btn" id="deleteBtn" style="display:none;">🗑️ 이 예약 삭제</button>
+      <div class="owner-delete-confirm" id="deleteConfirmBox" style="display:none;">
+        <div class="owner-delete-confirm-title">정말 이 예약을 삭제할까요?</div>
+        <div class="owner-delete-confirm-desc">삭제한 예약은 되돌릴 수 없어요.</div>
+        <div class="sheet-actions">
+          <button type="button" class="btn" id="deleteCancelBtn">취소</button>
+          <button type="button" class="btn danger-solid" id="deleteConfirmBtn">영구 삭제</button>
+        </div>
+      </div>
+    </div>
+
     <div class="sheet-actions">
       <button type="button" class="btn primary" id="saveBtn">저장</button>
     </div>
@@ -1644,6 +1689,7 @@ button.todo-tag {
 
   const DATA_URL = "data/reservations.json";
   let remoteItems = [];
+  let deletedIds = new Set(); // 사장님이 삭제한 예약 id (public.reservation_deletions) — JSON·로컬 사본이 되살리지 않게 함
   let dataReady = false;
   let lastSync = 0;
   let jsonBridgeDone = false;
@@ -1721,6 +1767,7 @@ button.todo-tag {
     const map = {};
     remoteItems.forEach(r => { map[r.id] = r; });
     loadLocal().forEach(local => {
+      if (deletedIds.has(String(local.id))) return;
       const cur = map[local.id];
       if (!cur || (Number(local.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
         map[local.id] = local;
@@ -1729,12 +1776,53 @@ button.todo-tag {
     return Object.keys(map).map(k => map[k]);
   }
 
+  function fetchDeletedIds() {
+    if (!sb) return Promise.resolve(deletedIds);
+    return Promise.resolve(sb.from("reservation_deletions").select("id"))
+      .then(res => {
+        if (res && !res.error && Array.isArray(res.data)) {
+          deletedIds = new Set(res.data.map(x => String(x.id)));
+        }
+        return deletedIds;
+      })
+      .catch(() => deletedIds);
+  }
+
+  function purgeDeletedLocal() {
+    if (!deletedIds.size) return;
+    const dead = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(PREFIX)) continue;
+        if (deletedIds.has(k.slice(PREFIX.length))) dead.push(k);
+      }
+      dead.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+  }
+
+  function removeReservationLocal(id) {
+    const rid = String(id || "");
+    if (!rid) return false;
+    deletedIds.add(rid);
+    const before = remoteItems.length;
+    remoteItems = remoteItems.filter(r => r.id !== rid);
+    try { localStorage.removeItem(PREFIX + rid); } catch (e) {}
+    if (editingId === rid && sheetBackdrop && sheetBackdrop.classList.contains("open")) closeSheet();
+    return remoteItems.length !== before;
+  }
+
   function fetchSupabase() {
     if (!sb) return Promise.reject(new Error("Supabase client unavailable"));
-    return sb.from("reservations").select("*").then(res => {
+    return Promise.all([sb.from("reservations").select("*"), fetchDeletedIds()]).then(results => {
+      const res = results[0];
       if (res.error) throw res.error;
       if (!Array.isArray(res.data)) throw new Error("invalid reservations response");
+      const rowIds = new Set(res.data.map(r => String(r.id)));
+      // 이미 다시 살아 있는 예약 id는 삭제 기록에서 제외
+      deletedIds.forEach(id => { if (rowIds.has(id)) deletedIds.delete(id); });
       remoteItems = res.data.map(fromDb).filter(validRecord);
+      purgeDeletedLocal();
       dataReady = true;
       lastSync = Date.now();
       setSync("live");
@@ -1751,7 +1839,7 @@ button.todo-tag {
       .then(res => (res.ok ? res.json() : null))
       .then(json => {
         if (Array.isArray(json)) {
-          remoteItems = json.filter(validRecord);
+          remoteItems = json.filter(validRecord).filter(r => !deletedIds.has(String(r.id)));
         }
         dataReady = true;
       })
@@ -1793,6 +1881,7 @@ button.todo-tag {
     const remoteMap = {};
     remoteItems.forEach(r => { remoteMap[r.id] = r; });
     loadLocal().forEach(local => {
+      if (deletedIds.has(String(local.id))) return;
       const cur = remoteMap[local.id];
       if (!cur || (Number(local.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
         pushOne(local).then(row => {
@@ -1814,6 +1903,7 @@ button.todo-tag {
         const map = {};
         remoteItems.forEach(r => { map[r.id] = r; });
         json.filter(validRecord).forEach(j => {
+          if (deletedIds.has(String(j.id))) return;
           const cur = map[j.id];
           if (!cur || (Number(j.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
             const merged = (j.staffMemo === undefined && cur && cur.staffMemo)
@@ -1920,6 +2010,11 @@ button.todo-tag {
   const memoUnlockBtn = document.getElementById("memoUnlockBtn");
   const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
   const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
+  const ownerDeleteField = document.getElementById("ownerDeleteField");
+  const deleteBtn = document.getElementById("deleteBtn");
+  const deleteConfirmBox = document.getElementById("deleteConfirmBox");
+  const deleteCancelBtn = document.getElementById("deleteCancelBtn");
+  const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
   const OWNER_TOKEN_KEY = "gomikkotsirae_owner_token";
 
   function setSeg(container, val) {
@@ -2290,6 +2385,14 @@ button.todo-tag {
     });
   }
 
+  function resetDeleteConfirm() {
+    deleteConfirmBox.style.display = "none";
+    deleteConfirmBtn.disabled = false;
+    deleteConfirmBtn.textContent = "영구 삭제";
+    deleteBtn.disabled = false;
+    if (ownerDeleteField.style.display !== "none" && ownerUnlockedPin) deleteBtn.style.display = "inline-flex";
+  }
+
   function setOwnerLockUI(unlocked) {
     if (!editingId) {
       seatField.style.display = "flex";
@@ -2298,6 +2401,9 @@ button.todo-tag {
       ownerSeatEditField.style.display = "none";
       ownerMemoEditField.style.display = "none";
       ownerConfirmDoneField.style.display = "none";
+      ownerDeleteField.style.display = "none";
+      deleteBtn.style.display = "none";
+      resetDeleteConfirm();
       return;
     }
     seatField.style.display = "none";
@@ -2309,12 +2415,18 @@ button.todo-tag {
       seatInput.value = editingSeat;
       memoInput.value = editingMemo;
       ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
+      ownerDeleteField.style.display = "block";
+      deleteBtn.style.display = "inline-flex";
+      resetDeleteConfirm();
     } else {
       lockedSeatField.style.display = "flex";
       ownerMemoField.style.display = "flex";
       ownerSeatEditField.style.display = "none";
       ownerMemoEditField.style.display = "none";
       ownerConfirmDoneField.style.display = "none";
+      ownerDeleteField.style.display = "none";
+      deleteBtn.style.display = "none";
+      resetDeleteConfirm();
       lockedSeatText.textContent = editingSeat || "없음";
       lockedSeatText.classList.toggle("is-empty", !editingSeat);
       ownerMemoText.textContent = editingMemo || "없음";
@@ -2476,6 +2588,39 @@ button.todo-tag {
   lockedSeatField.addEventListener("click", requestOwnerUnlock);
   ownerMemoField.addEventListener("click", requestOwnerUnlock);
   ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
+
+  // 사장님 폰 전용 예약 삭제 (인라인 2단계 확인 → owner_delete_reservation RPC)
+  deleteBtn.addEventListener("click", () => {
+    if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
+    deleteBtn.style.display = "none";
+    deleteConfirmBox.style.display = "block";
+  });
+  deleteCancelBtn.addEventListener("click", resetDeleteConfirm);
+  deleteConfirmBtn.addEventListener("click", async () => {
+    if (!editingId || !ownerUnlockedPin) { resetDeleteConfirm(); notifyOwnerOnly(); return; }
+    const targetId = editingId;
+    deleteConfirmBtn.disabled = true;
+    deleteConfirmBtn.textContent = "삭제 중…";
+    try {
+      const ok = await callOwnerRpc("owner_delete_reservation", { p_pin: ownerUnlockedPin, p_id: targetId });
+      if (ok === true) {
+        removeReservationLocal(targetId);
+        editingId = null;
+        resetDeleteConfirm();
+        closeSheet();
+        render();
+        showToast("예약을 삭제했어요");
+      } else {
+        clearStoredOwnerToken();
+        resetDeleteConfirm();
+        showToast("사장님 인증이 풀렸어요. 사장님 폰 비밀 링크를 다시 열어 주세요", true);
+      }
+    } catch (err) {
+      console.warn("Owner delete failed:", err && err.message ? err.message : err);
+      resetDeleteConfirm();
+      showToast("삭제에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.", true);
+    }
+  });
 
   document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
   document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
@@ -2646,8 +2791,20 @@ button.todo-tag {
     if (!sb) return;
     sb.channel("reservations-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, payload => {
+        const evType = payload && payload.eventType;
+        if (evType === "DELETE") {
+          const oldId = payload.old && payload.old.id ? String(payload.old.id) : "";
+          if (!oldId) return;
+          removeReservationLocal(oldId);
+          dataReady = true;
+          lastSync = Date.now();
+          setSync("live");
+          render();
+          return;
+        }
         const row = payload && payload.new && payload.new.id ? fromDb(payload.new) : null;
         if (!row || !validRecord(row)) return;
+        if (deletedIds.has(String(row.id))) return;
         upsertRemoteItems(row);
         dataReady = true;
         lastSync = Date.now();
@@ -2686,10 +2843,15 @@ button.todo-tag {
   const siraedaAudio = new Audio("./assets/siraeda.mp3");
   try { siraedaAudio.preload = "auto"; siraedaAudio.playsInline = true; } catch (e) {}
   let chatAudioCtx = null;
-  let chatAudioBuffer = null;
-  let chatAudioLoading = false;
+  let chatAudioRaw = null;      // siraeda.mp3 원본 ArrayBuffer (로드 때는 받아만 두고 AudioContext는 만들지 않음)
+  let chatAudioRawLoading = false;
+  let chatAudioBuffer = null;   // 사용자 제스처 안에서 decodeAudioData로 만든 버퍼
+  let chatAudioDecoding = false;
   let chatAudioUnlocked = false;
+  let chatAudioUnlockProbe = false;
   let pendingChatSound = false;
+  // 사용자 제스처(click/touchend/pointerdown/keydown) 안에서만 호출할 것.
+  // 페이지 로드 때 new AudioContext()를 만들면 모바일 브라우저가 영구 suspended로 묶어 버립니다.
   function getChatAudioCtx() {
     if (chatAudioCtx) return chatAudioCtx;
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -2697,26 +2859,37 @@ button.todo-tag {
     try { chatAudioCtx = new Ctx(); } catch (e) { return null; }
     return chatAudioCtx;
   }
-  async function loadChatAudioBuffer() {
-    if (chatAudioBuffer || chatAudioLoading) return chatAudioBuffer;
-    const ctx = getChatAudioCtx();
+  function preloadChatAudioRaw() {
+    if (chatAudioRaw || chatAudioRawLoading) return;
+    chatAudioRawLoading = true;
+    fetch("./assets/siraeda.mp3", { cache: "force-cache" })
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(arr => { if (arr) chatAudioRaw = arr; })
+      .catch(() => {})
+      .then(() => { chatAudioRawLoading = false; });
+  }
+  async function decodeChatAudioBuffer() {
+    if (chatAudioBuffer || chatAudioDecoding) return chatAudioBuffer;
+    const ctx = chatAudioCtx;
     if (!ctx) return null;
-    chatAudioLoading = true;
+    chatAudioDecoding = true;
     try {
-      const res = await fetch("./assets/siraeda.mp3", { cache: "force-cache" });
-      if (!res.ok) return null;
-      const arr = await res.arrayBuffer();
-      chatAudioBuffer = await ctx.decodeAudioData(arr);
+      if (!chatAudioRaw) {
+        const res = await fetch("./assets/siraeda.mp3", { cache: "force-cache" });
+        if (!res.ok) return null;
+        chatAudioRaw = await res.arrayBuffer();
+      }
+      chatAudioBuffer = await ctx.decodeAudioData(chatAudioRaw.slice(0));
       return chatAudioBuffer;
     } catch (e) {
       return null;
     } finally {
-      chatAudioLoading = false;
+      chatAudioDecoding = false;
     }
   }
-  try { loadChatAudioBuffer(); } catch (e) {}
+  try { preloadChatAudioRaw(); } catch (e) {}
   function playFallbackTone() {
-    const ctx = getChatAudioCtx();
+    const ctx = chatAudioCtx; // 제스처 밖에서 새 AudioContext를 만들지 않음
     if (!ctx) return;
     try {
       if (ctx.state === "suspended") ctx.resume().catch(() => {});
@@ -2744,24 +2917,32 @@ button.todo-tag {
         src.connect(ctx.destination);
         src.start(0);
       } catch (e) {}
-      loadChatAudioBuffer();
+      decodeChatAudioBuffer();
     }
     if (!chatAudioUnlocked) {
       try {
+        chatAudioUnlockProbe = true;
         siraedaAudio.muted = true;
+        siraedaAudio.volume = 1;
         const p = siraedaAudio.play();
         if (p && typeof p.then === "function") {
           p.then(() => {
-            siraedaAudio.pause();
-            siraedaAudio.currentTime = 0;
+            if (chatAudioUnlockProbe) {
+              chatAudioUnlockProbe = false;
+              siraedaAudio.pause();
+              try { siraedaAudio.currentTime = 0; } catch (e) {}
+            }
             siraedaAudio.muted = false;
             chatAudioUnlocked = true;
             if (pendingChatSound && chatSoundOn) { pendingChatSound = false; tryPlayChatSound(); }
-          }).catch(() => { siraedaAudio.muted = false; });
+          }).catch(() => { chatAudioUnlockProbe = false; siraedaAudio.muted = false; });
         } else {
+          chatAudioUnlockProbe = false;
           siraedaAudio.muted = false;
+          chatAudioUnlocked = true;
         }
       } catch (e) {
+        chatAudioUnlockProbe = false;
         siraedaAudio.muted = false;
       }
     } else if (pendingChatSound && chatSoundOn) {
@@ -2990,55 +3171,42 @@ button.todo-tag {
   }
   function tryPlayChatSound() {
     chatSoundBtn.dataset.ring = String(Date.now());
-    const ctx = getChatAudioCtx();
+    try { if (navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch (e) {}
+    const ctx = chatAudioCtx;
     if (ctx && chatAudioBuffer && ctx.state === "running") {
       try {
         const src = ctx.createBufferSource();
         src.buffer = chatAudioBuffer;
         const gain = ctx.createGain();
-        gain.gain.value = 1.6;
+        gain.gain.value = 1.8;
         src.connect(gain);
         gain.connect(ctx.destination);
         src.start(0);
+        pendingChatSound = false;
         return;
       } catch (e) {}
-    } else if (ctx && ctx.state === "suspended") {
-      try { ctx.resume().catch(() => {}); } catch (e) {}
     }
-    if (ctx && !chatAudioBuffer) {
-      loadChatAudioBuffer().then(buf => {
-        if (!buf) { playFallbackTone(); return; }
-        try {
-          if (ctx.state === "suspended") ctx.resume().catch(() => {});
-          const src = ctx.createBufferSource();
-          src.buffer = buf;
-          const gain = ctx.createGain();
-          gain.gain.value = 1.6;
-          src.connect(gain);
-          gain.connect(ctx.destination);
-          src.start(0);
-        } catch (e) { playFallbackTone(); }
-      });
-    }
+    // new Audio()를 새로 만들지 않고, 제스처로 잠금 해제해 둔 단일 siraedaAudio 객체를 재사용
+    let playPromise = null;
     try {
-      const a = new Audio("./assets/siraeda.mp3");
-      a.volume = 1;
-      const p = a.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          pendingChatSound = true;
-          try {
-            siraedaAudio.muted = false;
-            siraedaAudio.volume = 1;
-            siraedaAudio.currentTime = 0;
-            const p2 = siraedaAudio.play();
-            if (p2 && typeof p2.catch === "function") p2.catch(() => {});
-          } catch (e2) {}
-        });
-      }
+      siraedaAudio.muted = false;
+      siraedaAudio.volume = 1;
+      try { siraedaAudio.currentTime = 0; } catch (e) {}
+      playPromise = siraedaAudio.play();
     } catch (e) {
+      playPromise = null;
+    }
+    const onBlocked = () => {
       pendingChatSound = true;
       playFallbackTone();
+      showToast("🔔 알림음 대기 중 · 화면을 한 번 누르면 소리 켜져요");
+    };
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.then(() => { pendingChatSound = false; }).catch(onBlocked);
+    } else if (playPromise === null) {
+      onBlocked();
+    } else {
+      pendingChatSound = false;
     }
   }
   function playIncomingChatSound(row) {
@@ -3055,7 +3223,19 @@ button.todo-tag {
     chatSoundOn = !chatSoundOn;
     try { localStorage.setItem(CHAT_SOUND_KEY, chatSoundOn ? "on" : "off"); } catch (e) {}
     updateChatSoundBtn();
-    if (chatSoundOn) tryPlayChatSound();
+    if (chatSoundOn) {
+      unlockChatAudio();
+      // 클릭 제스처 안이므로 잠금 해제된 단일 siraedaAudio를 곧바로 재생
+      chatAudioUnlockProbe = false;
+      chatAudioUnlocked = true;
+      try {
+        siraedaAudio.muted = false;
+        siraedaAudio.volume = 1;
+        siraedaAudio.currentTime = 0;
+        const p = siraedaAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => { pendingChatSound = true; });
+      } catch (e) { pendingChatSound = true; }
+    }
   }
 
   function renderChat(opts) {
@@ -3425,6 +3605,8 @@ button.todo-tag {
   chatSoundBtn.addEventListener("click", toggleChatSound);
   window.addEventListener("pointerdown", unlockChatAudio, { capture: true });
   window.addEventListener("touchstart", unlockChatAudio, { capture: true, passive: true });
+  window.addEventListener("touchend", unlockChatAudio, { capture: true, passive: true });
+  window.addEventListener("click", unlockChatAudio, { capture: true });
   window.addEventListener("keydown", unlockChatAudio, { capture: true });
   chatSend.addEventListener("click", sendChat);
   chatInput.addEventListener("input", growChatInput);
