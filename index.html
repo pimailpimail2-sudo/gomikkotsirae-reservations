@@ -1314,7 +1314,7 @@ button.todo-tag {
   cursor: pointer;
 }
 
-@media (max-width: 679px) {
+@media (max-width: 559px) {
   .chat-panel {
     position: fixed;
     left: 0;
@@ -1340,10 +1340,10 @@ button.todo-tag {
   body.chat-open { overflow: hidden; }
 }
 
-@media (min-width: 680px) {
+@media (min-width: 560px) {
   .shell {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(165px, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(150px, 1fr);
     gap: 10px;
     align-items: start;
     max-width: 1240px;
@@ -1390,7 +1390,7 @@ button.todo-tag {
     padding-right: calc((100% - 10px) / 4 + 10px);
   }
 }
-@media (min-width: 680px) and (max-width: 899px) {
+@media (min-width: 560px) and (max-width: 899px) {
   .chat-inputrow { flex-wrap: wrap; gap: 4px; }
   .chat-inputrow textarea { order: 1; flex: 1 1 100%; min-height: 34px; padding: 7px 8px; }
   .chat-img-btn { order: 2; width: 32px; min-height: 32px; font-size: 14px; }
@@ -2967,7 +2967,7 @@ button.todo-tag {
   try { chatSoundOn = localStorage.getItem(CHAT_SOUND_KEY) !== "off"; } catch (e) {}
   const chatOwnIds = new Set();
   let lastSoundedId = 0;
-  const chatMq = window.matchMedia ? window.matchMedia("(min-width: 680px)") : null;
+  const chatMq = window.matchMedia ? window.matchMedia("(min-width: 560px)") : null;
   const CHAT_CLIENT_KEY = "chatClientId";
 
   let chatSender = "";
