@@ -945,6 +945,15 @@ input:focus, select:focus, textarea:focus {
   transition: transform 120ms ease-out;
 }
 .chat-fab:active { transform: scale(.97); }
+.chat-fab.has-unread {
+  background: #EA580C;
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px rgb(234 88 12 / .45);
+}
+.chat-fab.has-unread .chat-dot {
+  background: #FFFFFF;
+  color: #EA580C;
+}
 .chat-dot {
   display: none;
   align-items: center;
@@ -2576,10 +2585,12 @@ input:focus, select:focus, textarea:focus {
     if (chatUnread > 0) {
       chatDot.textContent = chatUnread > 9 ? "9+" : String(chatUnread);
       chatDot.style.display = "inline-flex";
+      chatFab.classList.add("has-unread");
       chatFab.setAttribute("aria-label", "고미꽃시래 대화 열기 (새 메시지 " + chatUnread + "개)");
     } else {
       chatDot.textContent = "";
       chatDot.style.display = "none";
+      chatFab.classList.remove("has-unread");
       chatFab.setAttribute("aria-label", "고미꽃시래 대화 열기");
     }
   }
