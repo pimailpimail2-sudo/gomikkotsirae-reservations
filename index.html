@@ -378,6 +378,16 @@ input:focus, select:focus, textarea:focus {
   flex-direction: column;
   gap: 8px;
 }
+@keyframes resv-slide-from-right {
+  from { transform: translateX(28px); opacity: .7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes resv-slide-from-left {
+  from { transform: translateX(-28px); opacity: .7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.resv-list.slide-from-right { animation: resv-slide-from-right 180ms ease-out; }
+.resv-list.slide-from-left { animation: resv-slide-from-left 180ms ease-out; }
 .resv-row {
   background: var(--fill);
   border-radius: 14px;
@@ -966,7 +976,7 @@ input:focus, select:focus, textarea:focus {
       </div>
     </div>
 
-    <div class="card" style="min-width:0;">
+    <div class="card" id="listCard" style="min-width:0;">
       <div class="list-head">
         <h2 id="listTitle">예약 목록</h2>
         <span id="listCount">0건</span>
@@ -1519,7 +1529,12 @@ input:focus, select:focus, textarea:focus {
     });
   }
 
-  function render() {
+  function render(opts) {
+    if (opts && opts.slide) {
+      listEl.classList.remove("slide-from-left", "slide-from-right");
+      void listEl.offsetWidth;
+      listEl.classList.add(opts.slide === "from-right" ? "slide-from-right" : "slide-from-left");
+    }
     const all = loadAll();
     const tStr = todayStr();
 
@@ -1563,6 +1578,12 @@ input:focus, select:focus, textarea:focus {
         render();
       });
       dateStrip.appendChild(btn);
+    }
+
+    const activeChip = dateStrip.querySelector(".date-chip.active");
+    if (activeChip && dateStrip.dataset.centeredDate !== selectedDate) {
+      dateStrip.dataset.centeredDate = selectedDate;
+      activeChip.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
     }
 
     const dayAll = all.filter(r => r.date === selectedDate);
@@ -1897,6 +1918,66 @@ input:focus, select:focus, textarea:focus {
         else if (status === "CLOSED") setSync("connecting");
       });
   }
+
+  // 좌우 스와이프로 날짜 이동 (사진 갤러리처럼)
+  const listCard = document.getElementById("listCard");
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeActive = false;
+
+  function shouldIgnoreSwipe(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    if (target.closest(".date-scroll")) return true;
+    if (target.closest("input, textarea, select, button")) return true;
+    if (target.closest(".backdrop.open")) return true;
+    return false;
+  }
+
+  function shiftDate(delta) {
+    selectedDate = addDays(selectedDate, delta);
+    sessionStorage.setItem("viewDate", selectedDate);
+    render({ slide: delta > 0 ? "from-right" : "from-left" });
+  }
+
+  listCard.addEventListener("touchstart", (ev) => {
+    if (document.querySelector(".backdrop.open") || shouldIgnoreSwipe(ev.target)) {
+      swipeActive = false;
+      return;
+    }
+    if (!ev.touches || ev.touches.length !== 1) {
+      swipeActive = false;
+      return;
+    }
+    swipeStartX = ev.touches[0].clientX;
+    swipeStartY = ev.touches[0].clientY;
+    swipeActive = true;
+  }, { passive: true });
+
+  listCard.addEventListener("touchmove", (ev) => {
+    if (!swipeActive || !ev.touches || !ev.touches[0]) return;
+    const dx = ev.touches[0].clientX - swipeStartX;
+    const dy = ev.touches[0].clientY - swipeStartY;
+    // 세로 스크롤로 판단되면 스와이프 취소 (스크롤 방해 금지)
+    if (Math.abs(dy) > Math.abs(dx) * 1.3 && Math.abs(dy) > 12) swipeActive = false;
+  }, { passive: true });
+
+  listCard.addEventListener("touchend", (ev) => {
+    if (!swipeActive) return;
+    swipeActive = false;
+    const t = ev.changedTouches && ev.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - swipeStartX;
+    const dy = t.clientY - swipeStartY;
+    if (Math.abs(dx) < 55) return;
+    if (Math.abs(dx) <= Math.abs(dy) * 1.3) return;
+    shiftDate(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  listCard.addEventListener("touchcancel", () => { swipeActive = false; }, { passive: true });
+
+  listEl.addEventListener("animationend", () => {
+    listEl.classList.remove("slide-from-left", "slide-from-right");
+  });
 
   render();
   loadRemote();
