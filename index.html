@@ -2090,8 +2090,12 @@ button.todo-tag {
 
   function needsFollowUp(r) {
     if ((r.status || "confirmed") !== "confirmed") return false;
-    const text = ((r.seat || "") + " " + (r.memo || "") + " " + (r.staffMemo || "")).trim();
-    return /(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(text);
+    const raw = ((r.seat || "") + " " + (r.memo || "") + " " + (r.staffMemo || "")).trim();
+    const cleaned = raw.replace(/(통화|전화|연락|확인|확정|안내|처리)\s*완료/g, "");
+    if (/(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/.test(raw) && !/(미확정|확인\s*필요|확인\s*요망|전화\s*해야|통화\s*필요|연락\s*필요|비면\s*변경|자리\s*비면)/.test(cleaned)) {
+      return false;
+    }
+    return /(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(cleaned);
   }
 
   function fmtShortDate(dateStr) {
@@ -2524,8 +2528,17 @@ button.todo-tag {
   function applyConfirmedOwnerFields() {
     seatInput.value = cleanFollowUpText(seatInput.value);
     memoInput.value = cleanFollowUpText(memoInput.value);
-    showToast("확인 대기 문구를 정리했어요. 내용을 확인한 뒤 저장을 눌러 주세요.");
-    try { seatInput.focus(); } catch (e) {}
+    if (needsFollowUp({ status: "confirmed", seat: seatInput.value, memo: memoInput.value, staffMemo: fStaffMemo.value })) {
+      const m = memoInput.value.trim();
+      memoInput.value = m ? (m + " · 확인완료") : "확인완료";
+    }
+    const saveBtnEl = document.getElementById("saveBtn");
+    if (saveBtnEl) {
+      showToast("확인 완료 처리 중… 일반 목록으로 이동해요");
+      saveBtnEl.click();
+    } else {
+      showToast("확인 대기 문구를 정리했어요. 내용을 확인한 뒤 저장을 눌러 주세요.");
+    }
   }
 
   function handleTodoTap(item) {
