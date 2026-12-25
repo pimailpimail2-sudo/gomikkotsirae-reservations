@@ -38,6 +38,8 @@
   --cancel: #DC2626;
   --amber: #B45309;
   --amber-bg: rgb(180 83 9 / .10);
+  --staff: #475569;
+  --staff-bg: rgb(71 85 105 / .12);
   --resv: #DB2777;
   --resv-bg: rgb(236 72 153 / .16);
   --shadow: 0 8px 28px rgb(0 0 0 / .14);
@@ -60,6 +62,8 @@
     --cancel: #F87171;
     --amber: #FBBF24;
     --amber-bg: rgb(251 191 36 / .14);
+    --staff: #94A3B8;
+    --staff-bg: rgb(148 163 184 / .18);
     --resv: #F472B6;
     --resv-bg: rgb(244 114 182 / .24);
     --shadow: 0 12px 32px rgb(0 0 0 / .5);
@@ -276,6 +280,40 @@ input[type="date"], input[type="time"], input[type="number"], input[type="text"]
 input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 2px var(--key);
 }
+.locked-memo {
+  background: var(--fill);
+  border: 1px dashed rgb(107 112 120 / .4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: default;
+}
+.locked-memo-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+.locked-memo-head .lock-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--quiet);
+  background: rgb(107 112 120 / .16);
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.locked-memo-text {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .date-picker-btn {
   min-width: 118px;
   width: auto;
@@ -374,7 +412,8 @@ input:focus, select:focus, textarea:focus {
 .resv-row.is-done .resv-name,
 .resv-row.is-done .resv-pax,
 .resv-row.is-done .resv-meta,
-.resv-row.is-done .resv-memo {
+.resv-row.is-done .resv-memo,
+.resv-row.is-done .resv-staff {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
@@ -431,6 +470,30 @@ input:focus, select:focus, textarea:focus {
   color: var(--text);
   opacity: .85;
   line-height: 1.35;
+}
+.resv-staff {
+  margin-top: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--staff);
+  line-height: 1.35;
+}
+.staff-tag {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--staff);
+  background: var(--staff-bg);
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.resv-staff-text {
+  min-width: 0;
+  word-break: break-word;
 }
 .resv-right {
   display: flex;
@@ -988,9 +1051,16 @@ input:focus, select:focus, textarea:focus {
         <input type="tel" id="fPhone" placeholder="예: 010-1234-5678 또는 8963" maxlength="25">
       </div>
 
+      <div class="field full" id="ownerMemoField" style="display:none;">
+        <div class="locked-memo" aria-label="고정 메모 (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 고정 메모 <span class="lock-tag">수정 불가</span></div>
+          <div class="locked-memo-text" id="ownerMemoText"></div>
+        </div>
+      </div>
+
       <div class="field full">
-        <label for="fMemo">기타 요구사항</label>
-        <textarea id="fMemo" rows="2" placeholder="예: 아기의자 1개, 제육 증정, 룸 비면 변경" maxlength="200"></textarea>
+        <label for="fStaffMemo">직원 메모 (자리 배정 · 추가 전달)</label>
+        <textarea id="fStaffMemo" rows="2" placeholder="예: 3번 테이블 배정, 창가 이동, 아기의자 추가" maxlength="200"></textarea>
       </div>
 
       <div class="field full" id="statusField" style="display:none;">
@@ -1092,6 +1162,7 @@ input:focus, select:focus, textarea:focus {
       seat: row.seat || "",
       phone: row.phone || "",
       memo: row.memo || "",
+      staffMemo: row.staffMemo || "",
       status: row.status || "confirmed",
       updatedAt: Number(row.updatedAt) || 0
     };
@@ -1224,7 +1295,10 @@ input:focus, select:focus, textarea:focus {
         json.filter(validRecord).forEach(j => {
           const cur = map[j.id];
           if (!cur || (Number(j.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
-            pushOne(j).then(row => {
+            const merged = (j.staffMemo === undefined && cur && cur.staffMemo)
+              ? Object.assign({}, j, { staffMemo: cur.staffMemo })
+              : j;
+            pushOne(merged).then(row => {
               upsertRemoteItems(row);
               lastSync = Date.now();
               render();
@@ -1253,6 +1327,7 @@ input:focus, select:focus, textarea:focus {
 
   let selectedDate = sessionStorage.getItem("viewDate") || todayStr();
   let editingId = null;
+  let editingMemo = "";
   let formSource = "phone";
   let formStatus = "confirmed";
 
@@ -1305,7 +1380,9 @@ input:focus, select:focus, textarea:focus {
   const fPaxDetail = document.getElementById("fPaxDetail");
   const fSeat = document.getElementById("fSeat");
   const fPhone = document.getElementById("fPhone");
-  const fMemo = document.getElementById("fMemo");
+  const fStaffMemo = document.getElementById("fStaffMemo");
+  const ownerMemoField = document.getElementById("ownerMemoField");
+  const ownerMemoText = document.getElementById("ownerMemoText");
   const statusField = document.getElementById("statusField");
   const formErr = document.getElementById("formErr");
 
@@ -1382,7 +1459,7 @@ input:focus, select:focus, textarea:focus {
 
   function needsFollowUp(r) {
     if ((r.status || "confirmed") !== "confirmed") return false;
-    const text = ((r.seat || "") + " " + (r.memo || "")).trim();
+    const text = ((r.seat || "") + " " + (r.memo || "") + " " + (r.staffMemo || "")).trim();
     return /(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(text);
   }
 
@@ -1423,6 +1500,7 @@ input:focus, select:focus, textarea:focus {
       const subParts = [];
       if (r.seat) subParts.push(r.seat);
       if (r.memo) subParts.push(r.memo);
+      if (r.staffMemo) subParts.push("직원: " + r.staffMemo);
       const sub = document.createElement("div");
       sub.className = "todo-sub";
       sub.textContent = subParts.join(" · ");
@@ -1597,6 +1675,20 @@ input:focus, select:focus, textarea:focus {
         main.appendChild(memo);
       }
 
+      if (r.staffMemo) {
+        const staff = document.createElement("div");
+        staff.className = "resv-staff";
+        const staffTag = document.createElement("span");
+        staffTag.className = "staff-tag";
+        staffTag.textContent = "직원";
+        const staffText = document.createElement("span");
+        staffText.className = "resv-staff-text";
+        staffText.textContent = r.staffMemo;
+        staff.appendChild(staffTag);
+        staff.appendChild(staffText);
+        main.appendChild(staff);
+      }
+
       const right = document.createElement("div");
       right.className = "resv-right";
       const quickBtn = document.createElement("button");
@@ -1643,7 +1735,10 @@ input:focus, select:focus, textarea:focus {
       fPaxDetail.value = item.paxDetail || "";
       fSeat.value = item.seat || "";
       fPhone.value = item.phone || "";
-      fMemo.value = item.memo || "";
+      editingMemo = item.memo || "";
+      ownerMemoText.textContent = editingMemo;
+      ownerMemoField.style.display = editingMemo ? "flex" : "none";
+      fStaffMemo.value = item.staffMemo || "";
       statusField.style.display = "flex";
       updateSeatChips();
     } else {
@@ -1658,7 +1753,10 @@ input:focus, select:focus, textarea:focus {
       fPaxDetail.value = "";
       fSeat.value = "";
       fPhone.value = "";
-      fMemo.value = "";
+      editingMemo = "";
+      ownerMemoText.textContent = "";
+      ownerMemoField.style.display = "none";
+      fStaffMemo.value = "";
       statusField.style.display = "none";
       updateSeatChips();
     }
@@ -1769,7 +1867,8 @@ input:focus, select:focus, textarea:focus {
       paxDetail: fPaxDetail.value.trim(),
       seat: fSeat.value.trim(),
       phone: fPhone.value.trim(),
-      memo: fMemo.value.trim(),
+      memo: editingId ? editingMemo : "",
+      staffMemo: fStaffMemo.value.trim(),
       status: editingId ? formStatus : "confirmed",
       updatedAt: Date.now()
     };
