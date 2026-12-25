@@ -56,6 +56,16 @@ GitHub Pages는 `gh-pages` 브랜치 루트(`/`)에서 서비스됩니다.
 
 반영까지 보통 30초~2분 걸립니다.
 
+## 직원 대화 (실시간)
+
+넓은 화면(680px 이상)에서는 예약 보드 오른쪽에 고정된 대화창이, 좁은 화면에서는 왼쪽 아래 `대화` 버튼(읽지 않은 새 메시지 배지)으로 여는 시트가 표시됩니다.
+
+- 테이블: `public.chat_messages` (`id` bigserial PK, `sender` text, `body` text, `created_at` timestamptz)
+- RLS: anon select/insert 허용 (본문 1~500자, 이름 1~30자), update/delete 불가
+- 실시간: `postgres_changes`(INSERT) 구독 + 탭 복귀/30초 재조회 폴백, 최근 100개 로드
+- 닉네임은 브라우저 `localStorage('chatSender')`에 저장 (첫 전송 시 입력)
+- 내용을 비우려면 SQL Editor에서 `delete from public.chat_messages;`
+
 ## 파일
 
 - `index.html` — 화면과 동작 전부 (Supabase JS는 CDN에서 로드)
