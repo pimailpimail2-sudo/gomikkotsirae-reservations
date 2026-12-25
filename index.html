@@ -949,7 +949,7 @@ input:focus, select:focus, textarea:focus {
       </div>
     </div>
 
-    <div class="card" id="listCard" style="min-width:0;">
+    <div class="card" id="listCard" style="min-width:0;touch-action:pan-y;">
       <div class="list-head">
         <h2 id="listTitle">예약 목록</h2>
         <span id="listCount">0건</span>
@@ -1937,8 +1937,8 @@ input:focus, select:focus, textarea:focus {
     if (!t) return;
     const dx = t.clientX - swipeStartX;
     const dy = t.clientY - swipeStartY;
-    if (Math.abs(dx) < 55) return;
-    if (Math.abs(dx) <= Math.abs(dy) * 1.3) return;
+    if (Math.abs(dx) < 42) return;
+    if (Math.abs(dx) <= Math.abs(dy) * 1.15) return;
     shiftDate(dx < 0 ? 1 : -1);
   }, { passive: true });
 
