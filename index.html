@@ -314,6 +314,45 @@ input:focus, select:focus, textarea:focus {
   white-space: pre-wrap;
   word-break: break-word;
 }
+.locked-memo-text.is-empty {
+  color: var(--faint);
+}
+.lock-edit-btn {
+  appearance: none;
+  border: 0;
+  background: rgb(107 112 120 / .16);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  line-height: 1.2;
+  cursor: pointer;
+  flex-shrink: 0;
+  min-height: 24px;
+}
+.lock-edit-btn:active { transform: scale(.96); }
+.lock-edit-btn.unlocked {
+  background: rgb(5 150 105 / .14);
+  color: var(--done);
+}
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.confirm-done-btn {
+  width: 100%;
+  background: rgb(5 150 105 / .12);
+  color: var(--done);
+}
+.confirm-done-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
 .date-picker-btn {
   min-width: 118px;
   width: auto;
@@ -917,6 +956,14 @@ input:focus, select:focus, textarea:focus {
   padding: 4px 8px;
   border-radius: 999px;
 }
+button.todo-tag {
+  appearance: none;
+  border: 0;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
 
 /* ===== 직원 대화 (실시간) ===== */
 .shell { display: block; }
@@ -1496,9 +1543,16 @@ input:focus, select:focus, textarea:focus {
       </div>
       <div class="field" id="lockedSeatField" style="display:none;">
         <div class="locked-memo" aria-label="홀/룸 · 확정 여부 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <span class="lock-tag">수정 불가</span></div>
+          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <span class="lock-tag">수정 불가</span><button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 수정</button></div>
           <div class="locked-memo-text" id="lockedSeatText"></div>
         </div>
+      </div>
+      <div class="field" id="ownerSeatEditField" style="display:none;">
+        <div class="field-head">
+          <label for="seatInput">🔓 홀/룸 · 확정 여부</label>
+          <button type="button" class="lock-edit-btn unlocked" id="seatLockBtn">🔓 잠그기</button>
+        </div>
+        <input type="text" id="seatInput" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="40">
       </div>
       <div class="field">
         <label for="fPhone">연락처 (선택)</label>
@@ -1507,8 +1561,19 @@ input:focus, select:focus, textarea:focus {
 
       <div class="field full" id="ownerMemoField" style="display:none;">
         <div class="locked-memo" aria-label="고정 메모 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 고정 메모 <span class="lock-tag">수정 불가</span></div>
+          <div class="locked-memo-head">🔒 고정 메모 <span class="lock-tag">수정 불가</span><button type="button" class="lock-edit-btn" id="memoUnlockBtn">🔒 수정</button></div>
           <div class="locked-memo-text" id="ownerMemoText"></div>
+        </div>
+      </div>
+      <div class="field full" id="ownerMemoEditField" style="display:none;">
+        <div class="field-head">
+          <label for="memoInput">🔓 고정 메모</label>
+          <button type="button" class="lock-edit-btn unlocked" id="memoLockBtn">🔓 잠그기</button>
+        </div>
+        <textarea id="memoInput" rows="2" placeholder="고정 메모를 입력하세요" maxlength="300"></textarea>
+        <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
+          <button type="button" class="btn confirm-done-btn" id="ownerConfirmDoneBtn">✅ 확인 완료 (일반 목록으로 이동)</button>
+          <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
         </div>
       </div>
 
@@ -1543,6 +1608,23 @@ input:focus, select:focus, textarea:focus {
     <div class="sheet-actions">
       <button type="button" class="btn" id="doneCancelBtn">아니오</button>
       <button type="button" class="btn primary" id="doneConfirmBtn">완료 처리</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="pinBackdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle" style="z-index: 70;">
+  <div class="sheet" style="max-width: 340px; gap: 12px;">
+    <div class="sheet-head" style="margin-bottom: 2px;">
+      <h3 id="pinModalTitle">사장님 비밀번호 입력</h3>
+    </div>
+    <div class="field">
+      <label for="ownerPinInput">사장님 비밀번호</label>
+      <input type="password" id="ownerPinInput" inputmode="numeric" autocomplete="off" placeholder="비밀번호 입력" maxlength="32">
+    </div>
+    <div class="error-text" id="pinErr"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="pinCancelBtn">취소</button>
+      <button type="button" class="btn primary" id="pinConfirmBtn">확인</button>
     </div>
   </div>
 </div>
@@ -1783,6 +1865,9 @@ input:focus, select:focus, textarea:focus {
   let editingId = null;
   let editingMemo = "";
   let editingSeat = "";
+  let editingNeedsFollowUp = false;
+  let ownerUnlockedPin = null; // 이 탭 메모리에만 유지 (localStorage 저장 금지)
+  let pendingTodoItem = null;
   let formSource = "phone";
   let formStatus = "confirmed";
 
@@ -1843,6 +1928,21 @@ input:focus, select:focus, textarea:focus {
   const ownerMemoText = document.getElementById("ownerMemoText");
   const statusField = document.getElementById("statusField");
   const formErr = document.getElementById("formErr");
+  const ownerSeatEditField = document.getElementById("ownerSeatEditField");
+  const ownerMemoEditField = document.getElementById("ownerMemoEditField");
+  const seatInput = document.getElementById("seatInput");
+  const memoInput = document.getElementById("memoInput");
+  const seatUnlockBtn = document.getElementById("seatUnlockBtn");
+  const memoUnlockBtn = document.getElementById("memoUnlockBtn");
+  const seatLockBtn = document.getElementById("seatLockBtn");
+  const memoLockBtn = document.getElementById("memoLockBtn");
+  const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
+  const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
+  const pinBackdrop = document.getElementById("pinBackdrop");
+  const ownerPinInput = document.getElementById("ownerPinInput");
+  const pinErr = document.getElementById("pinErr");
+  const pinConfirmBtn = document.getElementById("pinConfirmBtn");
+  const pinCancelBtn = document.getElementById("pinCancelBtn");
 
   function setSeg(container, val) {
     const btns = container.querySelectorAll("button");
@@ -1966,13 +2066,14 @@ input:focus, select:focus, textarea:focus {
       main.appendChild(title);
       if (subParts.length > 0) main.appendChild(sub);
 
-      const tag = document.createElement("span");
+      const tag = document.createElement("button");
+      tag.type = "button";
       tag.className = "todo-tag";
-      tag.textContent = "수정/확인";
+      tag.textContent = ownerUnlockedPin ? "수정/확인" : "🔒 수정/확인";
 
       row.appendChild(main);
       row.appendChild(tag);
-      row.addEventListener("click", () => openSheet(r));
+      row.addEventListener("click", () => handleTodoTap(r));
       todoList.appendChild(row);
     });
   }
@@ -2191,10 +2292,165 @@ input:focus, select:focus, textarea:focus {
     });
   }
 
-  function openSheet(item) {
+  function callOwnerRpc(fnName, payload) {
+    const url = window.SUPABASE_URL;
+    const key = window.SUPABASE_ANON_KEY;
+    if (typeof url !== "string" || !url || typeof key !== "string" || !key) {
+      return Promise.reject(new Error("Supabase config unavailable"));
+    }
+    return fetch(url + "/rest/v1/rpc/" + fnName, {
+      method: "POST",
+      headers: {
+        "apikey": key,
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload || {})
+    }).then(res => {
+      if (!res.ok) throw new Error("RPC " + fnName + " failed (" + res.status + ")");
+      return res.json();
+    });
+  }
+
+  function setOwnerLockUI(unlocked) {
+    if (!editingId) {
+      seatField.style.display = "flex";
+      lockedSeatField.style.display = "none";
+      ownerMemoField.style.display = "none";
+      ownerSeatEditField.style.display = "none";
+      ownerMemoEditField.style.display = "none";
+      ownerConfirmDoneField.style.display = "none";
+      return;
+    }
+    seatField.style.display = "none";
+    if (unlocked) {
+      lockedSeatField.style.display = "none";
+      ownerMemoField.style.display = "none";
+      ownerSeatEditField.style.display = "flex";
+      ownerMemoEditField.style.display = "flex";
+      seatInput.value = editingSeat;
+      memoInput.value = editingMemo;
+      ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
+    } else {
+      lockedSeatField.style.display = "flex";
+      ownerMemoField.style.display = "flex";
+      ownerSeatEditField.style.display = "none";
+      ownerMemoEditField.style.display = "none";
+      ownerConfirmDoneField.style.display = "none";
+      lockedSeatText.textContent = editingSeat || "없음";
+      lockedSeatText.classList.toggle("is-empty", !editingSeat);
+      ownerMemoText.textContent = editingMemo || "없음";
+      ownerMemoText.classList.toggle("is-empty", !editingMemo);
+      seatInput.value = editingSeat;
+      memoInput.value = editingMemo;
+    }
+  }
+
+  function openPinModal(forTodoItem) {
+    pendingTodoItem = forTodoItem || null;
+    pinErr.textContent = "";
+    ownerPinInput.value = "";
+    pinBackdrop.classList.add("open");
+    setTimeout(() => { try { ownerPinInput.focus(); } catch (e) {} }, 60);
+  }
+
+  function closePinModal() {
+    pendingTodoItem = null;
+    ownerPinInput.value = "";
+    pinErr.textContent = "";
+    pinBackdrop.classList.remove("open");
+  }
+
+  function lockOwnerFields() {
+    ownerUnlockedPin = null;
+    if (editingId) setOwnerLockUI(false);
+    render();
+  }
+
+  function requestOwnerUnlock() {
+    if (!editingId) return;
+    if (ownerUnlockedPin) {
+      setOwnerLockUI(true);
+      return;
+    }
+    openPinModal(null);
+  }
+
+  function confirmOwnerPin() {
+    const pin = ownerPinInput.value;
+    if (!pin) {
+      pinErr.textContent = "비밀번호를 입력해 주세요.";
+      return;
+    }
+    pinErr.textContent = "";
+    pinConfirmBtn.disabled = true;
+    callOwnerRpc("verify_owner_pin", { p_pin: pin }).then(ok => {
+      if (ok === true) {
+        ownerUnlockedPin = pin;
+        ownerPinInput.value = "";
+        pinBackdrop.classList.remove("open");
+        if (pendingTodoItem) {
+          const target = pendingTodoItem;
+          pendingTodoItem = null;
+          openSheet(target, { unlock: true });
+        } else if (editingId) {
+          setOwnerLockUI(true);
+        }
+        render();
+      } else {
+        pinErr.textContent = "비밀번호가 맞지 않아요";
+        showToast("비밀번호가 맞지 않아요", true);
+        try { ownerPinInput.select(); } catch (e) {}
+      }
+    }).catch(err => {
+      console.warn("Owner PIN verify failed:", err && err.message ? err.message : err);
+      showToast("비밀번호를 확인하지 못했어요. 연결을 확인해 주세요.", true);
+    }).then(() => {
+      pinConfirmBtn.disabled = false;
+    });
+  }
+
+  function cleanFollowUpText(value) {
+    let t = String(value || "");
+    t = t.replace(/\s*\(?\s*미확정\s*\)?/g, "확정");
+    t = t.replace(/\s*\(?\s*확인\s*필요\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*확인\s*요망\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*전화\s*해야\s*함\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*전화\s*바람\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*통화\s*필요\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*통화\s*바람\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*연락\s*필요\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*연락\s*바람\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*룸\s*자리\s*비면\s*변경\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*자리\s*비면\s*변경\s*\)?/g, "");
+    t = t.replace(/\s*희망\s*/g, " ");
+    t = t.replace(/\(\s*확정\s*\)/g, "확정");
+    t = t.replace(/\(\s*\)/g, "");
+    t = t.replace(/\s{2,}/g, " ");
+    t = t.replace(/^[\s·,]+|[\s·,]+$/g, "");
+    return t.trim();
+  }
+
+  function applyConfirmedOwnerFields() {
+    seatInput.value = cleanFollowUpText(seatInput.value);
+    memoInput.value = cleanFollowUpText(memoInput.value);
+    showToast("확인 대기 문구를 정리했어요. 내용을 확인한 뒤 저장을 눌러 주세요.");
+    try { seatInput.focus(); } catch (e) {}
+  }
+
+  function handleTodoTap(item) {
+    if (ownerUnlockedPin) {
+      openSheet(item, { unlock: true });
+      return;
+    }
+    openPinModal(item);
+  }
+
+  function openSheet(item, opts) {
     formErr.textContent = "";
     if (item) {
       editingId = item.id;
+      editingNeedsFollowUp = needsFollowUp(item);
       sheetTitle.textContent = "예약 수정";
       formSource = item.source || "phone";
       formStatus = item.status || "confirmed";
@@ -2205,17 +2461,14 @@ input:focus, select:focus, textarea:focus {
       fPaxDetail.value = item.paxDetail || "";
       editingSeat = item.seat || "";
       fSeat.value = editingSeat;
-      seatField.style.display = "none";
-      lockedSeatText.textContent = editingSeat;
-      lockedSeatField.style.display = editingSeat ? "flex" : "none";
       fPhone.value = item.phone || "";
       editingMemo = item.memo || "";
-      ownerMemoText.textContent = editingMemo;
-      ownerMemoField.style.display = editingMemo ? "flex" : "none";
       fStaffMemo.value = item.staffMemo || "";
       statusField.style.display = "flex";
+      setOwnerLockUI(!!(opts && opts.unlock) && !!ownerUnlockedPin);
     } else {
       editingId = null;
+      editingNeedsFollowUp = false;
       sheetTitle.textContent = "예약 추가";
       formSource = "phone";
       formStatus = "confirmed";
@@ -2226,15 +2479,11 @@ input:focus, select:focus, textarea:focus {
       fPaxDetail.value = "";
       editingSeat = "";
       fSeat.value = "";
-      seatField.style.display = "flex";
-      lockedSeatText.textContent = "";
-      lockedSeatField.style.display = "none";
       fPhone.value = "";
       editingMemo = "";
-      ownerMemoText.textContent = "";
-      ownerMemoField.style.display = "none";
       fStaffMemo.value = "";
       statusField.style.display = "none";
+      setOwnerLockUI(false);
     }
     setSeg(document.getElementById("statusSeg"), formStatus);
     sheetBackdrop.classList.add("open");
@@ -2243,6 +2492,26 @@ input:focus, select:focus, textarea:focus {
   function closeSheet() {
     sheetBackdrop.classList.remove("open");
   }
+
+  seatUnlockBtn.addEventListener("click", requestOwnerUnlock);
+  memoUnlockBtn.addEventListener("click", requestOwnerUnlock);
+  seatLockBtn.addEventListener("click", lockOwnerFields);
+  memoLockBtn.addEventListener("click", lockOwnerFields);
+  ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
+  pinConfirmBtn.addEventListener("click", confirmOwnerPin);
+  pinCancelBtn.addEventListener("click", closePinModal);
+  pinBackdrop.addEventListener("click", (ev) => {
+    if (ev.target === pinBackdrop) closePinModal();
+  });
+  ownerPinInput.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" && !ev.isComposing && ev.keyCode !== 229) {
+      ev.preventDefault();
+      confirmOwnerPin();
+    }
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && pinBackdrop.classList.contains("open")) closePinModal();
+  });
 
   document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
   document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
@@ -2300,7 +2569,7 @@ input:focus, select:focus, textarea:focus {
     });
   });
 
-  document.getElementById("saveBtn").addEventListener("click", () => {
+  document.getElementById("saveBtn").addEventListener("click", async () => {
     const date = fDate.value.trim();
     const time = fTime.value.trim();
     const name = fName.value.trim();
@@ -2319,6 +2588,12 @@ input:focus, select:focus, textarea:focus {
       return;
     }
 
+    const isEdit = !!editingId;
+    const unlocked = isEdit && !!ownerUnlockedPin;
+    const ownerSeat = unlocked ? seatInput.value.trim() : editingSeat;
+    const ownerMemo = unlocked ? memoInput.value.trim() : editingMemo;
+    const ownerChanged = unlocked && (ownerSeat !== editingSeat || ownerMemo !== editingMemo);
+
     const obj = {
       id: editingId || newId(),
       source: formSource,
@@ -2327,18 +2602,82 @@ input:focus, select:focus, textarea:focus {
       name: name,
       pax: pax,
       paxDetail: fPaxDetail.value.trim(),
-      seat: editingId ? editingSeat : fSeat.value.trim(),
+      seat: isEdit ? editingSeat : fSeat.value.trim(),
       phone: fPhone.value.trim(),
-      memo: editingId ? editingMemo : "",
+      memo: isEdit ? editingMemo : "",
       staffMemo: fStaffMemo.value.trim(),
-      status: editingId ? formStatus : "confirmed",
+      status: isEdit ? formStatus : "confirmed",
       updatedAt: Date.now()
     };
-    saveOne(obj);
-    selectedDate = date;
-    sessionStorage.setItem("viewDate", date);
-    closeSheet();
-    render();
+
+    if (!sb) {
+      saveOne(obj);
+      selectedDate = date;
+      sessionStorage.setItem("viewDate", date);
+      closeSheet();
+      render();
+      return;
+    }
+
+    const saveBtn = document.getElementById("saveBtn");
+    saveBtn.disabled = true;
+    try {
+      // 1) 일반 필드는 기존과 동일하게 upsert (seat/memo는 DB 트리거가 원본을 지켜 줍니다)
+      localStorage.setItem(PREFIX + obj.id, JSON.stringify(obj));
+      upsertRemoteItems(obj);
+      const row = await pushOne(obj);
+      upsertRemoteItems(row);
+      lastSync = Date.now();
+
+      if (ownerChanged) {
+        // 2) 사장님 비밀번호로 확인된 경우에만 RPC로 seat/memo를 실제 수정
+        const ok = await callOwnerRpc("owner_update_reservation", {
+          p_pin: ownerUnlockedPin,
+          p_id: editingId,
+          p_seat: ownerSeat,
+          p_memo: ownerMemo
+        });
+        if (ok === true) {
+          editingSeat = ownerSeat;
+          editingMemo = ownerMemo;
+          editingNeedsFollowUp = false;
+          // 서버가 기록한 최종 행(updatedAt 포함)을 바로 읽어 로컬 사본을 맞춘 뒤 전체 재조회
+          try {
+            const freshRes = await sb.from("reservations").select("*").eq("id", editingId).single();
+            if (!freshRes.error && freshRes.data) {
+              const fresh = fromDb(freshRes.data);
+              localStorage.setItem(PREFIX + fresh.id, JSON.stringify(fresh));
+              upsertRemoteItems(fresh);
+            } else {
+              localStorage.removeItem(PREFIX + editingId);
+            }
+          } catch (e) {
+            try { localStorage.removeItem(PREFIX + editingId); } catch (e2) {}
+          }
+        } else {
+          ownerUnlockedPin = null;
+          setOwnerLockUI(false);
+          render();
+          showToast("비밀번호가 맞지 않아 고정 내용은 바뀌지 않았어요", true);
+          return;
+        }
+      }
+
+      selectedDate = date;
+      sessionStorage.setItem("viewDate", date);
+      closeSheet();
+      render();
+
+      if (ownerChanged) {
+        fetchSupabase().catch(() => {});
+        render();
+      }
+    } catch (err) {
+      console.warn("Supabase save failed:", err && err.message ? err.message : err);
+      showToast("저장에 실패했어요. 인터넷 연결을 확인하고 다시 저장해 주세요.", true);
+    } finally {
+      saveBtn.disabled = false;
+    }
   });
 
   function subscribeRealtime() {

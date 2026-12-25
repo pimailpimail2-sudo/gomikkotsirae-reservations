@@ -46,6 +46,11 @@
 - 자동화에서 REST로 upsert할 때: `POST {SUPABASE_URL}/rest/v1/reservations?on_conflict=id`,
   헤더 `apikey`, `Authorization: Bearer <publishable key>`, `Prefer: resolution=merge-duplicates`
 
+## 고정 메모 (사장님 비밀번호)
+
+- 예약 수정 창의 `홀/룸 · 확정 여부`와 `고정 메모`는 잠겨 있으며, `🔒 수정`을 누르고 사장님 비밀번호를 확인하면 그 탭에서만 잠금이 풀려 수정할 수 있습니다.
+- 상단 `확인 · 연락 필요한 예약`의 `🔒 수정/확인`도 같은 비밀번호로만 열리며, 확인 후 저장하면 일반 예약 목록으로 옮겨집니다.
+
 ## 배포 구조 (중요)
 
 GitHub Pages는 `gh-pages` 브랜치 루트(`/`)에서 서비스됩니다.
