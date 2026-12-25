@@ -582,6 +582,8 @@ input:focus, select:focus, textarea:focus {
 @media (min-width: 680px) {
   .backdrop { align-items: center; }
   .summary-grid { gap: 12px; }
+}
+@media (min-width: 1080px) {
   .layout {
     display: grid;
     grid-template-columns: 320px minmax(0, 1fr);
@@ -1151,12 +1153,12 @@ input:focus, select:focus, textarea:focus {
 @media (min-width: 680px) {
   .shell {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 16px;
+    grid-template-columns: minmax(0, 2fr) minmax(190px, 1fr);
+    gap: 12px;
     align-items: start;
     max-width: 1240px;
     margin: 0 auto;
-    padding: 0 16px;
+    padding: 0 12px;
   }
   .wrap {
     max-width: none;
@@ -1170,10 +1172,36 @@ input:focus, select:focus, textarea:focus {
     margin-top: 16px;
     box-shadow: 0 1px 2px rgb(0 0 0 / .04);
   }
+  .chat-head { padding: 10px 10px; gap: 6px; }
+  .chat-head h2 { font-size: 14px; }
+  .chat-nick { font-size: 11px; padding: 4px 8px; }
+  .chat-msgs { padding: 10px 8px; }
+  .chat-bubble { font-size: 13px; padding: 7px 10px; }
+  .chat-inputrow { padding: 8px; gap: 6px; }
+  .chat-inputrow textarea { font-size: 13px; padding: 9px 10px; min-height: 40px; }
+  .chat-send { padding: 0 10px; font-size: 13px; min-height: 40px; }
   .chat-fab, .chat-scrim, .chat-close-btn { display: none !important; }
   .fab-inner {
+    max-width: 1216px;
+    padding-right: calc((100% - 12px) / 3 + 12px);
+  }
+}
+@media (min-width: 1024px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+    padding: 0 16px;
+  }
+  .chat-head { padding: 12px 14px; }
+  .chat-head h2 { font-size: 15px; }
+  .chat-msgs { padding: 12px; }
+  .chat-bubble { font-size: 14px; padding: 8px 11px; }
+  .chat-inputrow { padding: 10px; gap: 8px; }
+  .chat-inputrow textarea { font-size: 14px; padding: 10px 12px; min-height: 44px; }
+  .chat-send { padding: 0 14px; font-size: 14px; min-height: 44px; }
+  .fab-inner {
     max-width: 1208px;
-    padding-right: 316px;
+    padding-right: 336px;
   }
 }
 </style>
@@ -1250,7 +1278,7 @@ input:focus, select:focus, textarea:focus {
   </div>
   <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="직원 대화 메시지"></div>
   <div class="chat-inputrow">
-    <textarea id="chatInput" rows="1" maxlength="500" placeholder="메시지를 입력하세요 (최대 500자)" aria-label="메시지 입력"></textarea>
+    <textarea id="chatInput" rows="1" maxlength="500" placeholder="메시지 입력" aria-label="메시지 입력"></textarea>
     <button type="button" class="btn primary chat-send" id="chatSend">전송</button>
   </div>
 </aside>
