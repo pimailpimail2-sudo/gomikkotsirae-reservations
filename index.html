@@ -921,15 +921,18 @@ input:focus, select:focus, textarea:focus {
 /* ===== 직원 대화 (실시간) ===== */
 .shell { display: block; }
 
+.chat-fab-row {
+  display: flex;
+  justify-content: flex-end;
+}
 .chat-fab {
   appearance: none;
   border: 0;
-  width: 100%;
   background: var(--key);
   color: var(--on-key);
-  border-radius: 14px;
-  min-height: 44px;
-  padding: 0 16px;
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 18px;
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -937,8 +940,8 @@ input:focus, select:focus, textarea:focus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+  gap: 6px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08);
   transition: transform 120ms ease-out;
 }
 .chat-fab:active { transform: scale(.97); }
@@ -1290,7 +1293,7 @@ input:focus, select:focus, textarea:focus {
   .chat-inputrow textarea { font-size: 12px; padding: 7px 8px; min-height: 36px; border-radius: 12px; }
   .chat-send { padding: 0 9px; font-size: 12px; min-height: 36px; border-radius: 12px; }
   .chat-img-btn { width: 34px; min-height: 36px; font-size: 15px; border-radius: 11px; }
-  .chat-fab, .chat-scrim, .chat-close-btn { display: none !important; }
+  .chat-fab-row, .chat-fab, .chat-scrim, .chat-close-btn { display: none !important; }
   .fab-inner {
     max-width: 1220px;
     padding-right: calc((100% - 10px) / 4 + 10px);
@@ -1373,7 +1376,9 @@ input:focus, select:focus, textarea:focus {
         </div>
       </div>
 
-      <button type="button" class="chat-fab" id="chatFab" aria-label="고미꽃시래 대화 열기">고미꽃시래 대화<span class="chat-dot" id="chatDot"></span></button>
+      <div class="chat-fab-row">
+        <button type="button" class="chat-fab" id="chatFab" aria-label="고미꽃시래 대화 열기">대화<span class="chat-dot" id="chatDot"></span></button>
+      </div>
     </div>
 
     <div class="card" id="listCard" style="min-width:0;touch-action:pan-y;">
