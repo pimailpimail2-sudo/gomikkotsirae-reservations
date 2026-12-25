@@ -606,6 +606,90 @@ input:focus, select:focus, textarea:focus {
   padding: 2px 8px 6px;
 }
 
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  display: inline-block;
+  flex-shrink: 0;
+}
+.sync-badge[data-state="live"] { color: var(--done); }
+.sync-badge[data-state="live"] .sync-dot {
+  background: var(--done);
+  box-shadow: 0 0 0 3px rgb(5 150 105 / .16);
+  animation: syncPulse 2.4s ease-in-out infinite;
+}
+.sync-badge[data-state="connecting"] { color: var(--amber); }
+.sync-badge[data-state="connecting"] .sync-dot { background: var(--amber); }
+.sync-badge[data-state="error"] { color: var(--cancel); }
+.sync-badge[data-state="error"] .sync-dot { background: var(--cancel); }
+@keyframes syncPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.quick-chip {
+  appearance: none;
+  border: 1px solid transparent;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0 12px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.quick-chip:active { transform: scale(.96); }
+.quick-chip.active {
+  background: var(--resv-bg);
+  color: var(--resv);
+  border-color: var(--resv);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  max-width: min(92vw, 420px);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 80;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error { background: var(--cancel); color: #FFFFFF; }
+
 .cal-open-btn {
   min-height: 52px;
   min-width: 68px;
@@ -779,7 +863,7 @@ input:focus, select:focus, textarea:focus {
   <div class="top">
     <div class="brand">
       <h1>고미꽃시래 예약 보드</h1>
-      <p class="sub">날짜별 · 시간순 예약 현황</p>
+      <p class="sub">날짜별 · 시간순 예약 현황<span class="sync-badge" id="syncBadge" data-state="connecting" role="status" aria-live="polite"><span class="sync-dot"></span><span id="syncText">연결 중…</span></span></p>
     </div>
     <button type="button" class="btn small" id="jumpTodayBtn">오늘</button>
   </div>
@@ -828,7 +912,7 @@ input:focus, select:focus, textarea:focus {
     </div>
   </div>
 
-  <p class="footer-note">완료 표시 · 새로 추가한 예약은 이 기기에만 저장됩니다.</p>
+  <p class="footer-note">추가 · 수정 · 완료 표시는 모든 직원 화면에 실시간으로 반영됩니다.</p>
 </div>
 
 <div class="fab-bar">
@@ -892,6 +976,12 @@ input:focus, select:focus, textarea:focus {
       <div class="field">
         <label for="fSeat">홀/룸 · 확정 여부</label>
         <input type="text" id="fSeat" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="40">
+        <div class="quick-chips" id="seatChips" role="group" aria-label="홀/룸 빠른 선택">
+          <button type="button" class="quick-chip" data-seat="홀 확정">홀 확정</button>
+          <button type="button" class="quick-chip" data-seat="룸 확정">룸 확정</button>
+          <button type="button" class="quick-chip" data-seat="창가 자리 확정">창가 자리 확정</button>
+          <button type="button" class="quick-chip" data-seat="미정">미정</button>
+        </div>
       </div>
       <div class="field">
         <label for="fPhone">연락처 (선택)</label>
@@ -933,6 +1023,10 @@ input:focus, select:focus, textarea:focus {
   </div>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
   const PREFIX = "resv:";
@@ -961,6 +1055,54 @@ input:focus, select:focus, textarea:focus {
   let remoteItems = [];
   let dataReady = false;
   let lastSync = 0;
+
+  const sbLib = window.supabase;
+  const sb = (sbLib && typeof window.SUPABASE_URL === "string" && window.SUPABASE_URL && typeof window.SUPABASE_ANON_KEY === "string" && window.SUPABASE_ANON_KEY)
+    ? sbLib.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
+    : null;
+
+  const syncBadge = document.getElementById("syncBadge");
+  const syncText = document.getElementById("syncText");
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+
+  function setSync(state, text) {
+    syncBadge.dataset.state = state;
+    syncText.textContent = text || (state === "live" ? "실시간 동기화 중" : state === "error" ? "연결 끊김 · 자동 재연결" : "연결 중…");
+  }
+  function showToast(msg, isError) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.toggle("error", !!isError);
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3400);
+  }
+
+  function fromDb(row) {
+    return {
+      id: String(row.id),
+      source: row.source || "phone",
+      date: row.date || "",
+      time: row.time || "",
+      name: row.name || "",
+      pax: Number(row.pax) || 1,
+      paxDetail: row.paxDetail || "",
+      seat: row.seat || "",
+      phone: row.phone || "",
+      memo: row.memo || "",
+      status: row.status || "confirmed",
+      updatedAt: Number(row.updatedAt) || 0
+    };
+  }
+  function toDb(obj) {
+    return fromDb(obj);
+  }
+  function upsertRemoteItems(row) {
+    const i = remoteItems.findIndex(r => r.id === row.id);
+    if (i >= 0) remoteItems[i] = row;
+    else remoteItems.push(row);
+  }
 
   function validRecord(r) {
     return !!(r && r.id && r.date && r.time);
@@ -994,7 +1136,22 @@ input:focus, select:focus, textarea:focus {
     return Object.keys(map).map(k => map[k]);
   }
 
-  function loadRemote() {
+  function fetchSupabase() {
+    if (!sb) return Promise.reject(new Error("Supabase client unavailable"));
+    return sb.from("reservations").select("*").then(res => {
+      if (res.error) throw res.error;
+      if (!Array.isArray(res.data)) throw new Error("invalid reservations response");
+      remoteItems = res.data.map(fromDb).filter(validRecord);
+      dataReady = true;
+      lastSync = Date.now();
+      setSync("live");
+      syncPendingLocal();
+      render();
+      return true;
+    });
+  }
+
+  function loadFallbackJson() {
     lastSync = Date.now();
     return fetch(DATA_URL + "?t=" + lastSync, { cache: "no-store" })
       .then(res => (res.ok ? res.json() : null))
@@ -1002,16 +1159,71 @@ input:focus, select:focus, textarea:focus {
         if (Array.isArray(json)) {
           remoteItems = json.filter(validRecord);
         }
+        dataReady = true;
       })
       .catch(() => {})
       .then(() => {
-        dataReady = true;
+        if (sb) setSync("error");
         render();
       });
   }
 
+  function loadRemote() {
+    if (!sb) {
+      setSync("error", "오프라인 모드");
+      return loadFallbackJson();
+    }
+    return fetchSupabase().catch(err => {
+      console.warn("Supabase load failed:", err && err.message ? err.message : err);
+      setSync("error");
+      if (!dataReady) return loadFallbackJson();
+      return false;
+    });
+  }
+
+  function pushOne(obj) {
+    if (!sb) return Promise.reject(new Error("Supabase client unavailable"));
+    return sb.from("reservations")
+      .upsert(toDb(obj), { onConflict: "id" })
+      .select()
+      .single()
+      .then(res => {
+        if (res.error) throw res.error;
+        return res.data ? fromDb(res.data) : obj;
+      });
+  }
+
+  // 이 기기에만 남아 있는(저장 실패·오프라인 편집) 예약을 자동으로 다시 올려 줌
+  function syncPendingLocal() {
+    if (!sb) return;
+    const remoteMap = {};
+    remoteItems.forEach(r => { remoteMap[r.id] = r; });
+    loadLocal().forEach(local => {
+      const cur = remoteMap[local.id];
+      if (!cur || (Number(local.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
+        pushOne(local).then(row => {
+          upsertRemoteItems(row);
+          lastSync = Date.now();
+          render();
+        }).catch(() => {});
+      }
+    });
+  }
+
   function saveOne(obj) {
     localStorage.setItem(PREFIX + obj.id, JSON.stringify(obj));
+    upsertRemoteItems(obj);
+    if (!sb) {
+      showToast("저장 실패: 연결이 없어 이 기기에만 저장됐어요.", true);
+      return;
+    }
+    pushOne(obj).then(row => {
+      upsertRemoteItems(row);
+      lastSync = Date.now();
+    }).catch(err => {
+      console.warn("Supabase save failed:", err && err.message ? err.message : err);
+      showToast("저장에 실패했어요. 인터넷 연결을 확인하고 다시 저장해 주세요.", true);
+    });
   }
 
   let selectedDate = sessionStorage.getItem("viewDate") || todayStr();
@@ -1408,6 +1620,7 @@ input:focus, select:focus, textarea:focus {
       fPhone.value = item.phone || "";
       fMemo.value = item.memo || "";
       statusField.style.display = "flex";
+      updateSeatChips();
     } else {
       editingId = null;
       sheetTitle.textContent = "예약 추가";
@@ -1422,6 +1635,7 @@ input:focus, select:focus, textarea:focus {
       fPhone.value = "";
       fMemo.value = "";
       statusField.style.display = "none";
+      updateSeatChips();
     }
     setSeg(document.getElementById("statusSeg"), formStatus);
     sheetBackdrop.classList.add("open");
@@ -1430,6 +1644,20 @@ input:focus, select:focus, textarea:focus {
   function closeSheet() {
     sheetBackdrop.classList.remove("open");
   }
+
+  function updateSeatChips() {
+    const v = (fSeat.value || "").trim();
+    document.querySelectorAll("#seatChips .quick-chip").forEach(b => {
+      b.classList.toggle("active", b.dataset.seat === v);
+    });
+  }
+  document.querySelectorAll("#seatChips .quick-chip").forEach(b => {
+    b.addEventListener("click", () => {
+      fSeat.value = b.dataset.seat;
+      updateSeatChips();
+    });
+  });
+  fSeat.addEventListener("input", updateSeatChips);
 
   document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
   document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
@@ -1527,13 +1755,38 @@ input:focus, select:focus, textarea:focus {
     render();
   });
 
+  function subscribeRealtime() {
+    if (!sb) return;
+    sb.channel("reservations-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, payload => {
+        const row = payload && payload.new && payload.new.id ? fromDb(payload.new) : null;
+        if (!row || !validRecord(row)) return;
+        upsertRemoteItems(row);
+        dataReady = true;
+        lastSync = Date.now();
+        setSync("live");
+        render();
+      })
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") setSync("live");
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSync("error");
+        else if (status === "CLOSED") setSync("connecting");
+      });
+  }
+
   render();
   loadRemote();
+  subscribeRealtime();
+
+  // 모바일 절전·네트워크 전환으로 실시간 연결이 끊겨도 30초마다 자동으로 최신 목록을 다시 받아옴
+  setInterval(() => {
+    if (document.visibilityState === "visible") loadRemote();
+  }, 30000);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && Date.now() - lastSync > 30000) {
-      loadRemote();
-    }
+    if (document.visibilityState === "visible") loadRemote();
   });
+  window.addEventListener("online", () => loadRemote());
+  window.addEventListener("pageshow", () => loadRemote());
 })();
 </script>
 </body>

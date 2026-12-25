@@ -3,12 +3,14 @@
 날짜별 · 시간순 예약 현황을 보여주는 단독 웹 앱입니다.
 
 - 주소: https://pimailpimail2-sudo.github.io/gomikkotsirae-reservations/
-- 예약 데이터: `data/reservations.json`
+- 실시간 저장소: Supabase `public.reservations` (프로젝트 `cezybrsdhwcpaisyxtsp`)
+- 예약 데이터(폴백): `data/reservations.json`
 
 ## 예약 추가·수정 (공유 데이터)
 
-`data/reservations.json` 배열에 예약 객체를 추가하고 `main` 브랜치에 push하면
-모든 기기에 반영됩니다.
+예약은 화면에서 바꾸면 Supabase에 바로 저장되어 모든 기기에 실시간 반영됩니다.
+자동화 스크립트에서 추가할 때는 Supabase REST API로 upsert하거나,
+`data/reservations.json` 배열에 예약 객체를 추가하고 push하세요.
 
 ```json
 {
@@ -32,10 +34,17 @@
 - `updatedAt`: 밀리초 타임스탬프. 같은 `id`가 기기와 JSON 양쪽에 있으면 값이 더 큰 쪽이 표시됩니다.
 - `id`는 겹치지 않게 지정하세요. 새 예약은 `phone_날짜_시간_이름` 형식을 권장합니다.
 
-## 화면에서 누른 내용
+## 실시간 공유 (Supabase)
 
-화면에서 `완료`로 바꾸거나 새로 추가한 예약은 그 기기의 브라우저 저장소에만 남습니다.
-같은 내용을 모든 기기에 공유하려면 `data/reservations.json`에 반영해 push하세요.
+화면에서 예약을 추가·수정하거나 `완료`로 바꾸면 Supabase `public.reservations` 테이블에
+바로 저장되고, 다른 직원 휴대폰 화면에도 실시간(Realtime `postgres_changes` 구독 +
+30초 자동 재조회)으로 반영됩니다. `data/reservations.json`은 Supabase에 연결하지 못했을 때의
+폴백(초기 시드 기준)으로만 쓰입니다.
+
+- 프로젝트 URL · publishable(anon) 키: `supabase-config.js` (공개용 키만! secret/service_role 키 금지)
+- 테이블: `public.reservations` (RLS: anon select/insert/update 허용, delete 불가)
+- 자동화에서 REST로 upsert할 때: `POST {SUPABASE_URL}/rest/v1/reservations?on_conflict=id`,
+  헤더 `apikey`, `Authorization: Bearer <publishable key>`, `Prefer: resolution=merge-duplicates`
 
 ## 배포 구조 (중요)
 
@@ -49,8 +58,9 @@ GitHub Pages는 `gh-pages` 브랜치 루트(`/`)에서 서비스됩니다.
 
 ## 파일
 
-- `index.html` — 화면과 동작 전부 (단일 파일, 외부 라이브러리 없음)
-- `data/reservations.json` — 예약 목록
+- `index.html` — 화면과 동작 전부 (Supabase JS는 CDN에서 로드)
+- `supabase-config.js` — Supabase 프로젝트 URL과 publishable(anon) 키
+- `data/reservations.json` — 예약 목록 (오프라인 폴백용)
 - `manifest.webmanifest`, `icon.svg` — 홈 화면에 추가할 때 쓰는 이름·아이콘
 - `.nojekyll` — GitHub Pages 정적 서빙용
 - `push.sh` — main과 gh-pages를 함께 푸시하는 스크립트
