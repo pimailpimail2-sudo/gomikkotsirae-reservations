@@ -58,13 +58,27 @@ GitHub Pages는 `gh-pages` 브랜치 루트(`/`)에서 서비스됩니다.
 
 ## 직원 대화 (실시간)
 
-넓은 화면(680px 이상)에서는 예약 보드 오른쪽에 고정된 대화창이, 좁은 화면에서는 왼쪽 아래 `대화` 버튼(읽지 않은 새 메시지 배지)으로 여는 시트가 표시됩니다.
+넓은 화면(680px 이상)에서는 예약 보드 오른쪽에 고정된 대화창이(보드 3/4 : 대화 1/4 비율), 좁은 화면에서는 왼쪽 아래 `대화` 버튼(읽지 않은 새 메시지 배지)으로 여는 시트가 표시됩니다.
 
-- 테이블: `public.chat_messages` (`id` bigserial PK, `sender` text, `body` text, `created_at` timestamptz)
-- RLS: anon select/insert 허용 (본문 1~500자, 이름 1~30자), update/delete 불가
+- 테이블: `public.chat_messages` (`id` bigserial PK, `sender` text, `body` text, `image_url` text, `created_at` timestamptz)
+- RLS: anon select/insert 허용 (이름 1~30자, 본문 1~500자 또는 사진+본문 0~500자), update/delete 불가
 - 실시간: `postgres_changes`(INSERT) 구독 + 탭 복귀/30초 재조회 폴백, 최근 100개 로드
 - 닉네임은 브라우저 `localStorage('chatSender')`에 저장 (첫 전송 시 입력)
+- 사진: 입력창 왼쪽 `📷` 버튼 → 긴 변 1280px·JPEG 품질 0.78로 자동 축소 → Storage 공개 버킷 `chat-images`에 업로드 후 `image_url`과 함께 메시지 저장. 썸네일을 누르면 전체화면 확대(라이트박스).
 - 내용을 비우려면 SQL Editor에서 `delete from public.chat_messages;`
+
+### 읽음 수
+
+- 테이블: `public.chat_reads` (`client_id` text PK, `sender` text, `last_read_id` bigint, `updated_at` timestamptz)
+- 기기마다 `localStorage('chatClientId')` UUID를 하나 만들고, 대화창이 실제로 보일 때(넓은 화면 또는 시트 열림 + 탭 활성) 가장 최근 메시지 id까지 읽음으로 upsert합니다.
+- RLS: anon select/insert/update 허용(본인 행 upsert), delete 불가. Realtime `postgres_changes(*)` 구독 + 30초/탭 복귀 재조회.
+- `last_read_id`가 그 메시지 id 이상인 기기 수를 세어 각 메시지 시간 옆에 `읽음 N`(앰버색)으로 표시합니다.
+
+## 사진 저장소 (Supabase Storage)
+
+- 버킷: `chat-images` (public, 파일당 최대 5MB, `image/*`만 허용)
+- RLS(`storage.objects`): anon select / insert만 허용(bucket_id = 'chat-images'), update/delete 정책 없음 → 삭제 불가
+- 공개 URL 형식: `https://cezybrsdhwcpaisyxtsp.supabase.co/storage/v1/object/public/chat-images/{파일명}`
 
 ## 파일
 
