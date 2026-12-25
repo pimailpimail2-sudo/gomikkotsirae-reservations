@@ -713,33 +713,6 @@ input:focus, select:focus, textarea:focus {
   50% { opacity: .35; }
 }
 
-.quick-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.quick-chip {
-  appearance: none;
-  border: 1px solid transparent;
-  background: var(--fill);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 0 12px;
-  min-height: 36px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 120ms ease-out;
-}
-.quick-chip:active { transform: scale(.96); }
-.quick-chip.active {
-  background: var(--resv-bg);
-  color: var(--resv);
-  border-color: var(--resv);
-}
-
 .toast {
   position: fixed;
   left: 50%;
@@ -1046,14 +1019,14 @@ input:focus, select:focus, textarea:focus {
         <input type="text" id="fPaxDetail" placeholder="예: 어른 4, 아이 4" maxlength="40">
       </div>
 
-      <div class="field">
+      <div class="field" id="seatField">
         <label for="fSeat">홀/룸 · 확정 여부</label>
         <input type="text" id="fSeat" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="40">
-        <div class="quick-chips" id="seatChips" role="group" aria-label="홀/룸 빠른 선택">
-          <button type="button" class="quick-chip" data-seat="홀 확정">홀 확정</button>
-          <button type="button" class="quick-chip" data-seat="룸 확정">룸 확정</button>
-          <button type="button" class="quick-chip" data-seat="창가 자리 확정">창가 자리 확정</button>
-          <button type="button" class="quick-chip" data-seat="미정">미정</button>
+      </div>
+      <div class="field" id="lockedSeatField" style="display:none;">
+        <div class="locked-memo" aria-label="홀/룸 · 확정 여부 (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <span class="lock-tag">수정 불가</span></div>
+          <div class="locked-memo-text" id="lockedSeatText"></div>
         </div>
       </div>
       <div class="field">
@@ -1338,6 +1311,7 @@ input:focus, select:focus, textarea:focus {
   let selectedDate = sessionStorage.getItem("viewDate") || todayStr();
   let editingId = null;
   let editingMemo = "";
+  let editingSeat = "";
   let formSource = "phone";
   let formStatus = "confirmed";
 
@@ -1389,6 +1363,9 @@ input:focus, select:focus, textarea:focus {
   const fPax = document.getElementById("fPax");
   const fPaxDetail = document.getElementById("fPaxDetail");
   const fSeat = document.getElementById("fSeat");
+  const seatField = document.getElementById("seatField");
+  const lockedSeatField = document.getElementById("lockedSeatField");
+  const lockedSeatText = document.getElementById("lockedSeatText");
   const fPhone = document.getElementById("fPhone");
   const fStaffMemo = document.getElementById("fStaffMemo");
   const ownerMemoField = document.getElementById("ownerMemoField");
@@ -1754,14 +1731,17 @@ input:focus, select:focus, textarea:focus {
       fName.value = item.name || "";
       fPax.value = item.pax || 4;
       fPaxDetail.value = item.paxDetail || "";
-      fSeat.value = item.seat || "";
+      editingSeat = item.seat || "";
+      fSeat.value = editingSeat;
+      seatField.style.display = "none";
+      lockedSeatText.textContent = editingSeat;
+      lockedSeatField.style.display = editingSeat ? "flex" : "none";
       fPhone.value = item.phone || "";
       editingMemo = item.memo || "";
       ownerMemoText.textContent = editingMemo;
       ownerMemoField.style.display = editingMemo ? "flex" : "none";
       fStaffMemo.value = item.staffMemo || "";
       statusField.style.display = "flex";
-      updateSeatChips();
     } else {
       editingId = null;
       sheetTitle.textContent = "예약 추가";
@@ -1772,14 +1752,17 @@ input:focus, select:focus, textarea:focus {
       fName.value = "";
       fPax.value = "4";
       fPaxDetail.value = "";
+      editingSeat = "";
       fSeat.value = "";
+      seatField.style.display = "flex";
+      lockedSeatText.textContent = "";
+      lockedSeatField.style.display = "none";
       fPhone.value = "";
       editingMemo = "";
       ownerMemoText.textContent = "";
       ownerMemoField.style.display = "none";
       fStaffMemo.value = "";
       statusField.style.display = "none";
-      updateSeatChips();
     }
     setSeg(document.getElementById("statusSeg"), formStatus);
     sheetBackdrop.classList.add("open");
@@ -1788,20 +1771,6 @@ input:focus, select:focus, textarea:focus {
   function closeSheet() {
     sheetBackdrop.classList.remove("open");
   }
-
-  function updateSeatChips() {
-    const v = (fSeat.value || "").trim();
-    document.querySelectorAll("#seatChips .quick-chip").forEach(b => {
-      b.classList.toggle("active", b.dataset.seat === v);
-    });
-  }
-  document.querySelectorAll("#seatChips .quick-chip").forEach(b => {
-    b.addEventListener("click", () => {
-      fSeat.value = b.dataset.seat;
-      updateSeatChips();
-    });
-  });
-  fSeat.addEventListener("input", updateSeatChips);
 
   document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
   document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
@@ -1886,7 +1855,7 @@ input:focus, select:focus, textarea:focus {
       name: name,
       pax: pax,
       paxDetail: fPaxDetail.value.trim(),
-      seat: fSeat.value.trim(),
+      seat: editingId ? editingSeat : fSeat.value.trim(),
       phone: fPhone.value.trim(),
       memo: editingId ? editingMemo : "",
       staffMemo: fStaffMemo.value.trim(),
