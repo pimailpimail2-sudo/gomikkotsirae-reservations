@@ -1367,9 +1367,9 @@ input:focus, select:focus, textarea:focus {
   <p class="footer-note">추가 · 수정 · 완료 표시는 모든 직원 화면에 실시간으로 반영됩니다.</p>
 </div>
 
-<aside class="chat-panel" id="chatPanel" aria-label="직원 대화">
+<aside class="chat-panel" id="chatPanel" aria-label="고미꽃시래 대화">
   <div class="chat-head">
-    <h2>직원 대화</h2>
+    <h2>고미꽃시래</h2>
     <div class="chat-head-actions">
       <button type="button" class="chat-nick" id="chatNickBtn" title="닉네임 설정">이름 설정</button>
       <button type="button" class="btn small chat-close-btn" id="chatCloseBtn">닫기</button>
@@ -1379,7 +1379,7 @@ input:focus, select:focus, textarea:focus {
     <input type="text" id="chatNickInput" maxlength="30" placeholder="예: 사장님, 홀, 주방" aria-label="대화방에서 쓸 이름">
     <button type="button" class="btn small primary" id="chatNickSave">저장</button>
   </div>
-  <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="직원 대화 메시지"></div>
+  <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="고미꽃시래 대화 메시지"></div>
   <div class="chat-inputrow">
     <button type="button" class="chat-img-btn" id="chatImgBtn" aria-label="사진 보내기" title="사진 보내기">📷</button>
     <input type="file" id="chatFile" accept="image/*" hidden>
@@ -1395,7 +1395,7 @@ input:focus, select:focus, textarea:focus {
 </div>
 
 <div class="chat-scrim" id="chatScrim"></div>
-<button type="button" class="chat-fab" id="chatFab" aria-label="직원 대화 열기">대화<span class="chat-dot" id="chatDot"></span></button>
+<button type="button" class="chat-fab" id="chatFab" aria-label="고미꽃시래 대화 열기">대화<span class="chat-dot" id="chatDot"></span></button>
 
 <div class="fab-bar">
   <div class="fab-inner">
@@ -2542,11 +2542,11 @@ input:focus, select:focus, textarea:focus {
     if (chatUnread > 0) {
       chatDot.textContent = chatUnread > 9 ? "9+" : String(chatUnread);
       chatDot.style.display = "inline-flex";
-      chatFab.setAttribute("aria-label", "직원 대화 열기 (새 메시지 " + chatUnread + "개)");
+      chatFab.setAttribute("aria-label", "고미꽃시래 대화 열기 (새 메시지 " + chatUnread + "개)");
     } else {
       chatDot.textContent = "";
       chatDot.style.display = "none";
-      chatFab.setAttribute("aria-label", "직원 대화 열기");
+      chatFab.setAttribute("aria-label", "고미꽃시래 대화 열기");
     }
   }
 
