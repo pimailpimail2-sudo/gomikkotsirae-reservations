@@ -1545,14 +1545,14 @@ button.todo-tag {
       </div>
       <div class="field" id="lockedSeatField" style="display:none;">
         <div class="locked-memo" aria-label="홀/룸 · 확정 여부 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 수정</button></div>
+          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 사장님 전용</button></div>
           <div class="locked-memo-text" id="lockedSeatText"></div>
         </div>
       </div>
       <div class="field" id="ownerSeatEditField" style="display:none;">
         <div class="field-head">
           <label for="seatInput">🔓 홀/룸 · 확정 여부</label>
-          <button type="button" class="lock-edit-btn unlocked" id="seatLockBtn">🔓 잠그기</button>
+          <span class="lock-edit-btn unlocked" style="cursor:default;">🔓 사장님 폰 인증됨</span>
         </div>
         <input type="text" id="seatInput" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="40">
       </div>
@@ -1563,14 +1563,14 @@ button.todo-tag {
 
       <div class="field full" id="ownerMemoField" style="display:none;">
         <div class="locked-memo" aria-label="고정 메모 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 고정 메모 <button type="button" class="lock-edit-btn" id="memoUnlockBtn">🔒 수정</button></div>
+          <div class="locked-memo-head">🔒 고정 메모 <button type="button" class="lock-edit-btn" id="memoUnlockBtn">🔒 사장님 전용</button></div>
           <div class="locked-memo-text" id="ownerMemoText"></div>
         </div>
       </div>
       <div class="field full" id="ownerMemoEditField" style="display:none;">
         <div class="field-head">
           <label for="memoInput">🔓 고정 메모</label>
-          <button type="button" class="lock-edit-btn unlocked" id="memoLockBtn">🔓 잠그기</button>
+          <span class="lock-edit-btn unlocked" style="cursor:default;">🔓 사장님 폰 인증됨</span>
         </div>
         <textarea id="memoInput" rows="2" placeholder="고정 메모를 입력하세요" maxlength="300"></textarea>
         <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
@@ -1610,23 +1610,6 @@ button.todo-tag {
     <div class="sheet-actions">
       <button type="button" class="btn" id="doneCancelBtn">아니오</button>
       <button type="button" class="btn primary" id="doneConfirmBtn">완료 처리</button>
-    </div>
-  </div>
-</div>
-
-<div class="backdrop" id="pinBackdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle" style="z-index: 70;">
-  <div class="sheet" style="max-width: 340px; gap: 12px;">
-    <div class="sheet-head" style="margin-bottom: 2px;">
-      <h3 id="pinModalTitle">사장님 비밀번호 입력</h3>
-    </div>
-    <div class="field">
-      <label for="ownerPinInput">사장님 비밀번호</label>
-      <input type="password" id="ownerPinInput" inputmode="numeric" autocomplete="off" placeholder="비밀번호 입력" maxlength="32">
-    </div>
-    <div class="error-text" id="pinErr"></div>
-    <div class="sheet-actions">
-      <button type="button" class="btn" id="pinCancelBtn">취소</button>
-      <button type="button" class="btn primary" id="pinConfirmBtn">확인</button>
     </div>
   </div>
 </div>
@@ -1868,8 +1851,7 @@ button.todo-tag {
   let editingMemo = "";
   let editingSeat = "";
   let editingNeedsFollowUp = false;
-  let ownerUnlockedPin = null; // 이 탭 메모리에만 유지 (localStorage 저장 금지)
-  let pendingTodoItem = null;
+  let ownerUnlockedPin = null; // 사장님 폰 전용 토큰 (기기 localStorage 'gomikkotsirae_owner_token'에서만 복원)
   let formSource = "phone";
   let formStatus = "confirmed";
 
@@ -1936,15 +1918,9 @@ button.todo-tag {
   const memoInput = document.getElementById("memoInput");
   const seatUnlockBtn = document.getElementById("seatUnlockBtn");
   const memoUnlockBtn = document.getElementById("memoUnlockBtn");
-  const seatLockBtn = document.getElementById("seatLockBtn");
-  const memoLockBtn = document.getElementById("memoLockBtn");
   const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
   const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
-  const pinBackdrop = document.getElementById("pinBackdrop");
-  const ownerPinInput = document.getElementById("ownerPinInput");
-  const pinErr = document.getElementById("pinErr");
-  const pinConfirmBtn = document.getElementById("pinConfirmBtn");
-  const pinCancelBtn = document.getElementById("pinCancelBtn");
+  const OWNER_TOKEN_KEY = "gomikkotsirae_owner_token";
 
   function setSeg(container, val) {
     const btns = container.querySelectorAll("button");
@@ -2071,7 +2047,7 @@ button.todo-tag {
       const tag = document.createElement("button");
       tag.type = "button";
       tag.className = "todo-tag";
-      tag.textContent = ownerUnlockedPin ? "수정/확인" : "🔒 수정/확인";
+      tag.textContent = ownerUnlockedPin ? "수정/확인" : "🔒 사장님 전용";
 
       row.appendChild(main);
       row.appendChild(tag);
@@ -2348,68 +2324,68 @@ button.todo-tag {
     }
   }
 
-  function openPinModal(forTodoItem) {
-    pendingTodoItem = forTodoItem || null;
-    pinErr.textContent = "";
-    ownerPinInput.value = "";
-    pinBackdrop.classList.add("open");
-    setTimeout(() => { try { ownerPinInput.focus(); } catch (e) {} }, 60);
+  function notifyOwnerOnly() {
+    showToast("사장님 폰에서만 수정할 수 있어요");
   }
 
-  function closePinModal() {
-    pendingTodoItem = null;
-    ownerPinInput.value = "";
-    pinErr.textContent = "";
-    pinBackdrop.classList.remove("open");
-  }
-
-  function lockOwnerFields() {
+  function clearStoredOwnerToken() {
+    try { localStorage.removeItem(OWNER_TOKEN_KEY); } catch (e) {}
     ownerUnlockedPin = null;
     if (editingId) setOwnerLockUI(false);
     render();
   }
 
-  function requestOwnerUnlock() {
-    if (!editingId) return;
-    if (ownerUnlockedPin) {
-      setOwnerLockUI(true);
-      return;
-    }
-    openPinModal(null);
+  function verifyOwnerToken(token, persist) {
+    return callOwnerRpc("verify_owner_pin", { p_pin: token }).then(ok => {
+      if (ok === true) {
+        if (persist) { try { localStorage.setItem(OWNER_TOKEN_KEY, token); } catch (e) {} }
+        ownerUnlockedPin = token;
+        render();
+        if (editingId) setOwnerLockUI(true);
+        return true;
+      }
+      try { localStorage.removeItem(OWNER_TOKEN_KEY); } catch (e) {}
+      if (ownerUnlockedPin === token) ownerUnlockedPin = null;
+      return false;
+    }).catch(err => {
+      console.warn("Owner token verify failed:", err && err.message ? err.message : err);
+      return false;
+    });
   }
 
-  function confirmOwnerPin() {
-    const pin = ownerPinInput.value;
-    if (!pin) {
-      pinErr.textContent = "비밀번호를 입력해 주세요.";
+  function initOwnerToken() {
+    const hash = location.hash || "";
+    if (hash === "#owner-reset") {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      try { localStorage.removeItem(OWNER_TOKEN_KEY); } catch (e) {}
+      ownerUnlockedPin = null;
+      showToast("이 기기의 사장님 인증을 해제했어요");
       return;
     }
-    pinErr.textContent = "";
-    pinConfirmBtn.disabled = true;
-    callOwnerRpc("verify_owner_pin", { p_pin: pin }).then(ok => {
-      if (ok === true) {
-        ownerUnlockedPin = pin;
-        ownerPinInput.value = "";
-        pinBackdrop.classList.remove("open");
-        if (pendingTodoItem) {
-          const target = pendingTodoItem;
-          pendingTodoItem = null;
-          openSheet(target, { unlock: true });
-        } else if (editingId) {
-          setOwnerLockUI(true);
-        }
-        render();
-      } else {
-        pinErr.textContent = "비밀번호가 맞지 않아요";
-        showToast("비밀번호가 맞지 않아요", true);
-        try { ownerPinInput.select(); } catch (e) {}
+    if (hash.indexOf("#owner=") === 0) {
+      const token = hash.slice("#owner=".length).trim();
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      if (!/^[a-f0-9]{16,128}$/.test(token)) {
+        showToast("사장님 링크가 올바르지 않아요", true);
+        return;
       }
-    }).catch(err => {
-      console.warn("Owner PIN verify failed:", err && err.message ? err.message : err);
-      showToast("비밀번호를 확인하지 못했어요. 연결을 확인해 주세요.", true);
-    }).then(() => {
-      pinConfirmBtn.disabled = false;
-    });
+      verifyOwnerToken(token, true).then(ok => {
+        if (ok) showToast("사장님 폰 인증 완료 · 이제 바로 수정할 수 있어요");
+        else showToast("사장님 링크가 올바르지 않아요", true);
+      });
+      return;
+    }
+    let saved = null;
+    try { saved = localStorage.getItem(OWNER_TOKEN_KEY); } catch (e) {}
+    if (saved) verifyOwnerToken(saved, false);
+  }
+
+  function requestOwnerUnlock() {
+    if (ownerUnlockedPin) {
+      if (editingId) setOwnerLockUI(true);
+      return;
+    }
+    notifyOwnerOnly();
   }
 
   function cleanFollowUpText(value) {
@@ -2445,7 +2421,7 @@ button.todo-tag {
       openSheet(item, { unlock: true });
       return;
     }
-    openPinModal(item);
+    notifyOwnerOnly();
   }
 
   function openSheet(item, opts) {
@@ -2467,7 +2443,7 @@ button.todo-tag {
       editingMemo = item.memo || "";
       fStaffMemo.value = item.staffMemo || "";
       statusField.style.display = "flex";
-      setOwnerLockUI(!!(opts && opts.unlock) && !!ownerUnlockedPin);
+      setOwnerLockUI(!!ownerUnlockedPin);
     } else {
       editingId = null;
       editingNeedsFollowUp = false;
@@ -2497,23 +2473,9 @@ button.todo-tag {
 
   seatUnlockBtn.addEventListener("click", requestOwnerUnlock);
   memoUnlockBtn.addEventListener("click", requestOwnerUnlock);
-  seatLockBtn.addEventListener("click", lockOwnerFields);
-  memoLockBtn.addEventListener("click", lockOwnerFields);
+  lockedSeatField.addEventListener("click", requestOwnerUnlock);
+  ownerMemoField.addEventListener("click", requestOwnerUnlock);
   ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
-  pinConfirmBtn.addEventListener("click", confirmOwnerPin);
-  pinCancelBtn.addEventListener("click", closePinModal);
-  pinBackdrop.addEventListener("click", (ev) => {
-    if (ev.target === pinBackdrop) closePinModal();
-  });
-  ownerPinInput.addEventListener("keydown", ev => {
-    if (ev.key === "Enter" && !ev.isComposing && ev.keyCode !== 229) {
-      ev.preventDefault();
-      confirmOwnerPin();
-    }
-  });
-  document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape" && pinBackdrop.classList.contains("open")) closePinModal();
-  });
 
   document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
   document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
@@ -2632,7 +2594,7 @@ button.todo-tag {
       lastSync = Date.now();
 
       if (ownerChanged) {
-        // 2) 사장님 비밀번호로 확인된 경우에만 RPC로 seat/memo를 실제 수정
+        // 2) 사장님 폰 토큰으로 확인된 경우에만 RPC로 seat/memo를 실제 수정
         const ok = await callOwnerRpc("owner_update_reservation", {
           p_pin: ownerUnlockedPin,
           p_id: editingId,
@@ -2657,10 +2619,8 @@ button.todo-tag {
             try { localStorage.removeItem(PREFIX + editingId); } catch (e2) {}
           }
         } else {
-          ownerUnlockedPin = null;
-          setOwnerLockUI(false);
-          render();
-          showToast("비밀번호가 맞지 않아 고정 내용은 바뀌지 않았어요", true);
+          clearStoredOwnerToken();
+          showToast("사장님 인증이 풀렸어요. 사장님 폰 비밀 링크를 다시 열어 주세요", true);
           return;
         }
       }
@@ -3562,6 +3522,7 @@ button.todo-tag {
     listEl.classList.remove("slide-from-left", "slide-from-right");
   });
 
+  initOwnerToken();
   render();
   loadRemote();
   subscribeRealtime();
