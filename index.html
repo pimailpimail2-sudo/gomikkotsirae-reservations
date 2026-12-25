@@ -1055,6 +1055,7 @@ input:focus, select:focus, textarea:focus {
   let remoteItems = [];
   let dataReady = false;
   let lastSync = 0;
+  let jsonBridgeDone = false;
 
   const sbLib = window.supabase;
   const sb = (sbLib && typeof window.SUPABASE_URL === "string" && window.SUPABASE_URL && typeof window.SUPABASE_ANON_KEY === "string" && window.SUPABASE_ANON_KEY)
@@ -1146,6 +1147,7 @@ input:focus, select:focus, textarea:focus {
       lastSync = Date.now();
       setSync("live");
       syncPendingLocal();
+      if (!jsonBridgeDone) { jsonBridgeDone = true; syncJsonBridge(); }
       render();
       return true;
     });
@@ -1208,6 +1210,29 @@ input:focus, select:focus, textarea:focus {
         }).catch(() => {});
       }
     });
+  }
+
+  // data/reservations.json에만 새로 추가된 예약(자동화 스크립트 등)이 있으면 Supabase로 올려 모든 기기에 반영
+  function syncJsonBridge() {
+    if (!sb) return;
+    fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(json => {
+        if (!Array.isArray(json)) return;
+        const map = {};
+        remoteItems.forEach(r => { map[r.id] = r; });
+        json.filter(validRecord).forEach(j => {
+          const cur = map[j.id];
+          if (!cur || (Number(j.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
+            pushOne(j).then(row => {
+              upsertRemoteItems(row);
+              lastSync = Date.now();
+              render();
+            }).catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   }
 
   function saveOne(obj) {
