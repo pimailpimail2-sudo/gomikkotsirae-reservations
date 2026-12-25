@@ -331,6 +331,8 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
   flex-shrink: 0;
   min-height: 24px;
+  margin-left: auto;
+  white-space: nowrap;
 }
 .lock-edit-btn:active { transform: scale(.96); }
 .lock-edit-btn.unlocked {
@@ -1543,7 +1545,7 @@ button.todo-tag {
       </div>
       <div class="field" id="lockedSeatField" style="display:none;">
         <div class="locked-memo" aria-label="홀/룸 · 확정 여부 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <span class="lock-tag">수정 불가</span><button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 수정</button></div>
+          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 수정</button></div>
           <div class="locked-memo-text" id="lockedSeatText"></div>
         </div>
       </div>
@@ -1561,7 +1563,7 @@ button.todo-tag {
 
       <div class="field full" id="ownerMemoField" style="display:none;">
         <div class="locked-memo" aria-label="고정 메모 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 고정 메모 <span class="lock-tag">수정 불가</span><button type="button" class="lock-edit-btn" id="memoUnlockBtn">🔒 수정</button></div>
+          <div class="locked-memo-head">🔒 고정 메모 <button type="button" class="lock-edit-btn" id="memoUnlockBtn">🔒 수정</button></div>
           <div class="locked-memo-text" id="ownerMemoText"></div>
         </div>
       </div>
