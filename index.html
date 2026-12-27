@@ -1452,6 +1452,87 @@ button.todo-tag {
     padding-right: calc(min(300px, max(210px, 25%)) + 14px);
   }
 }
+
+/* 음성 입력 */
+.fab-inner { gap: 8px; flex-wrap: wrap; }
+.voice-fab { padding: 0 16px; }
+.mic-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mic-btn:active { transform: scale(.96); }
+.mic-btn.listening { background: #DC2626; color: #fff; animation: voicePulse 1s ease-in-out infinite; }
+.field-head { flex-wrap: wrap; }
+.voice-panel {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.voice-panel[hidden] { display: none; }
+.voice-mic-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.voice-mic-btn {
+  appearance: none;
+  border: 0;
+  background: var(--key);
+  color: var(--on-key);
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.voice-mic-btn:active { transform: scale(.97); }
+.voice-mic-btn.listening { background: #DC2626; color: #fff; }
+.voice-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  display: none;
+}
+.voice-mic-btn.listening .voice-dot { display: inline-block; animation: voicePulse 1s ease-in-out infinite; }
+.voice-status { font-size: 15px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+.voice-status.listening { color: #DC2626; }
+.voice-interim { font-size: 15px; color: var(--text); line-height: 1.4; word-break: break-word; }
+.voice-interim:empty { display: none; }
+.voice-raw {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 52px;
+  resize: vertical;
+}
+.voice-raw:focus { box-shadow: 0 0 0 2px var(--key); outline: none; }
+@keyframes voicePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(1.35); } }
 </style>
 </head>
 <body>
@@ -1548,6 +1629,7 @@ button.todo-tag {
 
 <div class="fab-bar">
   <div class="fab-inner">
+    <button type="button" class="btn primary fab voice-fab" id="voiceAddBtn" style="display:none;">🎤 말로 추가</button>
     <button type="button" class="btn primary fab" id="addBtn">+ 예약 추가</button>
   </div>
 </div>
@@ -1578,6 +1660,17 @@ button.todo-tag {
     <div class="sheet-head">
       <h3 id="sheetTitle">예약 추가</h3>
       <button type="button" class="btn small" id="closeSheetBtn">닫기</button>
+    </div>
+
+    <div class="voice-panel" id="voicePanel" hidden>
+      <div class="voice-mic-row">
+        <button type="button" class="voice-mic-btn" id="voiceAddMic" aria-pressed="false">
+          <span class="voice-dot" aria-hidden="true"></span><span id="voiceAddMicLabel">🎤 말하기</span>
+        </button>
+        <span class="voice-status" id="voiceAddStatus">버튼을 누르고 말씀해 주세요</span>
+      </div>
+      <div class="voice-interim" id="voiceAddInterim" aria-live="polite"></div>
+      <textarea id="voiceAddRaw" class="voice-raw" rows="2" placeholder="말한 내용이 여기에 적혀요 (직접 고쳐도 돼요)" aria-label="말한 내용"></textarea>
     </div>
 
     <div class="form-grid">
@@ -1635,6 +1728,7 @@ button.todo-tag {
       <div class="field full" id="ownerMemoEditField" style="display:none;">
         <div class="field-head">
           <label for="memoInput">🔓 고정 메모</label>
+          <button type="button" class="mic-btn" data-mic="memoInput" aria-label="고정 메모 음성 입력" title="음성 입력">🎤</button>
           <span class="lock-edit-btn unlocked" style="cursor:default;">🔓 사장님 폰 인증됨</span>
         </div>
         <textarea id="memoInput" rows="2" placeholder="고정 메모를 입력하세요" maxlength="300"></textarea>
@@ -1645,7 +1739,10 @@ button.todo-tag {
       </div>
 
       <div class="field full">
-        <label for="fStaffMemo">직원 메모 (자리 배정 · 추가 전달)</label>
+        <div class="field-head">
+          <label for="fStaffMemo">직원 메모 (자리 배정 · 추가 전달)</label>
+          <button type="button" class="mic-btn" data-mic="fStaffMemo" aria-label="직원 메모 음성 입력" title="음성 입력">🎤</button>
+        </div>
         <textarea id="fStaffMemo" rows="2" placeholder="예: 3번 테이블 배정, 창가 이동, 아기의자 추가" maxlength="200"></textarea>
       </div>
 
@@ -2188,6 +2285,7 @@ button.todo-tag {
   }
 
   function render(opts) {
+    voiceAddBtn.style.display = ownerUnlockedPin ? "inline-flex" : "none";
     if (opts && opts.slide) {
       listEl.classList.remove("slide-from-left", "slide-from-right");
       void listEl.offsetWidth;
@@ -2465,7 +2563,7 @@ button.todo-tag {
       lockedSeatField.style.display = "none";
       ownerMemoField.style.display = "none";
       ownerSeatEditField.style.display = "none";
-      ownerMemoEditField.style.display = "none";
+      ownerMemoEditField.style.display = unlocked ? "flex" : "none";
       ownerConfirmDoneField.style.display = "none";
       ownerDeleteField.style.display = "none";
       deleteBtn.style.display = "none";
@@ -2613,6 +2711,8 @@ button.todo-tag {
 
   function openSheet(item, opts) {
     formErr.textContent = "";
+    stopVoice();
+    voicePanel.hidden = true;
     if (item) {
       editingId = item.id;
       editingNeedsFollowUp = needsFollowUp(item);
@@ -2646,9 +2746,10 @@ button.todo-tag {
       fSeat.value = "";
       fPhone.value = "";
       editingMemo = "";
+      memoInput.value = "";
       fStaffMemo.value = "";
       statusField.style.display = "none";
-      setOwnerLockUI(false);
+      setOwnerLockUI(!!ownerUnlockedPin);
     }
     setSeg(document.getElementById("statusSeg"), formStatus);
     sheetBackdrop.classList.add("open");
@@ -2656,6 +2757,8 @@ button.todo-tag {
 
   function closeSheet() {
     sheetBackdrop.classList.remove("open");
+    stopVoice();
+    voicePanel.hidden = true;
   }
 
   seatUnlockBtn.addEventListener("click", requestOwnerUnlock);
@@ -2701,6 +2804,550 @@ button.todo-tag {
   document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
   sheetBackdrop.addEventListener("click", (ev) => {
     if (ev.target === sheetBackdrop) closeSheet();
+  });
+
+  // ===== 음성 입력 (Web Speech API · ko-KR) =====
+  const voiceAddBtn = document.getElementById("voiceAddBtn");
+  const voicePanel = document.getElementById("voicePanel");
+  const voiceAddMic = document.getElementById("voiceAddMic");
+  const voiceAddMicLabel = document.getElementById("voiceAddMicLabel");
+  const voiceAddStatus = document.getElementById("voiceAddStatus");
+  const voiceAddInterim = document.getElementById("voiceAddInterim");
+  const voiceAddRaw = document.getElementById("voiceAddRaw");
+  const VOICE_UNSUPPORTED_MSG = "이 브라우저에선 음성 입력을 지원하지 않아요.";
+
+  let voiceRec = null;
+  let voiceMode = null; // "add" | "field" | null
+  let voiceFieldBtn = null;
+
+  function getSpeechRecognition() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function joinVoiceText(a, b) {
+    const p1 = String(a || "").trim();
+    const p2 = String(b || "").trim();
+    return [p1, p2].filter(Boolean).join(" ");
+  }
+
+  function setVoiceAddUI(listening) {
+    voiceAddMic.classList.toggle("listening", !!listening);
+    voiceAddMic.setAttribute("aria-pressed", listening ? "true" : "false");
+    voiceAddMicLabel.textContent = listening ? "■ 중지" : "🎤 말하기";
+    voiceAddStatus.classList.toggle("listening", !!listening);
+  }
+
+  function setMicBtnListening(btn, on) {
+    if (!btn) return;
+    btn.classList.toggle("listening", !!on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.textContent = on ? "●" : "🎤";
+  }
+
+  function cleanupVoiceUI() {
+    setVoiceAddUI(false);
+    if (voiceFieldBtn) {
+      setMicBtnListening(voiceFieldBtn, false);
+      voiceFieldBtn = null;
+    }
+  }
+
+  function stopVoice() {
+    const rec = voiceRec;
+    voiceRec = null;
+    voiceMode = null;
+    if (rec) {
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {
+        try { rec.stop(); } catch (e2) {}
+      }
+    }
+    cleanupVoiceUI();
+  }
+
+  function requestStopVoice() {
+    if (!voiceRec) return;
+    try { voiceRec.stop(); } catch (e) { stopVoice(); }
+  }
+
+  function appendDictation(field, text) {
+    const t = String(text || "").trim();
+    if (!t) return;
+    const cur = String(field.value || "");
+    if (!cur.trim()) field.value = t;
+    else if (/\s$|[,.!?~·\n]$/.test(cur)) field.value = cur + t;
+    else field.value = cur + " " + t;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // ---- 한국어 음성 예약 파서 ----
+  function koNumToInt(raw) {
+    const s = String(raw || "").replace(/\s+/g, "");
+    if (!s) return null;
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    const sino = { "영": 0, "공": 0, "일": 1, "이": 2, "삼": 3, "사": 4, "오": 5, "육": 6, "륙": 6, "칠": 7, "팔": 8, "구": 9 };
+    if (/^[영공일이삼사오육륙칠팔구십백]+$/.test(s)) {
+      let total = 0, cur = 0;
+      for (const ch of s) {
+        if (ch === "십") { total += (cur || 1) * 10; cur = 0; }
+        else if (ch === "백") { total += (cur || 1) * 100; cur = 0; }
+        else cur = sino[ch];
+      }
+      return total + cur;
+    }
+    const tens = [["스물", 20], ["스무", 20], ["서른", 30], ["마흔", 40], ["쉰", 50], ["열", 10]];
+    const units = { "한": 1, "하나": 1, "첫": 1, "두": 2, "둘": 2, "세": 3, "셋": 3, "네": 4, "넷": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9 };
+    for (let i = 0; i < tens.length; i++) {
+      const w = tens[i][0], v = tens[i][1];
+      if (s.startsWith(w)) {
+        const rest = s.slice(w.length);
+        if (!rest) return v;
+        if (units[rest]) return v + units[rest];
+        return null;
+      }
+    }
+    if (units[s]) return units[s];
+    return null;
+  }
+
+  function normalizeSpokenNumbers(text) {
+    const numeral = "[영공일이삼사오육륙칠팔구십백한두세네다섯여섯일곱여덟아홉열스물서른마흔쉰첫하나둘셋넷]";
+    const re = new RegExp("(" + numeral + "+?)\\s*(시|분|명|인|일|월)", "g");
+    return String(text || "").replace(re, (m, num, unit) => {
+      if (num === "일" && (unit === "월" || unit === "일")) return m;
+      const n = koNumToInt(num);
+      if (n === null || n === 0) return m;
+      return n + unit;
+    });
+  }
+
+  function parseVoiceReservation(raw, now) {
+    const base = now instanceof Date ? now : new Date();
+    let text = normalizeSpokenNumbers(String(raw || ""));
+    text = text.replace(/[,\u3000]/g, " ").replace(/\s+/g, " ").trim();
+    const out = { date: "", time: "", name: "", pax: 0, paxDetail: "", seat: "", phone: "", memo: "" };
+    if (!text) return out;
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function ymd(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+    const y = base.getFullYear(), mo = base.getMonth(), da = base.getDate();
+    const baseDay = new Date(y, mo, da);
+
+    // 날짜
+    let dm;
+    if ((dm = text.match(/내일\s*모레/))) {
+      out.date = ymd(new Date(y, mo, da + 2));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/모레|모래/))) {
+      out.date = ymd(new Date(y, mo, da + 2));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/글피/))) {
+      out.date = ymd(new Date(y, mo, da + 3));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/오늘|금일/))) {
+      out.date = ymd(baseDay);
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/내일/))) {
+      out.date = ymd(new Date(y, mo, da + 1));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))) {
+      const mm = parseInt(dm[1], 10), dd = parseInt(dm[2], 10);
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+        const yy = (mm < mo + 1) ? y + 1 : y;
+        out.date = ymd(new Date(yy, mm - 1, dd));
+        text = text.replace(dm[0], " ");
+      }
+    } else if ((dm = text.match(/(\d{1,2})\s*일/))) {
+      const dd = parseInt(dm[1], 10);
+      if (dd >= 1 && dd <= 31) {
+        out.date = ymd(new Date(y, mo + (dd < da ? 1 : 0), dd));
+        text = text.replace(dm[0], " ");
+      }
+    } else if ((dm = text.match(/(다음\s*주\s*)?(월|화|수|목|금|토|일)요일/))) {
+      const dowMap = { "일": 0, "월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6 };
+      let diff = (dowMap[dm[2]] - baseDay.getDay() + 7) % 7;
+      if (/다음\s*주/.test(dm[1] || "")) diff += 7;
+      out.date = ymd(new Date(y, mo, da + diff));
+      text = text.replace(dm[0], " ");
+    }
+
+    // 시간
+    let tm = text.match(/(오전|아침|오후|점심|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*시(?:\s*(반|\d{1,2}\s*분))?/);
+    let tPeriod = "", tHour = 0, tMin = 0, tMatch = "";
+    if (tm) {
+      tPeriod = tm[1] || "";
+      tHour = parseInt(tm[2], 10);
+      const tail = tm[3] || "";
+      if (/^반/.test(tail)) tMin = 30;
+      else if (/분/.test(tail)) tMin = parseInt(tail, 10) || 0;
+      tMatch = tm[0];
+      if (!tPeriod) {
+        const before = text.slice(Math.max(0, tm.index - 8), tm.index);
+        const pm = before.match(/(오전|아침|오후|점심|낮|저녁|밤|새벽)[\s에]*$/);
+        if (pm) tPeriod = pm[1];
+      }
+    } else if ((tm = text.match(/(오전|아침|오후|점심|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*:\s*(\d{2})/))) {
+      tPeriod = tm[1] || "";
+      tHour = parseInt(tm[2], 10);
+      tMin = parseInt(tm[3], 10);
+      tMatch = tm[0];
+    }
+    if (tMatch && tHour >= 0 && tHour <= 23 && tMin >= 0 && tMin < 60) {
+      let h = tHour;
+      if (tPeriod === "오전" || tPeriod === "아침" || tPeriod === "새벽") {
+        if (h === 12) h = 0;
+      } else if (tPeriod === "오후" || tPeriod === "저녁" || tPeriod === "밤") {
+        if (h >= 1 && h < 12) h += 12;
+      } else if (tPeriod === "점심" || tPeriod === "낮") {
+        if (h >= 1 && h <= 6) h += 12;
+      } else if (h >= 1 && h <= 8) {
+        h += 12;
+      }
+      out.time = pad2(h) + ":" + pad2(tMin);
+      text = text.replace(tMatch, " ");
+    }
+
+    // 인원
+    const paxParts = [];
+    const paxCatRe = /(어른|성인|아이|유아|어린이|아동|초등)\s*(\d{1,2})\s*(?:명|인)?/g;
+    let pcm;
+    while ((pcm = paxCatRe.exec(text))) {
+      const cnt = parseInt(pcm[2], 10);
+      if (!cnt || cnt > 60) continue;
+      const label = pcm[1] === "성인" ? "성인" : pcm[1] === "어른" ? "어른" : pcm[1] === "유아" ? "유아" : "아이";
+      paxParts.push({ label: label, cnt: cnt });
+    }
+    let paxClean = text.replace(paxCatRe, " ");
+    let paxTotal = 0;
+    if (paxParts.length) {
+      const mergedPax = [];
+      paxParts.forEach(p => {
+        const last = mergedPax[mergedPax.length - 1];
+        if (last && last.label === p.label) last.cnt += p.cnt;
+        else mergedPax.push({ label: p.label, cnt: p.cnt });
+      });
+      paxTotal = mergedPax.reduce((s, p) => s + p.cnt, 0);
+      out.paxDetail = mergedPax.map(p => p.label + " " + p.cnt).join(", ");
+      out.pax = paxTotal;
+      paxClean = paxClean.replace(/(\d{1,2})\s*(?:명|인)/g, (m, n) => (parseInt(n, 10) === paxTotal ? " " : m));
+    } else {
+      const pm3 = paxClean.match(/(\d{1,2})\s*(?:명|인)/);
+      if (pm3) {
+        const n = parseInt(pm3[1], 10);
+        if (n >= 1 && n <= 60) {
+          out.pax = n;
+          paxClean = paxClean.replace(pm3[0], " ");
+        }
+      }
+    }
+    text = paxClean;
+
+    // 좌석 (말한 그대로 · 첫 번째 좌석 표현을 사용)
+    const seatRe = /(창가\s*자리(?:\s*(?:확정|요청|희망))?|창가석|룸(?:\s*(?:확정|희망|단독|요청|미확정))?|홀(?:\s*(?:확정|희망|단독|요청|미확정))?|미확정)/g;
+    const seatMatch = seatRe.exec(text);
+    if (seatMatch) {
+      const rawSeat = seatMatch[0].replace(/\s+/g, " ").trim();
+      let seatVal = "";
+      let consumeLen = seatMatch[0].length;
+      const after = text.slice(seatMatch.index + seatMatch[0].length);
+      const afterUnconf = after.match(/^\s*\(?\s*미확정\s*\)?/);
+      if (/^창가/.test(rawSeat)) {
+        seatVal = "창가 자리 확정";
+      } else if (/^미확정/.test(rawSeat)) {
+        seatVal = "미확정";
+      } else {
+        const kind = /^룸/.test(rawSeat) ? "룸" : (/^홀/.test(rawSeat) ? "홀" : "");
+        if (kind) {
+          const st = rawSeat.replace(kind, "").trim();
+          if (st === "미확정") seatVal = kind + " 미확정";
+          else if (st === "확정") seatVal = kind + " 확정";
+          else if (st === "희망") seatVal = kind + " 희망";
+          else if (st === "단독") seatVal = kind + " 단독";
+          else if (st === "요청") seatVal = kind + " 요청";
+          else seatVal = kind;
+          if (afterUnconf && st !== "미확정" && st !== "확정") {
+            seatVal = st === "희망" ? (kind + " 희망 (미확정)") : (kind + " 미확정");
+            consumeLen += afterUnconf[0].length;
+          }
+        }
+      }
+      if (seatVal) {
+        out.seat = seatVal;
+        text = text.slice(0, seatMatch.index) + " " + text.slice(seatMatch.index + consumeLen);
+      }
+    }
+
+    // 연락처
+    let shortId = "";
+    let ph;
+    if ((ph = text.match(/(01[016789])\s*[-. ]?\s*(\d{3,4})\s*[-. ]?\s*(\d{4})/))) {
+      out.phone = ph[1] + "-" + ph[2] + "-" + ph[3];
+      text = text.replace(ph[0], " ");
+    } else {
+      const digitMap = { "공": "0", "영": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
+      const kdRe = /[공영일이삼사오육륙칠팔구](?:[\s에의]*[공영일이삼사오육륙칠팔구]){3,}/g;
+      let km;
+      while ((km = kdRe.exec(text))) {
+        const digits = km[0].replace(/[\s에의]/g, "").split("").map(ch => digitMap[ch] || "").join("");
+        if (/^01[016789]\d{7,8}$/.test(digits)) {
+          out.phone = digits.length === 11
+            ? digits.slice(0, 3) + "-" + digits.slice(3, 7) + "-" + digits.slice(7)
+            : digits.slice(0, 3) + "-" + digits.slice(3, 6) + "-" + digits.slice(6);
+          text = text.replace(km[0], " ");
+          break;
+        } else if (digits.length === 4) {
+          out.phone = digits;
+          shortId = digits + "번";
+          const afterKm = text.slice(km.index + km[0].length).match(/^\s*번/);
+          text = text.slice(0, km.index) + " " + text.slice(km.index + km[0].length + (afterKm ? afterKm[0].length : 0));
+          break;
+        }
+      }
+    }
+    if (!out.phone) {
+      if ((ph = text.match(/(?:^|\s)(0\d{2,3}|\d{3,4})\s*번/))) {
+        out.phone = ph[1];
+        shortId = ph[1] + "번";
+        text = text.replace(ph[0], " ");
+      } else if ((ph = text.match(/(?:^|\s)(\d{4})(?=\s|$)/))) {
+        out.phone = ph[1];
+        shortId = ph[1] + "번";
+        text = text.replace(ph[0], " ");
+      }
+    }
+
+    // 요일 단어 정리
+    text = text.replace(/(다음\s*주\s*)?(월|화|수|목|금|토|일)요일/g, " ");
+
+    // 이름
+    const sur1 = "김 이 박 최 정 강 조 윤 장 임 한 오 서 신 권 황 안 송 류 유 홍 전 고 문 양 손 배 백 허 남 심 노 하 곽 성 차 주 우 구 민 진 지 엄 채 원 천 방 공 현 함 변 염 여 추 도 소 석 선 설 마 길 연 위 표 명 기 반 라 왕 금 옥 육 인 맹 제 모 탁 국 어 은 편 용 예 경 봉 사 부 귀".split(" ");
+    const sur2 = ["남궁", "황보", "제갈", "사공", "선우", "서문", "독고"];
+    const stopWords = /^(?:어른|성인|아이|유아|어린이|아동|초등|홀|룸|확정|희망|미확정|단독|합석|요청|부탁|부탁해요|부탁드려요|부탁드립니다|예약|예약자|예약이요|손님|고객|오늘|내일|모레|글피|아침|점심|저녁|낮|밤|새벽|오전|오후|월요일|화요일|수요일|목요일|금요일|토요일|일요일|이번|다음|주말|창가|자리|유모차|유모|아기|아기의자|의자|생신|기념일|기념|조용한|조용|넓은|테이블|인원|전화|번호|문자|카톡|네이버|예약금|가능|있으면|입니다|이요|에요|이에요|그리고|그냥|정도|쯤|경|때|시간|이거|이게|이번|이분|저기|그거|그분|사장|사장님|주차|주차권|모임|단체|가족|친구|부모님|어머니|아버지|회사|방문|픽업|대기|이모|고모|삼촌|김밥|김치)$/;
+    const badParts = ["확정", "희망", "미확정", "미정", "부탁", "요청", "예약", "손님", "인원", "시간", "자리", "테이블", "유모차", "의자", "생신", "기념", "조용", "넓은", "주차", "단체", "가족", "친구", "모임", "방문", "전화", "번호", "문자", "음식", "메뉴", "주문", "잔치", "파티", "환갑", "칠순", "팔순", "어른", "성인", "아이", "유아", "어린이", "아동", "주말", "평일", "오전", "오후", "아침", "점심", "저녁", "모레", "오늘", "내일", "창가", "가능", "있으면", "없으면", "입니다", "이에요"];
+    const tokens = text.split(/[\s,./·~!?"'()\[\]]+/).filter(Boolean);
+    const nameCands = [];
+    for (let i = 0; i < tokens.length; i++) {
+      let rawTok = tokens[i];
+      // "김 철수"처럼 성이 분리된 경우
+      if (/^[가-힣]$/.test(rawTok) && sur1.indexOf(rawTok) !== -1) {
+        const next = tokens[i + 1] || "";
+        if (/^[가-힣]{1,2}$/.test(next) && !stopWords.test(next)) {
+          let nb = false;
+          for (let b = 0; b < badParts.length; b++) { if (next.indexOf(badParts[b]) !== -1) { nb = true; break; } }
+          if (!nb) nameCands.push({ name: rawTok + next, score: 5, index: i, raw: rawTok + " " + next });
+        }
+        continue;
+      }
+      let suffixBonus = 0;
+      if (/(님|씨)$/.test(rawTok) && rawTok.length >= 3) { rawTok = rawTok.replace(/(님|씨)$/, ""); suffixBonus = 2; }
+      rawTok = rawTok.replace(/(이요|이에요|에요|입니다|요)$/, "");
+      if (!rawTok) continue;
+      if (!/^[가-힣]{2,4}$/.test(rawTok)) continue;
+      if (stopWords.test(rawTok)) continue;
+      let bad = false;
+      for (let b = 0; b < badParts.length; b++) { if (rawTok.indexOf(badParts[b]) !== -1) { bad = true; break; } }
+      if (bad) continue;
+      let surLen = 0;
+      if (rawTok.length >= 3 && sur2.indexOf(rawTok.slice(0, 2)) !== -1) surLen = 2;
+      else if (sur1.indexOf(rawTok[0]) !== -1) surLen = 1;
+      if (!surLen) continue;
+      if (rawTok.length - surLen < 1 || rawTok.length - surLen > 2) continue;
+      let score = 2 + suffixBonus;
+      if (rawTok.length === 3 || rawTok.length === 4) score += 2;
+      if (i === 0) score += 1;
+      nameCands.push({ name: rawTok, score: score, index: i, raw: tokens[i] });
+    }
+    if (nameCands.length) {
+      nameCands.sort((a, b) => b.score - a.score || a.index - b.index);
+      out.name = nameCands[0].name;
+      text = text.replace(nameCands[0].raw, " ");
+    } else if (shortId) {
+      out.name = shortId;
+    }
+
+    // 메모 (남은 요청사항)
+    let memo = text;
+    memo = memo.replace(/[,.!?~"'()[\]{}]/g, " ");
+    memo = memo.replace(/(^|\s)(예약이요|예약|부탁드립니다|부탁드려요|부탁해요|부탁|요청사항|요청|입니다|이에요|이요|에요|으로|로|에|에서|총|정도|쯤|경|그리고)(?=\s|$)/g, " ");
+    memo = memo.replace(/\s+/g, " ").trim();
+    memo = memo.replace(/창가\s*자리/g, "창가 자리");
+    out.memo = memo;
+    return out;
+  }
+
+  function applyVoiceAddTranscript(raw) {
+    const p = parseVoiceReservation(raw, new Date());
+    if (p.date) fDate.value = p.date;
+    if (p.time) fTime.value = p.time;
+    if (p.name) fName.value = p.name;
+    if (p.pax) fPax.value = String(p.pax);
+    if (p.paxDetail) fPaxDetail.value = p.paxDetail;
+    if (p.seat) fSeat.value = p.seat;
+    if (p.phone) fPhone.value = p.phone;
+    if (p.memo) memoInput.value = p.memo;
+  }
+
+  function beginAddListening() {
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) { showToast(VOICE_UNSUPPORTED_MSG, true); return; }
+    stopVoice();
+    const rec = new Ctor();
+    voiceRec = rec;
+    voiceMode = "add";
+    rec.lang = "ko-KR";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    const baseText = String(voiceAddRaw.value || "").trim();
+    let sessionFinal = "";
+    let lastInterim = "";
+    let errCode = "";
+    setVoiceAddUI(true);
+    voiceAddStatus.textContent = "듣고 있어요… 말씀 후 다시 눌러 중지";
+    voiceAddInterim.textContent = "";
+    rec.onresult = (ev) => {
+      if (voiceRec !== rec) return;
+      let fin = "", intr = "";
+      const results = ev && ev.results ? ev.results : [];
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        const t = r && r[0] && r[0].transcript ? String(r[0].transcript) : "";
+        if (r && r.isFinal) fin += t;
+        else intr += t;
+      }
+      sessionFinal = fin;
+      lastInterim = intr;
+      voiceAddInterim.textContent = intr.trim();
+      if (sessionFinal.trim()) {
+        voiceAddRaw.value = joinVoiceText(baseText, sessionFinal);
+        applyVoiceAddTranscript(voiceAddRaw.value);
+      }
+    };
+    rec.onerror = (ev) => {
+      if (voiceRec !== rec) return;
+      const code = ev && ev.error ? ev.error : "";
+      if (code === "aborted") return;
+      errCode = code;
+      if (code === "not-allowed" || code === "service-not-allowed") voiceAddStatus.textContent = "마이크 권한이 필요해요";
+      else if (code === "no-speech") voiceAddStatus.textContent = "잘 안 들렸어요. 다시 한 번 말씀해 주세요";
+      else if (code === "network") voiceAddStatus.textContent = "음성 인식 연결이 안 돼요. 잠시 후 다시 시도해 주세요";
+      else voiceAddStatus.textContent = "음성 인식을 다시 시도해 주세요";
+    };
+    rec.onend = () => {
+      if (voiceRec !== rec) return;
+      if (lastInterim.trim() && !sessionFinal.trim()) {
+        voiceAddRaw.value = joinVoiceText(baseText, lastInterim);
+        applyVoiceAddTranscript(voiceAddRaw.value);
+      }
+      voiceAddInterim.textContent = "";
+      voiceRec = null;
+      voiceMode = null;
+      setVoiceAddUI(false);
+      if (!errCode) {
+        voiceAddStatus.textContent = (sessionFinal.trim() || lastInterim.trim())
+          ? "다시 말하려면 🎤 말하기를 눌러 주세요"
+          : "잘 안 들렸어요. 다시 한 번 말씀해 주세요";
+      }
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      voiceRec = null;
+      voiceMode = null;
+      setVoiceAddUI(false);
+      voiceAddStatus.textContent = "음성 인식을 시작하지 못했어요";
+    }
+  }
+
+  function startVoiceAdd() {
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) {
+      showToast(VOICE_UNSUPPORTED_MSG, true);
+      openSheet(null);
+      return;
+    }
+    openSheet(null);
+    voicePanel.hidden = false;
+    voiceAddRaw.value = "";
+    voiceAddInterim.textContent = "";
+    voiceAddStatus.textContent = "버튼을 누르고 말씀해 주세요";
+    beginAddListening();
+  }
+
+  function startFieldDictation(btn) {
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) { showToast(VOICE_UNSUPPORTED_MSG, true); return; }
+    const field = document.getElementById(btn.dataset.mic);
+    if (!field) return;
+    stopVoice();
+    const rec = new Ctor();
+    voiceRec = rec;
+    voiceMode = "field";
+    voiceFieldBtn = btn;
+    rec.lang = "ko-KR";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    setMicBtnListening(btn, true);
+    showToast("듣고 있어요… 말씀 후 🎤를 다시 눌러 중지");
+    rec.onresult = (ev) => {
+      if (voiceRec !== rec) return;
+      let fin = "";
+      const results = ev && ev.results ? ev.results : [];
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r && r.isFinal && r[0]) fin += String(r[0].transcript || "");
+      }
+      if (fin.trim()) {
+        appendDictation(field, fin);
+        showToast("음성 입력을 넣었어요");
+      }
+    };
+    rec.onerror = (ev) => {
+      if (voiceRec !== rec) return;
+      const code = ev && ev.error ? ev.error : "";
+      if (code === "aborted") return;
+      if (code === "not-allowed" || code === "service-not-allowed") showToast("마이크 권한이 필요해요. 브라우저에서 마이크를 허용해 주세요.", true);
+      else if (code === "no-speech") showToast("잘 안 들렸어요. 다시 한 번 눌러 말씀해 주세요.", true);
+      else if (code === "network") showToast("음성 인식 연결이 안 돼요. 잠시 후 다시 시도해 주세요.", true);
+      else showToast("음성 인식을 다시 시도해 주세요.", true);
+    };
+    rec.onend = () => {
+      if (voiceRec !== rec) return;
+      voiceRec = null;
+      voiceMode = null;
+      if (voiceFieldBtn === btn) {
+        setMicBtnListening(btn, false);
+        voiceFieldBtn = null;
+      }
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      voiceRec = null;
+      voiceMode = null;
+      voiceFieldBtn = null;
+      setMicBtnListening(btn, false);
+      showToast("음성 인식을 시작하지 못했어요.", true);
+    }
+  }
+
+  if (voiceAddBtn) voiceAddBtn.addEventListener("click", startVoiceAdd);
+  voiceAddMic.addEventListener("click", () => {
+    if (voiceRec && voiceMode === "add") { requestStopVoice(); return; }
+    beginAddListening();
+  });
+  voiceAddRaw.addEventListener("change", () => {
+    if (voiceAddRaw.value.trim()) applyVoiceAddTranscript(voiceAddRaw.value);
+  });
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target && typeof ev.target.closest === "function" ? ev.target.closest(".mic-btn[data-mic]") : null;
+    if (!btn) return;
+    ev.preventDefault();
+    if (voiceRec && voiceMode === "field" && voiceFieldBtn === btn) { requestStopVoice(); return; }
+    startFieldDictation(btn);
   });
 
   document.getElementById("jumpTodayBtn").addEventListener("click", () => {
@@ -2788,7 +3435,7 @@ button.todo-tag {
       paxDetail: fPaxDetail.value.trim(),
       seat: isEdit ? editingSeat : fSeat.value.trim(),
       phone: fPhone.value.trim(),
-      memo: isEdit ? editingMemo : "",
+      memo: isEdit ? editingMemo : (ownerUnlockedPin ? memoInput.value.trim() : ""),
       staffMemo: fStaffMemo.value.trim(),
       status: isEdit ? formStatus : "confirmed",
       updatedAt: Date.now()
