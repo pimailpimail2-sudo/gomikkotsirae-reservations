@@ -568,6 +568,11 @@ input:focus, select:focus, textarea:focus {
   font-weight: 700;
   line-height: 1.35;
 }
+.resv-meta-muted {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--quiet);
+}
 .resv-meta-phone {
   font-size: 13px;
   font-weight: 500;
@@ -579,6 +584,11 @@ input:focus, select:focus, textarea:focus {
   font-weight: 700;
   color: #0369A1;
   line-height: 1.35;
+}
+.resv-memo-muted {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--quiet);
 }
 .resv-staff {
   margin-top: 5px;
@@ -2333,6 +2343,8 @@ button.todo-tag {
         meta.className = "resv-meta";
         if (r.seat) {
           const seatSpan = document.createElement("span");
+          const isAutoNaverSeat = /^홀\/룸\s*\(네이버\)$/.test(String(r.seat).trim()) || /\(네이버\)/.test(String(r.seat).trim());
+          if (isAutoNaverSeat) seatSpan.className = "resv-meta-muted";
           seatSpan.textContent = r.seat;
           meta.appendChild(seatSpan);
         }
@@ -2354,7 +2366,22 @@ button.todo-tag {
       if (r.memo) {
         const memo = document.createElement("div");
         memo.className = "resv-memo";
-        memo.textContent = r.memo;
+        const memoStr = String(r.memo).trim();
+        const autoNaverMatch = memoStr.match(/^(네이버\s*#\d+)([\s\S]*)$/);
+        if (autoNaverMatch) {
+          const idSpan = document.createElement("span");
+          idSpan.className = "resv-memo-muted";
+          const rest = autoNaverMatch[2].replace(/^[\s·\/,-]+/, "");
+          idSpan.textContent = autoNaverMatch[1] + (rest ? " · " : "");
+          memo.appendChild(idSpan);
+          if (rest) {
+            const restSpan = document.createElement("span");
+            restSpan.textContent = rest;
+            memo.appendChild(restSpan);
+          }
+        } else {
+          memo.textContent = memoStr;
+        }
         main.appendChild(memo);
       }
 
