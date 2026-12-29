@@ -42,6 +42,13 @@
   --staff-bg: rgb(71 85 105 / .12);
   --resv: #DB2777;
   --resv-bg: rgb(236 72 153 / .16);
+  --seat-bg: #FFFFFF;
+  --seat-border: #B4BCC8;
+  --seat-text: #111214;
+  --seat-sel: #0F766E;
+  --seat-lock-bg: #E7EAEE;
+  --seat-lock-border: #B9BFC8;
+  --seat-lock-text: #8A9099;
   --shadow: 0 8px 28px rgb(0 0 0 / .14);
 }
 @media (prefers-color-scheme: dark) {
@@ -66,6 +73,13 @@
     --staff-bg: rgb(148 163 184 / .18);
     --resv: #F472B6;
     --resv-bg: rgb(244 114 182 / .24);
+    --seat-bg: #2B2F37;
+    --seat-border: #4C5463;
+    --seat-text: #F4F5F7;
+    --seat-sel: #0F766E;
+    --seat-lock-bg: #24272E;
+    --seat-lock-border: #4C5463;
+    --seat-lock-text: #7E8694;
     --shadow: 0 12px 32px rgb(0 0 0 / .5);
   }
 }
@@ -682,6 +696,148 @@ input:focus, select:focus, textarea:focus {
   min-width: 0;
   word-break: break-word;
 }
+
+/* ===== 좌석 배치도 (자리 선택 · 90분 잠금) ===== */
+.resv-row .seatmap,
+.resv-row .seat-summary { grid-column: 1 / -1; }
+.resv-row .seatmap { margin-top: -4px; }
+.seatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px dashed rgb(107 112 120 / .35);
+}
+.seatmap[hidden] { display: none; }
+.seatmap-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.seatmap-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.seatmap-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.seatmap-zones {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.seat-zone {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.seat-zone.is-left { flex: 2 1 0; }
+.seat-zone.is-center,
+.seat-zone.is-right { flex: 3 1 0; }
+.seat-btn {
+  position: relative;
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 42px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px;
+  border-radius: 9px;
+  border: 1.5px solid var(--seat-border);
+  background: var(--seat-bg);
+  color: var(--seat-text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.seat-btn:active { transform: scale(.95); }
+.seat-btn.is-selected {
+  background: var(--seat-sel);
+  border-color: var(--seat-sel);
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgb(15 118 110 / .35);
+}
+.seat-btn.is-locked {
+  background: var(--seat-lock-bg);
+  border: 1.5px dashed var(--seat-lock-border);
+  color: var(--seat-lock-text);
+  cursor: not-allowed;
+}
+.seat-btn.is-locked:active { transform: none; }
+.seat-label { display: block; }
+.seat-lock-ico {
+  display: block;
+  font-size: 9px;
+  line-height: 1;
+  opacity: .9;
+}
+.badge.seat-badge {
+  background: rgb(15 118 110 / .13);
+  color: var(--seat-sel);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+}
+@media (prefers-color-scheme: dark) {
+  .badge.seat-badge {
+    background: rgb(45 212 191 / .18);
+    color: #5EEAD4;
+  }
+}
+.seat-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 9px;
+  margin-top: -4px;
+  border-top: 1px dashed rgb(107 112 120 / .3);
+}
+.seat-summary-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--quiet);
+  min-width: 0;
+  word-break: break-word;
+}
+.seat-toggle {
+  appearance: none;
+  border: 0;
+  flex-shrink: 0;
+  background: rgb(107 112 120 / .14);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 11px;
+  min-height: 34px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.seat-toggle:active { transform: scale(.96); }
+.resv-row.is-done.has-seat-summary::after { display: none; }
 .resv-right {
   display: flex;
   flex-direction: column;
@@ -794,13 +950,24 @@ input:focus, select:focus, textarea:focus {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
 }
-.field.full { grid-column: 1 / -1; }
+.field.full { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
 .field label {
   font-size: 12px;
   font-weight: 600;
   color: var(--quiet);
+  min-width: 0;
 }
+.field input,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.field-head { min-width: 0; max-width: 100%; }
 .seg {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1934,6 +2101,108 @@ button.todo-tag {
     return Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
   }
 
+  // ===== 좌석 배치도 (17자리) · 90분 잠금 =====
+  // 자리 배정은 staffMemo 맨 앞의 접두사 "[자리:룸1,룸2] " 로 저장합니다 (DB 변경 없이 어느 기기에서나 그대로 읽힘).
+  const SEAT_ZONES = [
+    { cls: "left", cols: 2, seats: [
+      { id: "룸4", r: 1, c: 1 }, { id: "룸5", r: 2, c: 1 }, { id: "룸6", r: 3, c: 1 },
+      { id: "룸1", r: 1, c: 2 }, { id: "룸2", r: 2, c: 2 }
+    ] },
+    { cls: "center", cols: 3, seats: [
+      { id: "8", r: 1, c: 1 }, { id: "7", r: 1, c: 2 },
+      { id: "9-1", r: 2, c: 1 }, { id: "9-2", r: 2, c: 2 }, { id: "9-3", r: 2, c: 3 },
+      { id: "10", r: 3, c: 1 }
+    ] },
+    { cls: "right", cols: 3, seats: [
+      { id: "6", r: 1, c: 1 }, { id: "5", r: 1, c: 2 },
+      { id: "4", r: 2, c: 1 }, { id: "3", r: 2, c: 2 }, { id: "2", r: 2, c: 3 },
+      { id: "1", r: 3, c: 3 }
+    ] }
+  ];
+  const SEAT_ORDER = SEAT_ZONES.reduce((acc, z) => acc.concat(z.seats.map(s => s.id)), []);
+  const SEAT_LOCK_MINUTES = 90;
+
+  function isSeatId(id) {
+    return SEAT_ORDER.indexOf(id) >= 0;
+  }
+
+  // staffMemo -> { tables: [유효한 자리 id…], text: 접두사를 뺀 나머지 원문 }
+  function parseStaffMemo(raw) {
+    const s = String(raw == null ? "" : raw);
+    const m = s.match(/^\[자리:([^\]]*)\](?: ?)([\s\S]*)$/);
+    if (!m) return { tables: [], text: s };
+    const found = [];
+    m[1].split(/[,·\s]+/).forEach(x => {
+      const t = x.trim();
+      if (t && isSeatId(t) && found.indexOf(t) === -1) found.push(t);
+    });
+    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: m[2] };
+  }
+
+  function composeStaffMemo(tables, text) {
+    const list = SEAT_ORDER.filter(t => (tables || []).indexOf(t) >= 0);
+    const body = String(text == null ? "" : text);
+    if (!list.length) return body;
+    return "[자리:" + list.join(",") + "]" + (body ? " " + body : "");
+  }
+
+  function parseTimeMinutes(value) {
+    const m = String(value == null ? "" : value).trim().match(/^(\d{1,2})\s*[:시.]\s*(\d{1,2})/);
+    if (!m) return null;
+    const h = Number(m[1]);
+    const mi = Number(m[2]);
+    if (h > 24 || mi > 59) return null;
+    return h * 60 + mi;
+  }
+
+  // 이 예약(cur)에서 다른 예약이 쓰고 있어 잠긴 자리 -> { 자리id: {time, name} }
+  function computeSeatLocks(cur, all) {
+    const locks = {};
+    if (!cur || !Array.isArray(all)) return locks;
+    const curMin = parseTimeMinutes(cur.time);
+    if (curMin === null) return locks;
+    const curTables = parseStaffMemo(cur.staffMemo).tables;
+    all.forEach(other => {
+      if (!other || String(other.id) === String(cur.id)) return;
+      if (other.date !== cur.date) return;
+      if ((other.status || "confirmed") === "cancelled") return;
+      const oMin = parseTimeMinutes(other.time);
+      if (oMin === null) return;
+      if (Math.abs(oMin - curMin) >= SEAT_LOCK_MINUTES) return;
+      parseStaffMemo(other.staffMemo).tables.forEach(t => {
+        if (curTables.indexOf(t) >= 0) return;
+        if (!locks[t]) locks[t] = { time: other.time, name: other.name || "예약자" };
+      });
+    });
+    return locks;
+  }
+
+  function toggleSeatForReservation(revId, tableId) {
+    const all = loadAll();
+    const cur = all.find(x => String(x.id) === String(revId));
+    if (!cur) return;
+    const parsed = parseStaffMemo(cur.staffMemo);
+    let tables = parsed.tables.slice();
+    const has = tables.indexOf(tableId) >= 0;
+    if (!has) {
+      const lock = computeSeatLocks(cur, all)[tableId];
+      if (lock) {
+        showToast(lock.time + " " + lock.name + "님 사용 중 (90분 잠금)");
+        return;
+      }
+      tables.push(tableId);
+    } else {
+      tables = tables.filter(t => t !== tableId);
+    }
+    tables = SEAT_ORDER.filter(t => tables.indexOf(t) >= 0);
+    const next = Object.assign({}, cur, {
+      staffMemo: composeStaffMemo(tables, parsed.text),
+      updatedAt: Date.now()
+    });
+    saveOne(next);
+    render();
+  }
+
   const DATA_URL = "data/reservations.json";
   let remoteItems = [];
   let deletedIds = new Set(); // 사장님이 삭제한 예약 id (public.reservation_deletions) — JSON·로컬 사본이 되살리지 않게 함
@@ -2189,6 +2458,7 @@ button.todo-tag {
   let editingMemo = "";
   let editingSeat = "";
   let editingNeedsFollowUp = false;
+  let editingAssignedTables = []; // 수정 팝업을 연 예약에 이미 배정된 자리 접두사 (저장 시 그대로 보존)
   let ownerUnlockedPin = null; // 사장님 폰 전용 토큰 (기기 localStorage 'gomikkotsirae_owner_token'에서만 복원)
   let formSource = "phone";
   let formStatus = "confirmed";
@@ -2398,7 +2668,9 @@ button.todo-tag {
       const subParts = [];
       if (r.seat) subParts.push(r.seat);
       if (r.memo) subParts.push(r.memo);
-      if (r.staffMemo) subParts.push("직원: " + r.staffMemo);
+      const parsedStaff = parseStaffMemo(r.staffMemo);
+      if (parsedStaff.tables.length) subParts.push("자리: " + parsedStaff.tables.join(", "));
+      if (parsedStaff.text) subParts.push("직원: " + parsedStaff.text);
       const sub = document.createElement("div");
       sub.className = "todo-sub";
       sub.textContent = subParts.join(" · ");
@@ -2427,6 +2699,74 @@ button.todo-tag {
       row.addEventListener("click", () => handleTodoTap(r));
       todoList.appendChild(row);
     });
+  }
+
+  function buildSeatmapEl(r, all, parsedStaff) {
+    const selected = parsedStaff.tables;
+    const locks = computeSeatLocks(r, all);
+    const wrap = document.createElement("div");
+    wrap.className = "seatmap";
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", (r.name || "예약자") + " 자리 선택");
+    wrap.addEventListener("click", (ev) => ev.stopPropagation());
+
+    const head = document.createElement("div");
+    head.className = "seatmap-head";
+    const title = document.createElement("span");
+    title.className = "seatmap-title";
+    title.textContent = "🪑 자리 선택";
+    const hint = document.createElement("span");
+    hint.className = "seatmap-hint";
+    hint.textContent = "선택 시 90분 잠금";
+    head.appendChild(title);
+    head.appendChild(hint);
+    wrap.appendChild(head);
+
+    const zonesEl = document.createElement("div");
+    zonesEl.className = "seatmap-zones";
+    SEAT_ZONES.forEach(zone => {
+      const z = document.createElement("div");
+      z.className = "seat-zone is-" + zone.cls;
+      z.style.gridTemplateColumns = "repeat(" + zone.cols + ", minmax(0, 1fr))";
+      zone.seats.forEach(seat => {
+        const isSel = selected.indexOf(seat.id) >= 0;
+        const lock = isSel ? null : locks[seat.id];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "seat-btn" + (isSel ? " is-selected" : lock ? " is-locked" : "");
+        btn.dataset.seat = seat.id;
+        btn.style.gridRow = String(seat.r);
+        btn.style.gridColumn = String(seat.c);
+        const label = document.createElement("span");
+        label.className = "seat-label";
+        label.textContent = seat.id;
+        btn.appendChild(label);
+        if (isSel) {
+          btn.setAttribute("aria-pressed", "true");
+          btn.setAttribute("aria-label", seat.id + " 선택됨 · 누르면 해제");
+        } else if (lock) {
+          const ico = document.createElement("span");
+          ico.className = "seat-lock-ico";
+          ico.textContent = "🔒";
+          ico.setAttribute("aria-hidden", "true");
+          btn.appendChild(ico);
+          btn.setAttribute("aria-disabled", "true");
+          btn.setAttribute("aria-label", seat.id + " 잠김 · " + lock.time + " " + lock.name + "님 사용 중");
+        } else {
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", seat.id + " 선택");
+        }
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          // 최신 데이터로 잠금을 다시 확인하고 토글 (잠긴 자리면 토스트 안내)
+          toggleSeatForReservation(r.id, seat.id);
+        });
+        z.appendChild(btn);
+      });
+      zonesEl.appendChild(z);
+    });
+    wrap.appendChild(zonesEl);
+    return wrap;
   }
 
   function render(opts) {
@@ -2538,6 +2878,7 @@ button.todo-tag {
       const row = document.createElement("div");
       const st = r.status || "confirmed";
       row.className = "resv-row" + (st === "done" ? " is-done" : st === "cancelled" ? " is-cancel" : "");
+      const parsedStaff = parseStaffMemo(r.staffMemo);
 
       const timeEl = document.createElement("div");
       timeEl.className = "resv-time";
@@ -2577,6 +2918,13 @@ button.todo-tag {
         sb.className = "badge cancel";
         sb.textContent = "취소";
         topLine.appendChild(sb);
+      }
+
+      if (parsedStaff.tables.length) {
+        const seatBadge = document.createElement("span");
+        seatBadge.className = "badge seat-badge";
+        seatBadge.textContent = "좌석 " + parsedStaff.tables.join("·");
+        topLine.appendChild(seatBadge);
       }
 
       main.appendChild(topLine);
@@ -2639,7 +2987,7 @@ button.todo-tag {
         main.appendChild(memo);
       }
 
-      if (r.staffMemo) {
+      if (parsedStaff.text) {
         const staff = document.createElement("div");
         staff.className = "resv-staff";
         const staffTag = document.createElement("span");
@@ -2647,7 +2995,7 @@ button.todo-tag {
         staffTag.textContent = "직원";
         const staffText = document.createElement("span");
         staffText.className = "resv-staff-text";
-        staffText.textContent = r.staffMemo;
+        staffText.textContent = parsedStaff.text;
         staff.appendChild(staffTag);
         staff.appendChild(staffText);
         main.appendChild(staff);
@@ -2680,6 +3028,38 @@ button.todo-tag {
       row.appendChild(timeEl);
       row.appendChild(main);
       row.appendChild(right);
+
+      if (st === "confirmed") {
+        // 진행 중인 예약 카드: 아래에 바로 자리 선택 배치도를 펼쳐 보여 줌
+        row.appendChild(buildSeatmapEl(r, all, parsedStaff));
+      } else {
+        // 완료·취소 카드: 접힌 요약 칩만 보여 주고 필요할 때만 펼침
+        row.classList.add("has-seat-summary");
+        const summary = document.createElement("div");
+        summary.className = "seat-summary";
+        summary.addEventListener("click", (ev) => ev.stopPropagation());
+        const sumText = document.createElement("span");
+        sumText.className = "seat-summary-text";
+        sumText.textContent = "배정 자리: " + (parsedStaff.tables.length ? parsedStaff.tables.join(", ") : "없음");
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "seat-toggle";
+        toggleBtn.textContent = "좌석 보기 ▾";
+        toggleBtn.setAttribute("aria-expanded", "false");
+        const seatmap = buildSeatmapEl(r, all, parsedStaff);
+        seatmap.hidden = true;
+        toggleBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          seatmap.hidden = !seatmap.hidden;
+          toggleBtn.textContent = seatmap.hidden ? "좌석 보기 ▾" : "좌석 접기 ▴";
+          toggleBtn.setAttribute("aria-expanded", seatmap.hidden ? "false" : "true");
+        });
+        summary.appendChild(sumText);
+        summary.appendChild(toggleBtn);
+        row.appendChild(summary);
+        row.appendChild(seatmap);
+      }
+
       row.addEventListener("click", () => openSheet(r));
       listEl.appendChild(row);
     });
@@ -2910,7 +3290,9 @@ button.todo-tag {
       fPhone.value = item.phone || "";
       editingMemo = item.memo || "";
       memoInput.value = editingMemo;
-      fStaffMemo.value = item.staffMemo || "";
+      const parsedOpenStaff = parseStaffMemo(item.staffMemo);
+      editingAssignedTables = parsedOpenStaff.tables;
+      fStaffMemo.value = parsedOpenStaff.text;
       statusField.style.display = "flex";
       setOwnerLockUI(!!ownerUnlockedPin);
     } else {
@@ -2930,6 +3312,7 @@ button.todo-tag {
       fPhone.value = "";
       editingMemo = "";
       memoInput.value = "";
+      editingAssignedTables = [];
       fStaffMemo.value = "";
       statusField.style.display = "none";
       setOwnerLockUI(!!ownerUnlockedPin);
@@ -3826,6 +4209,13 @@ button.todo-tag {
     // 사장님 폰 인증 상태에서만 홀/룸 · 확정 여부와 고정 메모(네이버 요청사항)를 바꿀 수 있습니다
     const ownerChanged = unlocked && (ownerSeat !== editingSeat || ownerMemo !== editingMemo);
 
+    // 자리 배정은 수정 팝업에서 바꾸지 않으므로, 팝업을 연 뒤 다른 기기에서 바뀐 자리까지
+    // 덮어쓰지 않도록 저장 직전 최신 기록의 [자리:...] 접두사를 그대로 보존합니다.
+    const latestForStaffMemo = isEdit ? loadAll().find(x => String(x.id) === String(editingId)) : null;
+    const tablesForStaffMemo = latestForStaffMemo
+      ? parseStaffMemo(latestForStaffMemo.staffMemo).tables
+      : (isEdit ? editingAssignedTables : []);
+
     const obj = {
       id: editingId || newId(),
       source: formSource,
@@ -3838,7 +4228,7 @@ button.todo-tag {
       phone: fPhone.value.trim(),
       // 고정 메모(memo) 변경은 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다
       memo: isEdit ? editingMemo : "",
-      staffMemo: fStaffMemo.value.trim(),
+      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim()),
       status: isEdit ? formStatus : "confirmed",
       updatedAt: Date.now()
     };
@@ -4776,6 +5166,7 @@ button.todo-tag {
   function shouldIgnoreSwipe(target) {
     if (!target || typeof target.closest !== "function") return false;
     if (target.closest(".date-scroll")) return true;
+    if (target.closest(".seatmap, .seat-summary")) return true;
     if (target.closest(".chat-panel, .chat-drawer, .chat-scrim, .chat-fab, .chat-backdrop")) return true;
     if (target.closest("input, textarea, select, button")) return true;
     if (target.closest(".backdrop.open")) return true;
