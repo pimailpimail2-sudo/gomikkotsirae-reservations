@@ -607,6 +607,35 @@ input:focus, select:focus, textarea:focus {
   font-weight: 500;
   color: var(--quiet);
 }
+.phone-link {
+  color: #2563EB;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.phone-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.phone-call-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgb(37 99 235 / .12);
+  color: #2563EB;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.phone-call-btn:active { transform: scale(.96); }
+.phone-call-btn[hidden] { display: none; }
 .resv-memo {
   margin-top: 3px;
   font-size: 16.5px;
@@ -1059,6 +1088,31 @@ button.todo-tag {
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
+}
+.todo-call-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgb(37 99 235 / .12);
+  color: #2563EB;
+  font-size: 17px;
+  line-height: 1;
+  text-decoration: none;
+}
+.todo-call-btn:active { transform: scale(.96); }
+@media (prefers-color-scheme: dark) {
+  .phone-link { color: #93C5FD; }
+  .phone-call-btn,
+  .todo-call-btn {
+    color: #93C5FD;
+    background: rgb(96 165 250 / .20);
+  }
 }
 
 /* ===== 직원 대화 (실시간) ===== */
@@ -1787,7 +1841,13 @@ button.todo-tag {
         <div class="memo-edit-hint">네이버에서 자동으로 들어온 파란 요청사항은 사장님만 지우거나 고칠 수 있어요. 지우기를 누르고 저장하면 카드에서 사라져요.</div>
       </div>
       <div class="field">
-        <label for="fPhone">연락처 (선택)</label>
+        <div class="field-head">
+          <label for="fPhone">연락처 (선택)</label>
+          <span class="phone-head-actions">
+            <a class="phone-call-btn" id="phoneCallLink" href="#" hidden aria-label="연락처로 전화 걸기" title="전화 걸기">📞 전화</a>
+            <button type="button" class="mic-btn" id="phoneMicBtn" data-mic="fPhone" data-mic-kind="phone" aria-label="연락처 음성 입력" title="음성 입력">🎤</button>
+          </span>
+        </div>
         <input type="tel" id="fPhone" placeholder="예: 010-1234-5678 또는 8963" maxlength="25">
       </div>
 
@@ -2191,6 +2251,7 @@ button.todo-tag {
   const lockedSeatField = document.getElementById("lockedSeatField");
   const lockedSeatText = document.getElementById("lockedSeatText");
   const fPhone = document.getElementById("fPhone");
+  const phoneCallLink = document.getElementById("phoneCallLink");
   const fStaffMemo = document.getElementById("fStaffMemo");
   const statusField = document.getElementById("statusField");
   const formErr = document.getElementById("formErr");
@@ -2351,6 +2412,17 @@ button.todo-tag {
       tag.textContent = ownerUnlockedPin ? "수정/확인" : "🔒 사장님 전용";
 
       row.appendChild(main);
+      const todoTelHref = telHrefFromPhone(r.phone);
+      if (todoTelHref) {
+        const callBtn = document.createElement("a");
+        callBtn.className = "todo-call-btn";
+        callBtn.href = todoTelHref;
+        callBtn.textContent = "📞";
+        callBtn.setAttribute("aria-label", (r.name || "예약자") + " " + r.phone + "로 전화 걸기");
+        callBtn.title = "전화 걸기";
+        callBtn.addEventListener("click", (ev) => ev.stopPropagation());
+        row.appendChild(callBtn);
+      }
       row.appendChild(tag);
       row.addEventListener("click", () => handleTodoTap(r));
       todoList.appendChild(row);
@@ -2526,10 +2598,21 @@ button.todo-tag {
             sep.textContent = " · ";
             meta.appendChild(sep);
           }
-          const phoneSpan = document.createElement("span");
-          phoneSpan.className = "resv-meta-phone";
-          phoneSpan.textContent = r.phone;
-          meta.appendChild(phoneSpan);
+          const phoneHref = telHrefFromPhone(r.phone);
+          if (phoneHref) {
+            const phoneLink = document.createElement("a");
+            phoneLink.className = "resv-meta-phone phone-link";
+            phoneLink.href = phoneHref;
+            phoneLink.textContent = "📞 " + r.phone;
+            phoneLink.setAttribute("aria-label", r.phone + "로 전화 걸기");
+            phoneLink.addEventListener("click", (ev) => ev.stopPropagation());
+            meta.appendChild(phoneLink);
+          } else {
+            const phoneSpan = document.createElement("span");
+            phoneSpan.className = "resv-meta-phone";
+            phoneSpan.textContent = r.phone;
+            meta.appendChild(phoneSpan);
+          }
         }
         main.appendChild(meta);
       }
@@ -2852,6 +2935,7 @@ button.todo-tag {
       setOwnerLockUI(!!ownerUnlockedPin);
     }
     setSeg(document.getElementById("statusSeg"), formStatus);
+    updatePhoneCallLink();
     sheetBackdrop.classList.add("open");
   }
 
@@ -2870,6 +2954,7 @@ button.todo-tag {
 
   // 사장님 전용 고정 메모(네이버 요청사항) 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
   memoInput.addEventListener("input", updateMemoClearState);
+  fPhone.addEventListener("input", updatePhoneCallLink);
   memoClearBtn.addEventListener("click", () => {
     if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
     memoInput.value = "";
@@ -3299,7 +3384,7 @@ button.todo-tag {
     // 고정 메모 입력칸은 없어졌고, 사장님 전용 홀/룸 · 확정 여부 칸에 남은 내용까지 함께 적는다
     const seatMemo = [p.seat, p.memo].filter(Boolean).join(" · ");
     if (seatMemo) fSeat.value = seatMemo;
-    if (p.phone) fPhone.value = p.phone;
+    if (p.phone) { fPhone.value = p.phone; updatePhoneCallLink(); }
   }
 
   // ---- 항목별 음성 입력 파서 (기존 한국어 예약 파서 재사용) ----
@@ -3377,6 +3462,86 @@ button.todo-tag {
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
+  // ---- 전화번호: tel: 링크 · 음성 입력 파서 ----
+  function telHrefFromPhone(raw) {
+    const s = String(raw || "").trim();
+    const digits = s.replace(/[^0-9]/g, "");
+    if (digits.length < 7) return "";
+    const plus = s.indexOf("+") === 0 ? "+" : "";
+    return "tel:" + plus + digits;
+  }
+
+  function formatPhoneDigits(digits) {
+    const d = String(digits || "");
+    if (d.length < 4) return "";
+    if (d.length <= 8) return d;
+    if (d.length > 11) return d;
+    if (/^01[016789]/.test(d)) {
+      if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+      if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+      return d;
+    }
+    if (d.slice(0, 2) === "02") {
+      if (d.length === 10) return d.slice(0, 2) + "-" + d.slice(2, 6) + "-" + d.slice(6);
+      if (d.length === 9) return d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5);
+      return d;
+    }
+    if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+    if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+    return d;
+  }
+
+  function parseSpokenPhone(raw) {
+    const src = String(raw || "").replace(/[(),.\u3000]/g, " ").replace(/\s+/g, " ").trim();
+    if (!src) return "";
+    const koDigits = { "공": "0", "영": "0", "빵": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
+    const koWords = [
+      ["하나", "1"], ["한", "1"], ["둘", "2"], ["셋", "3"], ["넷", "4"],
+      ["다섯", "5"], ["여섯", "6"], ["일곱", "7"], ["여덟", "8"], ["아홉", "9"]
+    ];
+    const suffixRe = /(?:입니다|이에요|이요|에요|번)$/;
+    function tokenToDigits(tok) {
+      let out = "";
+      let i = 0;
+      while (i < tok.length) {
+        const ch = tok.charAt(i);
+        if (ch >= "0" && ch <= "9") { out += ch; i += 1; continue; }
+        let matched = null;
+        for (let k = 0; k < koWords.length; k++) {
+          const w = koWords[k][0];
+          if (tok.slice(i, i + w.length) === w) { matched = koWords[k]; break; }
+        }
+        if (matched) { out += matched[1]; i += matched[0].length; continue; }
+        if (koDigits[ch] !== undefined) { out += koDigits[ch]; i += 1; continue; }
+        return null;
+      }
+      return out;
+    }
+    const tokens = src.split(/\s+/);
+    let digits = "";
+    for (let t = 0; t < tokens.length; t++) {
+      let tok = tokens[t].replace(/[-–—]/g, "").replace(suffixRe, "");
+      if (!tok) continue;
+      const d = tokenToDigits(tok);
+      if (d) digits += d;
+    }
+    return formatPhoneDigits(digits);
+  }
+
+  function updatePhoneCallLink() {
+    if (!phoneCallLink) return;
+    const href = telHrefFromPhone(fPhone.value);
+    if (href) {
+      phoneCallLink.href = href;
+      phoneCallLink.hidden = false;
+      phoneCallLink.style.display = "inline-flex";
+    } else {
+      phoneCallLink.removeAttribute("href");
+      phoneCallLink.hidden = true;
+      phoneCallLink.style.display = "none";
+    }
+  }
+
   function applyFieldVoice(btn, field, text) {
     const kind = (btn && btn.dataset && btn.dataset.micKind) || "text";
     if (kind === "date") {
@@ -3412,6 +3577,12 @@ button.todo-tag {
       const v = parseSeatVoice(text, new Date());
       if (v) { setFieldValue(field, v); showToast("홀/룸 · 확정 여부를 넣었어요"); }
       else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
+      return;
+    }
+    if (kind === "phone") {
+      const v = parseSpokenPhone(text);
+      if (v) { setFieldValue(field, v); showToast("연락처를 넣었어요"); }
+      else showToast("전화번호를 알아듣지 못했어요", true);
       return;
     }
     appendDictation(field, text);
