@@ -339,6 +339,35 @@ input:focus, select:focus, textarea:focus {
   background: rgb(5 150 105 / .14);
   color: var(--done);
 }
+.label-with-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.memo-clear-btn {
+  appearance: none;
+  border: 1px solid rgb(220 38 38 / .28);
+  background: rgb(220 38 38 / .08);
+  color: var(--cancel);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  min-height: 26px;
+  border-radius: 999px;
+  line-height: 1.2;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.memo-clear-btn:active { transform: scale(.96); }
+.memo-clear-btn:disabled { opacity: .35; cursor: default; }
+.memo-edit-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
 .field-head {
   display: flex;
   align-items: center;
@@ -1740,6 +1769,23 @@ button.todo-tag {
           <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
         </div>
       </div>
+      <div class="field full" id="lockedMemoField" style="display:none;">
+        <div class="locked-memo" aria-label="고정 메모 (네이버 요청사항) (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 고정 메모 (네이버 요청사항) <span class="lock-tag">사장님 전용</span></div>
+          <div class="locked-memo-text" id="lockedMemoText"></div>
+        </div>
+      </div>
+      <div class="field full" id="ownerMemoEditField" style="display:none;">
+        <div class="field-head">
+          <div class="label-with-clear">
+            <label for="memoInput">🔓 고정 메모 (네이버 요청사항)</label>
+            <button type="button" class="memo-clear-btn" id="memoClearBtn">지우기</button>
+          </div>
+          <button type="button" class="mic-btn" data-mic="memoInput" aria-label="고정 메모 (네이버 요청사항) 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <textarea id="memoInput" rows="3" placeholder="예: 네이버 예약 요청사항 (비어 있으면 카드에 표시되지 않아요)" maxlength="500"></textarea>
+        <div class="memo-edit-hint">네이버에서 자동으로 들어온 파란 요청사항은 사장님만 지우거나 고칠 수 있어요. 지우기를 누르고 저장하면 카드에서 사라져요.</div>
+      </div>
       <div class="field">
         <label for="fPhone">연락처 (선택)</label>
         <input type="tel" id="fPhone" placeholder="예: 010-1234-5678 또는 8963" maxlength="25">
@@ -2151,6 +2197,11 @@ button.todo-tag {
   const ownerSeatEditField = document.getElementById("ownerSeatEditField");
   const seatInput = document.getElementById("seatInput");
   const seatUnlockBtn = document.getElementById("seatUnlockBtn");
+  const ownerMemoEditField = document.getElementById("ownerMemoEditField");
+  const memoInput = document.getElementById("memoInput");
+  const memoClearBtn = document.getElementById("memoClearBtn");
+  const lockedMemoField = document.getElementById("lockedMemoField");
+  const lockedMemoText = document.getElementById("lockedMemoText");
   const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
   const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
   const ownerDeleteField = document.getElementById("ownerDeleteField");
@@ -2475,10 +2526,10 @@ button.todo-tag {
         main.appendChild(meta);
       }
 
-      if (r.memo) {
+      const memoStr = r.memo ? String(r.memo).trim() : "";
+      if (memoStr) {
         const memo = document.createElement("div");
         memo.className = "resv-memo";
-        const memoStr = String(r.memo).trim();
         const autoNaverMatch = memoStr.match(/^(네이버\s*#\d+)([\s\S]*)$/);
         if (autoNaverMatch) {
           const idSpan = document.createElement("span");
@@ -2571,6 +2622,10 @@ button.todo-tag {
     if (ownerDeleteField.style.display !== "none" && ownerUnlockedPin) deleteBtn.style.display = "inline-flex";
   }
 
+  function updateMemoClearState() {
+    memoClearBtn.disabled = !String(memoInput.value || "").trim();
+  }
+
   function setOwnerLockUI(unlocked) {
     // 🎤 날짜·홀룸 음성 버튼은 사장님 모드에서만 보임
     const ownerMic = unlocked ? "inline-flex" : "none";
@@ -2584,6 +2639,8 @@ button.todo-tag {
       lockedSeatField.style.display = "none";
       ownerSeatEditField.style.display = "none";
       ownerConfirmDoneField.style.display = "none";
+      lockedMemoField.style.display = "none";
+      ownerMemoEditField.style.display = "none";
       ownerDeleteField.style.display = "none";
       deleteBtn.style.display = "none";
       resetDeleteConfirm();
@@ -2605,6 +2662,11 @@ button.todo-tag {
       ownerSeatEditField.style.display = "flex";
       seatInput.value = editingSeat;
       ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
+      // 사장님만 고정 메모(네이버 요청사항)를 고치거나 지울 수 있음
+      lockedMemoField.style.display = "none";
+      ownerMemoEditField.style.display = "flex";
+      memoInput.value = editingMemo;
+      updateMemoClearState();
       ownerDeleteField.style.display = "block";
       deleteBtn.style.display = "inline-flex";
       resetDeleteConfirm();
@@ -2612,6 +2674,12 @@ button.todo-tag {
       lockedSeatField.style.display = "flex";
       ownerSeatEditField.style.display = "none";
       ownerConfirmDoneField.style.display = "none";
+      // 직원은 고정 메모를 볼 수만 있고 고치거나 지울 수 없음 (내용이 있을 때만 표시)
+      ownerMemoEditField.style.display = "none";
+      memoInput.value = editingMemo;
+      updateMemoClearState();
+      lockedMemoText.textContent = editingMemo || "없음";
+      lockedMemoField.style.display = editingMemo ? "flex" : "none";
       ownerDeleteField.style.display = "none";
       deleteBtn.style.display = "none";
       resetDeleteConfirm();
@@ -2750,6 +2818,7 @@ button.todo-tag {
       fSeat.value = editingSeat;
       fPhone.value = item.phone || "";
       editingMemo = item.memo || "";
+      memoInput.value = editingMemo;
       fStaffMemo.value = item.staffMemo || "";
       statusField.style.display = "flex";
       setOwnerLockUI(!!ownerUnlockedPin);
@@ -2769,6 +2838,7 @@ button.todo-tag {
       fSeat.value = "";
       fPhone.value = "";
       editingMemo = "";
+      memoInput.value = "";
       fStaffMemo.value = "";
       statusField.style.display = "none";
       setOwnerLockUI(!!ownerUnlockedPin);
@@ -2787,7 +2857,19 @@ button.todo-tag {
   dateUnlockBtn.addEventListener("click", requestOwnerUnlock);
   lockedSeatField.addEventListener("click", requestOwnerUnlock);
   lockedDateField.addEventListener("click", requestOwnerUnlock);
+  lockedMemoField.addEventListener("click", requestOwnerUnlock);
   ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
+
+  // 사장님 전용 고정 메모(네이버 요청사항) 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
+  memoInput.addEventListener("input", updateMemoClearState);
+  memoClearBtn.addEventListener("click", () => {
+    if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
+    memoInput.value = "";
+    updateMemoClearState();
+    memoInput.dispatchEvent(new Event("input", { bubbles: true }));
+    memoInput.focus();
+    showToast("고정 메모를 비웠어요. 저장을 누르면 카드에서 사라져요");
+  });
 
   // 사장님 폰 전용 예약 삭제 (인라인 2단계 확인 → owner_delete_reservation RPC)
   deleteBtn.addEventListener("click", () => {
@@ -3561,8 +3643,9 @@ button.todo-tag {
     }
 
     const ownerSeat = unlocked ? seatInput.value.trim() : editingSeat;
-    // 고정 메모 입력칸은 없어졌고, 기존 memo 값은 어떤 경우에도 그대로 보존합니다
-    const ownerChanged = unlocked && ownerSeat !== editingSeat;
+    const ownerMemo = unlocked ? memoInput.value.trim() : editingMemo;
+    // 사장님 폰 인증 상태에서만 홀/룸 · 확정 여부와 고정 메모(네이버 요청사항)를 바꿀 수 있습니다
+    const ownerChanged = unlocked && (ownerSeat !== editingSeat || ownerMemo !== editingMemo);
 
     const obj = {
       id: editingId || newId(),
@@ -3574,6 +3657,7 @@ button.todo-tag {
       paxDetail: fPaxDetail.value.trim(),
       seat: isEdit ? editingSeat : fSeat.value.trim(),
       phone: fPhone.value.trim(),
+      // 고정 메모(memo) 변경은 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다
       memo: isEdit ? editingMemo : "",
       staffMemo: fStaffMemo.value.trim(),
       status: isEdit ? formStatus : "confirmed",
@@ -3600,16 +3684,16 @@ button.todo-tag {
       lastSync = Date.now();
 
       if (ownerChanged) {
-        // 2) 사장님 폰 토큰으로 확인된 경우에만 RPC로 seat를 수정 (p_memo에는 기존 memo를 그대로 넘겨 보존)
+        // 2) 사장님 폰 토큰으로 확인된 경우에만 RPC로 seat·memo를 수정 (memo는 비울 수도 있음)
         const ok = await callOwnerRpc("owner_update_reservation", {
           p_pin: ownerUnlockedPin,
           p_id: editingId,
           p_seat: ownerSeat,
-          p_memo: editingMemo
+          p_memo: ownerMemo
         });
         if (ok === true) {
           editingSeat = ownerSeat;
-          editingMemo = editingMemo;
+          editingMemo = ownerMemo;
           editingNeedsFollowUp = false;
           // 서버가 기록한 최종 행(updatedAt 포함)을 바로 읽어 로컬 사본을 맞춘 뒤 전체 재조회
           try {
