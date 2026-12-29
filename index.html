@@ -697,7 +697,7 @@ input:focus, select:focus, textarea:focus {
   word-break: break-word;
 }
 
-/* ===== 좌석 배치도 (자리 선택 · 확인 저장 · 90분 잠금) — 콤팩트(기존 높이의 약 절반) ===== */
+/* ===== 좌석 배치도 (자리 선택 · 확인 저장 · 1시간 이내 잠금) — 콤팩트(기존 높이의 약 절반) ===== */
 .resv-row .seatmap,
 .resv-row .seat-summary { grid-column: 1 / -1; }
 .resv-row .seatmap { margin-top: -8px; }
@@ -2202,7 +2202,7 @@ button.todo-tag {
     return Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
   }
 
-  // ===== 좌석 배치도 (17자리) · 90분 잠금 =====
+  // ===== 좌석 배치도 (17자리) · 1시간 이내(90분 미만) 잠금 =====
   // 자리 배정은 staffMemo 맨 앞의 접두사 "[자리:룸1,룸2] " 로 저장합니다 (DB 변경 없이 어느 기기에서나 그대로 읽힘).
   const SEAT_ZONES = [
     { cls: "left", cols: 2, seats: [
@@ -2280,7 +2280,7 @@ button.todo-tag {
 
   // ===== 자리 선택 임시 상태(draft) =====
   // 자리를 눌러도 바로 저장하지 않고, 카드별 임시 선택만 바꿔 둔다.
-  // '확인'을 눌러야 실제 staffMemo 저장 + 다른 예약 90분 잠금이 적용된다.
+  // '확인'을 눌러야 실제 staffMemo 저장 + 다른 예약 1시간 이내 잠금이 적용된다.
   // 리렌더·30초 폴링·실시간 갱신이 와도 임시 선택이 날아가지 않도록 렌더 결과가 아닌 이 맵에서 관리한다.
   const seatDrafts = new Map(); // 예약 id -> 임시 자리 배열 (저장된 [자리:...]와 다를 때만 들어 있음)
   const seatEditIds = new Set(); // '자리 선택'을 눌러 편집 모드가 된 예약 id (기본은 읽기 전용 잠금)
@@ -2344,7 +2344,7 @@ button.todo-tag {
     if (!has) {
       const lock = computeSeatLocks(cur, all)[tableId];
       if (lock) {
-        showToast(lock.time + " " + lock.name + "님 사용 중 (90분 잠금)");
+        showToast(lock.time + " " + lock.name + "님 사용 중 (1시간 이내 잠금)");
         return;
       }
       tables.push(tableId);
@@ -2357,7 +2357,7 @@ button.todo-tag {
     render();
   }
 
-  // '확인' 버튼: 편집 모드에서 이때만 실제로 저장하고 다른 예약에 90분 잠금을 적용한 뒤 읽기 전용으로 복귀
+  // '확인' 버튼: 편집 모드에서 이때만 실제로 저장하고 다른 예약에 1시간 이내 잠금을 적용한 뒤 읽기 전용으로 복귀
   function confirmSeatDraft(revId) {
     const key = String(revId);
     if (!seatDrafts.has(key)) {
@@ -2925,7 +2925,7 @@ button.todo-tag {
       hint.textContent = "읽기 전용";
     } else {
       hint.className = "seatmap-hint" + (dirty ? " is-dirty" : "");
-      hint.textContent = dirty ? "확인 필요" : "확인 시 90분 잠금";
+      hint.textContent = dirty ? "확인 필요" : "확인 시 1시간 이내 잠금";
     }
     headLeft.appendChild(title);
     headLeft.appendChild(hint);
