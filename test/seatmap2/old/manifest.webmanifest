@@ -1,0 +1,19 @@
+{
+  "name": "고미꽃시래 예약 보드",
+  "short_name": "고미꽃시래 예약",
+  "description": "날짜별 · 시간순 예약 현황",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
