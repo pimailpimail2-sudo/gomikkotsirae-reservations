@@ -571,17 +571,18 @@ input:focus, select:focus, textarea:focus {
   font-weight: 600;
   color: var(--quiet);
 }
+/* 6명 이상 인원 배지 — 고정 좌석/메모와 같은 하늘색으로 통일 */
 .resv-pax.is-large {
-  color: #C2410C;
-  background: rgb(234 88 12 / .14);
+  color: #0369A1;
+  background: rgb(3 105 161 / .12);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
 }
 @media (prefers-color-scheme: dark) {
   .resv-pax.is-large {
-    color: #FB923C;
-    background: rgb(251 146 60 / .20);
+    color: #7DD3FC;
+    background: rgb(125 211 252 / .16);
   }
 }
 .badge {
@@ -3178,7 +3179,9 @@ button.todo-tag {
         topLine.appendChild(sb);
       }
 
-      if (parsedStaff.tables.length) {
+      // 진행 중(배치도가 바로 보이는) 카드에는 좌석 배지를 붙이지 않는다 — 배치도의 초록 선택으로 보이므로.
+      // 완료·취소처럼 배치도가 접혀 있는 카드에서만 배지를 남긴다(아래 '배정 자리' 요약은 그대로).
+      if (st !== "confirmed" && parsedStaff.tables.length) {
         const seatBadge = document.createElement("span");
         seatBadge.className = "badge seat-badge";
         seatBadge.textContent = "좌석 " + parsedStaff.tables.join("·");
