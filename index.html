@@ -2284,12 +2284,20 @@ button.todo-tag {
 
   function needsFollowUp(r) {
     if ((r.status || "confirmed") !== "confirmed") return false;
-    const raw = (r.seat || "").trim();
-    const cleaned = raw.replace(/(통화|전화|연락|확인|확정|안내|처리)\s*완료/g, "");
-    if (/(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/.test(raw) && !/(미확정|확인\s*필요|확인\s*요망|전화\s*해야|통화\s*필요|연락\s*필요|비면\s*변경|자리\s*비면)/.test(cleaned)) {
-      return false;
-    }
-    return /(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(cleaned);
+    const seat = (r.seat || "").trim();
+    const memo = (r.memo || "").trim();
+    const cleaned = seat.replace(/(통화|전화|연락|확인|확정|안내|처리)\s*완료/g, "");
+    const seatDone = /(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/.test(seat) && !/(미확정|확인\s*필요|확인\s*요망|전화\s*해야|통화\s*필요|연락\s*필요|비면\s*변경|자리\s*비면)/.test(cleaned);
+    if (seatDone) return false;
+    // 1) 기존: 홀/룸 · 확정 여부(seat) 칸에 확인/전화/통화/연락/미확정/희망 등 트리거 단어가 있는 경우
+    if (/(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(cleaned)) return true;
+    // 2) 추가: 룸 요청(seat의 단독 '룸' 표기 — '홀/룸' 기본 표기 제외 — 또는 memo의 '룸' 언급)이 있는데 seat에 '확정'이 안 써 있는 경우
+    const seatNoPlaceholder = seat.replace(/홀\s*\/\s*룸/g, "");
+    const memoNoPlaceholder = memo.replace(/홀\s*\/\s*룸/g, "");
+    const hasRoomRequest = /룸/.test(seatNoPlaceholder) || /룸/.test(memoNoPlaceholder);
+    const hasConfirmedInSeat = /확정/.test(seat);
+    if (hasRoomRequest && !hasConfirmedInSeat) return true;
+    return false;
   }
 
   function fmtShortDate(dateStr) {
