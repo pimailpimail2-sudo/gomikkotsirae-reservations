@@ -1,0 +1,5637 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고미꽃시래 예약 보드</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="날짜별 · 시간순 예약 현황">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="고미꽃시래 예약 보드">
+<meta property="og:title" content="고미꽃시래 예약 보드">
+<meta property="og:description" content="날짜별 · 시간순 예약 현황">
+<meta property="og:locale" content="ko_KR">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="고미꽃시래 예약">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #000000;
+  --on-key: #FFFFFF;
+  --naver: #039746;
+  --naver-bg: rgb(3 151 70 / .10);
+  --phone: #2563EB;
+  --phone-bg: rgb(37 99 235 / .10);
+  --done: #059669;
+  --cancel: #DC2626;
+  --amber: #B45309;
+  --amber-bg: rgb(180 83 9 / .10);
+  --staff: #475569;
+  --staff-bg: rgb(71 85 105 / .12);
+  --resv: #DB2777;
+  --resv-bg: rgb(236 72 153 / .16);
+  --seat-bg: #FFFFFF;
+  --seat-border: #B4BCC8;
+  --seat-text: #111214;
+  --seat-sel: #0F766E;
+  --seat-lock-bg: #E7EAEE;
+  --seat-lock-border: #B9BFC8;
+  --seat-lock-text: #8A9099;
+  --shadow: 0 8px 28px rgb(0 0 0 / .14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .07);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --naver: #4ADE80;
+    --naver-bg: rgb(74 222 128 / .14);
+    --phone: #60A5FA;
+    --phone-bg: rgb(96 165 250 / .15);
+    --done: #34D399;
+    --cancel: #F87171;
+    --amber: #FBBF24;
+    --amber-bg: rgb(251 191 36 / .14);
+    --staff: #94A3B8;
+    --staff-bg: rgb(148 163 184 / .18);
+    --resv: #F472B6;
+    --resv-bg: rgb(244 114 182 / .24);
+    --seat-bg: #2B2F37;
+    --seat-border: #4C5463;
+    --seat-text: #F4F5F7;
+    --seat-sel: #0F766E;
+    --seat-lock-bg: #24272E;
+    --seat-lock-border: #4C5463;
+    --seat-lock-text: #7E8694;
+    --shadow: 0 12px 32px rgb(0 0 0 / .5);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 0;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.brand .sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.btn:active { transform: scale(.97); }
+.btn.primary {
+  background: var(--key);
+  color: var(--on-key);
+}
+.btn.danger {
+  background: rgb(220 38 38 / .10);
+  color: var(--cancel);
+}
+.btn.small {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.stat {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+}
+.stat .label {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.stat .val {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.stat .unit {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--quiet);
+  margin-left: 2px;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.date-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+}
+.date-scroll::-webkit-scrollbar { display: none; }
+.date-chip {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 14px;
+  min-height: 52px;
+  min-width: 60px;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+  transition: transform 120ms ease-out;
+}
+.date-chip:active { transform: scale(.96); }
+.date-chip .dow { font-size: 11px; color: var(--quiet); }
+.date-chip .num { font-size: 15px; font-weight: 700; }
+.date-chip .dot {
+  font-size: 10px;
+  color: var(--quiet);
+  min-height: 12px;
+}
+.date-chip.is-sun .dow,
+.date-chip.is-sun .num {
+  color: var(--cancel);
+}
+.date-chip.is-sat .dow,
+.date-chip.is-sat .num {
+  color: var(--phone);
+}
+.date-chip.has-resv:not(.active) {
+  background: var(--resv-bg);
+}
+.date-chip.has-resv:not(.active) .dot {
+  color: var(--resv);
+  font-weight: 700;
+}
+.date-chip.has-resv:not(.is-sun):not(.is-sat):not(.active) .num {
+  color: var(--resv);
+}
+.date-chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.date-chip.active .dow,
+.date-chip.active .num,
+.date-chip.active .dot { color: var(--on-key); }
+.date-chip.active .dow,
+.date-chip.active .dot { opacity: .8; }
+
+.date-input-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+input[type="date"], input[type="time"], input[type="number"], input[type="text"], input[type="tel"], select, textarea {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  width: 100%;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+.locked-memo {
+  background: var(--fill);
+  border: 1px dashed rgb(107 112 120 / .4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: default;
+}
+.locked-memo-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+.locked-memo-head .lock-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--quiet);
+  background: rgb(107 112 120 / .16);
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.locked-memo-text {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.locked-memo-text.is-empty {
+  color: var(--faint);
+}
+.lock-edit-btn {
+  appearance: none;
+  border: 0;
+  background: rgb(107 112 120 / .16);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  line-height: 1.2;
+  cursor: pointer;
+  flex-shrink: 0;
+  min-height: 24px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.lock-edit-btn:active { transform: scale(.96); }
+.lock-edit-btn.unlocked {
+  background: rgb(5 150 105 / .14);
+  color: var(--done);
+}
+.label-with-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.memo-clear-btn {
+  appearance: none;
+  border: 1px solid rgb(220 38 38 / .28);
+  background: rgb(220 38 38 / .08);
+  color: var(--cancel);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  min-height: 26px;
+  border-radius: 999px;
+  line-height: 1.2;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.memo-clear-btn:active { transform: scale(.96); }
+.memo-clear-btn:disabled { opacity: .35; cursor: default; }
+.memo-edit-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.confirm-done-btn {
+  width: 100%;
+  background: rgb(5 150 105 / .12);
+  color: var(--done);
+}
+.confirm-done-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+.owner-delete-wrap {
+  margin: 6px 0 8px;
+}
+.owner-delete-btn {
+  width: 100%;
+  background: rgb(220 38 38 / .10);
+  color: var(--cancel);
+  border: 1px solid rgb(220 38 38 / .25);
+}
+.owner-delete-confirm {
+  background: rgb(220 38 38 / .08);
+  border: 1px solid rgb(220 38 38 / .25);
+  border-radius: 14px;
+  padding: 12px;
+}
+.owner-delete-confirm-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cancel);
+}
+.owner-delete-confirm-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--quiet);
+}
+.owner-delete-confirm .sheet-actions {
+  margin-top: 10px;
+}
+.btn.danger-solid {
+  background: var(--cancel);
+  color: #fff;
+}
+.date-picker-btn {
+  min-width: 118px;
+  width: auto;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 10px;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--quiet);
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.chip:active { transform: scale(.97); }
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+.notice {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.list-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.list-head span {
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.resv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@keyframes resv-slide-from-right {
+  from { transform: translateX(28px); opacity: .7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes resv-slide-from-left {
+  from { transform: translateX(-28px); opacity: .7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.resv-list.slide-from-right { animation: resv-slide-from-right 180ms ease-out; }
+.resv-list.slide-from-left { animation: resv-slide-from-left 180ms ease-out; }
+.resv-row {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.resv-row:active { transform: scale(.985); }
+.resv-row.is-cancel { opacity: .55; }
+.resv-row.is-done {
+  position: relative;
+  opacity: .5;
+}
+.resv-row.is-done::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 92px;
+  top: 50%;
+  height: 2px;
+  background: currentColor;
+  opacity: .6;
+  transform: translateY(-50%);
+  pointer-events: none;
+  border-radius: 2px;
+}
+.resv-row.is-done .resv-time,
+.resv-row.is-done .resv-name,
+.resv-row.is-done .resv-pax,
+.resv-row.is-done .resv-meta,
+.resv-row.is-done .resv-memo,
+.resv-row.is-done .resv-staff {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.resv-row.is-done .resv-right {
+  position: relative;
+  z-index: 1;
+}
+
+.resv-time {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.resv-main { min-width: 0; }
+.resv-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.resv-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+.resv-pax {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.resv-pax.is-large {
+  color: #C2410C;
+  background: rgb(234 88 12 / .14);
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  .resv-pax.is-large {
+    color: #FB923C;
+    background: rgb(251 146 60 / .20);
+  }
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.badge.naver,
+.badge.phone {
+  background: transparent;
+  color: var(--quiet);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  opacity: .78;
+}
+.badge.done { background: var(--naver-bg); color: var(--done); }
+.badge.cancel { background: rgb(220 38 38 / .12); color: var(--cancel); }
+
+.resv-meta {
+  margin-top: 5px;
+  font-size: 16.5px;
+  color: #0369A1;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.resv-meta-muted {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.resv-meta-phone {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.phone-link {
+  color: #2563EB;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.phone-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.phone-call-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgb(37 99 235 / .12);
+  color: #2563EB;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.phone-call-btn:active { transform: scale(.96); }
+.phone-call-btn[hidden] { display: none; }
+.resv-memo {
+  margin-top: 3px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #0369A1;
+  line-height: 1.35;
+}
+.resv-memo-muted {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+.resv-staff {
+  margin-top: 5px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #A16207;
+  line-height: 1.35;
+}
+.staff-tag {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #854D0E;
+  background: rgb(234 179 8 / .22);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  .resv-meta { color: #7DD3FC; }
+  .resv-memo { color: #7DD3FC; }
+  .resv-staff { color: #FDE047; }
+  .staff-tag {
+    color: #FDE047;
+    background: rgb(253 224 71 / .20);
+  }
+}
+.resv-staff-text {
+  min-width: 0;
+  word-break: break-word;
+}
+
+/* ===== 좌석 배치도 (자리 선택 · 확인 저장 · 90분 잠금) — 콤팩트(기존 높이의 약 절반) ===== */
+.resv-row .seatmap,
+.resv-row .seat-summary { grid-column: 1 / -1; }
+.resv-row .seatmap { margin-top: -8px; }
+.seatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  padding-top: 3px;
+  border-top: 1px dashed rgb(107 112 120 / .35);
+}
+.seatmap[hidden] { display: none; }
+.seatmap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 19px;
+  min-width: 0;
+}
+.seatmap-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.seatmap-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.seatmap-hint {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--quiet);
+  white-space: nowrap;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.seatmap-hint.is-dirty { color: var(--seat-sel); font-weight: 800; }
+@media (prefers-color-scheme: dark) {
+  .seatmap-hint.is-dirty { color: #5EEAD4; }
+}
+.seatmap-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.seat-act {
+  appearance: none;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  min-height: 19px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.seat-act:active { transform: scale(.96); }
+.seat-confirm {
+  border: 1px solid var(--seat-border);
+  background: rgb(107 112 120 / .12);
+  color: var(--quiet);
+  opacity: .65;
+  transition: background 100ms ease-out, opacity 100ms ease-out;
+}
+.seat-confirm:disabled { cursor: default; }
+.seat-confirm:disabled:active { transform: none; }
+.seat-confirm.is-dirty {
+  opacity: 1;
+  border-color: var(--seat-sel);
+  background: var(--seat-sel);
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgb(15 118 110 / .35);
+}
+/* 기본(읽기 전용) 상태에서 편집 모드로 들어가는 '자리 선택' 버튼 */
+.seat-enter {
+  border: 1px solid var(--seat-sel);
+  background: rgb(15 118 110 / .10);
+  color: var(--seat-sel);
+  padding: 0 9px;
+}
+.seat-enter:active { transform: scale(.96); }
+@media (prefers-color-scheme: dark) {
+  .seat-enter {
+    border-color: #2DD4BF;
+    background: rgb(45 212 191 / .14);
+    color: #99F6E4;
+  }
+}
+/* 읽기 전용 잠금 상태: 자리 버튼은 누르는 느낌을 줄이고 선택이 바뀌지 않는다 */
+.seatmap.is-readonly .seat-btn:active { transform: none; }
+.seatmap-zones {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.seat-zone {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.seat-zone.is-left { flex: 2 1 0; }
+.seat-zone.is-center,
+.seat-zone.is-right { flex: 3 1 0; }
+.seat-btn {
+  position: relative;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 19px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 1px;
+  border-radius: 5px;
+  border: 1px solid var(--seat-border);
+  background: var(--seat-bg);
+  color: var(--seat-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.seat-btn:active { transform: scale(.95); }
+.seat-btn.is-selected {
+  background: var(--seat-sel);
+  border-color: var(--seat-sel);
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgb(15 118 110 / .35);
+}
+/* 확인 전 임시 선택(저장 전) — 진한 테두리 + 연한 초록 바탕 */
+.seat-btn.is-pending {
+  background: rgb(15 118 110 / .16);
+  border: 1.5px solid var(--seat-sel);
+  color: #0F766E;
+}
+@media (prefers-color-scheme: dark) {
+  .seat-btn.is-pending {
+    background: rgb(45 212 191 / .18);
+    border-color: #2DD4BF;
+    color: #99F6E4;
+  }
+}
+/* 저장된 자리지만 임시로 해제해 둔 상태(확인 전) */
+.seat-btn.is-removing {
+  border: 1px dashed var(--seat-border);
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+.seat-btn.is-locked {
+  background: var(--seat-lock-bg);
+  border: 1px dashed var(--seat-lock-border);
+  color: var(--seat-lock-text);
+  cursor: not-allowed;
+}
+.seat-btn.is-locked:active { transform: none; }
+.seat-label { display: block; }
+.seat-lock-ico {
+  position: absolute;
+  top: 0;
+  right: 1px;
+  display: block;
+  font-size: 8px;
+  line-height: 1;
+  opacity: .9;
+  pointer-events: none;
+}
+.badge.seat-badge {
+  background: rgb(15 118 110 / .13);
+  color: var(--seat-sel);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+}
+@media (prefers-color-scheme: dark) {
+  .badge.seat-badge {
+    background: rgb(45 212 191 / .18);
+    color: #5EEAD4;
+  }
+}
+.seat-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 9px;
+  margin-top: -4px;
+  border-top: 1px dashed rgb(107 112 120 / .3);
+}
+.seat-summary-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--quiet);
+  min-width: 0;
+  word-break: break-word;
+}
+.seat-toggle {
+  appearance: none;
+  border: 0;
+  flex-shrink: 0;
+  background: rgb(107 112 120 / .14);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 11px;
+  min-height: 34px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.seat-toggle:active { transform: scale(.96); }
+.resv-row.is-done.has-seat-summary::after,
+.resv-row.is-done.seat-open::after { display: none; }
+.resv-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.empty {
+  text-align: center;
+  padding: 34px 16px;
+  color: var(--quiet);
+}
+.empty .title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.empty .desc {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.fab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.fab-inner {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.fab {
+  pointer-events: auto;
+  box-shadow: var(--shadow);
+  border-radius: 999px;
+  padding: 0 22px;
+  min-height: 52px;
+  font-size: 15px;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .45);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 40;
+  padding: 16px 12px calc(12px + env(safe-area-inset-bottom));
+}
+.backdrop.open { display: flex; }
+@media (min-width: 680px) {
+  .backdrop { align-items: center; }
+  .summary-grid { gap: 12px; }
+}
+@media (min-width: 1080px) {
+  .layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+}
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 500px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheet-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.field.full { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+  min-width: 0;
+}
+.field input,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.field-head { min-width: 0; max-width: 100%; }
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.seg3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+.seg button, .seg3 button {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--quiet);
+  min-height: 44px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg button.active, .seg3 button.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.sheet-actions .btn { flex: 1; }
+.error-text {
+  color: var(--cancel);
+  font-size: 13px;
+  min-height: 18px;
+}
+.footer-link {
+  text-align: center;
+  font-size: 13px;
+  color: var(--quiet);
+  padding: 6px 0 2px;
+}
+.footer-link a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer-note {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--faint);
+  padding: 2px 8px 6px;
+}
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+  display: inline-block;
+  flex-shrink: 0;
+}
+.sync-badge[data-state="live"] { color: var(--done); }
+.sync-badge[data-state="live"] .sync-dot {
+  background: var(--done);
+  box-shadow: 0 0 0 3px rgb(5 150 105 / .16);
+  animation: syncPulse 2.4s ease-in-out infinite;
+}
+.sync-badge[data-state="connecting"] { color: var(--amber); }
+.sync-badge[data-state="connecting"] .sync-dot { background: var(--amber); }
+.sync-badge[data-state="error"] { color: var(--cancel); }
+.sync-badge[data-state="error"] .sync-dot { background: var(--cancel); }
+@keyframes syncPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  max-width: min(92vw, 420px);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 80;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error { background: var(--cancel); color: #FFFFFF; }
+
+.cal-open-btn {
+  min-height: 52px;
+  min-width: 68px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-month-label {
+  font-size: 17px;
+  font-weight: 700;
+}
+.cal-dow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+  margin-top: 4px;
+}
+.cal-dow span:first-child { color: var(--cancel); }
+.cal-dow span:last-child { color: var(--phone); }
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-cell {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 12px;
+  min-height: 52px;
+  padding: 4px 2px;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 120ms ease-out;
+}
+.cal-cell:active { transform: scale(.94); }
+.cal-cell.empty-cell { pointer-events: none; }
+.cal-cell .dnum {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.cal-cell.is-sun .dnum { color: var(--cancel); }
+.cal-cell.is-sat .dnum { color: var(--phone); }
+.cal-cell .dcnt {
+  font-size: 10px;
+  font-weight: 700;
+  min-height: 12px;
+  line-height: 1.1;
+  color: var(--resv);
+}
+.cal-cell.has-resv {
+  background: var(--resv-bg);
+}
+.cal-cell.has-resv .dnum {
+  color: var(--resv);
+  font-weight: 800;
+}
+.cal-cell.is-today:not(.is-selected) {
+  box-shadow: inset 0 0 0 1.5px var(--key);
+}
+.cal-cell.is-selected {
+  background: var(--key);
+  color: var(--on-key);
+}
+.cal-cell.is-selected .dnum,
+.cal-cell.is-selected .dcnt {
+  color: var(--on-key);
+}
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--quiet);
+  padding-top: 2px;
+}
+.cal-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--resv);
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.todo-card {
+  background: var(--amber-bg);
+  border-radius: 20px;
+  padding: 14px 16px;
+}
+.todo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.todo-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--amber);
+}
+.todo-head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+}
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.todo-row {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  transition: transform 120ms ease-out;
+}
+.todo-row:active { transform: scale(.985); }
+.todo-main { min-width: 0; }
+.todo-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.todo-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--quiet);
+  line-height: 1.35;
+}
+.todo-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amber);
+  background: var(--amber-bg);
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+button.todo-tag {
+  appearance: none;
+  border: 0;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.todo-call-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgb(37 99 235 / .12);
+  color: #2563EB;
+  font-size: 17px;
+  line-height: 1;
+  text-decoration: none;
+}
+.todo-call-btn:active { transform: scale(.96); }
+@media (prefers-color-scheme: dark) {
+  .phone-link { color: #93C5FD; }
+  .phone-call-btn,
+  .todo-call-btn {
+    color: #93C5FD;
+    background: rgb(96 165 250 / .20);
+  }
+}
+
+/* ===== 직원 대화 (실시간) ===== */
+.shell { display: block; }
+
+.chat-fab-row {
+  display: flex;
+  justify-content: flex-end;
+}
+.chat-fab {
+  appearance: none;
+  border: 0;
+  background: var(--key);
+  color: var(--on-key);
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+  transition: transform 120ms ease-out;
+}
+.chat-fab:active { transform: scale(.97); }
+.chat-fab.has-unread {
+  background: #EA580C;
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px rgb(234 88 12 / .45);
+}
+.chat-fab.has-unread .chat-dot {
+  background: #FFFFFF;
+  color: #EA580C;
+}
+.chat-dot {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #EA580C;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.chat-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .45);
+  z-index: 65;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+.chat-scrim.open { opacity: 1; pointer-events: auto; }
+
+.chat-panel {
+  background: var(--card);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid rgb(107 112 120 / .18);
+  flex-shrink: 0;
+}
+.chat-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.chat-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.chat-nick {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-nick.is-empty { color: var(--quiet); }
+.chat-sound {
+  flex-shrink: 0;
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-sound:active { transform: scale(.95); }
+.chat-sound.is-off { opacity: .6; }
+.chat-nick-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(107 112 120 / .18);
+  flex-shrink: 0;
+}
+.chat-nick-bar[hidden] { display: none; }
+.chat-nick-bar input {
+  min-height: 40px;
+  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.chat-nick-bar .btn { flex-shrink: 0; }
+.chat-msgs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-empty {
+  margin: auto;
+  text-align: center;
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 24px 12px;
+  white-space: pre-line;
+}
+.chat-day {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--quiet);
+  background: var(--fill);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin: 2px 0;
+}
+.chat-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 88%;
+  align-self: flex-start;
+}
+.chat-msg.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.chat-who {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--quiet);
+  margin: 0 4px 3px;
+}
+.chat-bubble {
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 8px 11px;
+  font-size: 14px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 100%;
+}
+.chat-msg.mine .chat-bubble {
+  background: var(--key);
+  color: var(--on-key);
+}
+.chat-at {
+  font-size: 10px;
+  color: var(--faint);
+  margin: 3px 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.chat-read {
+  display: none;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--amber);
+  letter-spacing: -0.01em;
+}
+.chat-read.on { display: inline; }
+.chat-img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 10px;
+  object-fit: cover;
+  cursor: pointer;
+  background: var(--fill);
+}
+.chat-text {
+  display: block;
+  white-space: pre-wrap;
+}
+.chat-img + .chat-text { margin-top: 4px; }
+.chat-inputrow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid rgb(107 112 120 / .18);
+  flex-shrink: 0;
+  background: var(--card);
+}
+.chat-inputrow textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 120px;
+  resize: none;
+  border-radius: 14px;
+  padding: 10px 12px;
+  line-height: 1.4;
+  overflow-y: auto;
+}
+.chat-img-btn {
+  flex-shrink: 0;
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 12px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-img-btn:active { transform: scale(.96); }
+.chat-img-btn:disabled { opacity: .55; cursor: default; }
+.chat-send {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.chat-send:disabled { opacity: .5; }
+.chat-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgb(0 0 0 / .9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.chat-lightbox.open { display: flex; }
+.chat-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / .5);
+}
+.chat-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / .18);
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+@media (max-width: 559px) {
+  .chat-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    height: min(86dvh, 660px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 24px 24px 0 0;
+    box-shadow: var(--shadow);
+    visibility: hidden;
+    transform: translateY(105%);
+    transition: transform 220ms ease-out, visibility 0s linear 220ms;
+  }
+  .chat-panel.open {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform 220ms ease-out, visibility 0s;
+  }
+  .chat-inputrow {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  body.chat-open { overflow: hidden; }
+}
+
+@media (min-width: 560px) {
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(150px, 1fr);
+    gap: 10px;
+    align-items: start;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 10px;
+  }
+  .wrap {
+    max-width: none;
+    margin: 0;
+    padding: 16px 0 0;
+  }
+  .chat-panel {
+    position: sticky;
+    top: 16px;
+    height: calc(100dvh - 32px);
+    margin-top: 16px;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .04);
+  }
+  .chat-head { padding: 8px 8px; gap: 4px; }
+  .chat-head h2 {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .chat-head-actions { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+  .chat-nick { font-size: 11px; padding: 4px 8px; max-width: 96px; min-width: 0; }
+  .chat-sound { width: 28px; height: 28px; font-size: 13px; }
+  .chat-msgs { padding: 8px 7px; gap: 6px; }
+  .chat-who { font-size: 10px; margin: 0 3px 2px; }
+  .chat-day { font-size: 10px; padding: 2px 8px; }
+  .chat-bubble { font-size: 12px; padding: 6px 9px; border-radius: 12px; }
+  .chat-at { font-size: 9px; margin: 2px 3px 0; gap: 3px; }
+  .chat-read { font-size: 10px; }
+  .chat-img { max-height: 200px; border-radius: 8px; }
+  .chat-inputrow { padding: 6px; gap: 5px; }
+  .chat-inputrow textarea { font-size: 12px; padding: 7px 8px; min-height: 36px; border-radius: 12px; }
+  .chat-send { padding: 0 9px; font-size: 12px; min-height: 36px; border-radius: 12px; }
+  .chat-img-btn { width: 34px; min-height: 36px; font-size: 15px; border-radius: 11px; }
+  .chat-fab-row, .chat-fab, .chat-scrim, .chat-close-btn { display: none !important; }
+  .fab-inner {
+    max-width: 1220px;
+    padding-right: calc((100% - 10px) / 4 + 10px);
+  }
+}
+@media (min-width: 560px) and (max-width: 899px) {
+  .chat-inputrow { flex-wrap: wrap; gap: 4px; }
+  .chat-inputrow textarea { order: 1; flex: 1 1 100%; min-height: 34px; padding: 7px 8px; }
+  .chat-img-btn { order: 2; width: 32px; min-height: 32px; font-size: 14px; }
+  .chat-send { order: 3; margin-left: auto; min-height: 32px; padding: 0 11px; }
+}
+@media (min-width: 1024px) {
+  .shell {
+    grid-template-columns: minmax(0, 3fr) clamp(210px, 25%, 300px);
+    gap: 14px;
+    padding: 0 16px;
+  }
+  .chat-head { padding: 9px 10px; }
+  .chat-head h2 { font-size: 14px; }
+  .chat-nick { font-size: 11px; padding: 4px 9px; max-width: 120px; }
+  .chat-sound { width: 30px; height: 30px; font-size: 14px; }
+  .chat-msgs { padding: 10px 9px; gap: 7px; }
+  .chat-bubble { font-size: 13px; padding: 7px 10px; }
+  .chat-at { font-size: 9px; }
+  .chat-read { font-size: 10px; }
+  .chat-img { max-height: 230px; }
+  .chat-inputrow { padding: 6px; gap: 5px; flex-wrap: nowrap; }
+  .chat-inputrow textarea { order: 0; flex: 1 1 auto; font-size: 13px; padding: 8px 9px; min-height: 38px; }
+  .chat-img-btn { order: 0; width: 34px; min-height: 38px; font-size: 15px; }
+  .chat-send { order: 0; margin-left: 0; padding: 0 10px; font-size: 13px; min-height: 38px; }
+  .fab-inner {
+    max-width: 1208px;
+    padding-right: calc(min(300px, max(210px, 25%)) + 14px);
+  }
+}
+
+/* 음성 입력 */
+.fab-inner { gap: 8px; flex-wrap: wrap; }
+.voice-fab { padding: 0 16px; }
+.mic-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mic-btn:active { transform: scale(.96); }
+.mic-btn.listening { background: #DC2626; color: #fff; animation: voicePulse 1s ease-in-out infinite; }
+.field-head { flex-wrap: wrap; }
+.voice-panel {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.voice-panel[hidden] { display: none; }
+.voice-mic-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.voice-mic-btn {
+  appearance: none;
+  border: 0;
+  background: var(--key);
+  color: var(--on-key);
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.voice-mic-btn:active { transform: scale(.97); }
+.voice-mic-btn.listening { background: #DC2626; color: #fff; }
+.voice-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  display: none;
+}
+.voice-mic-btn.listening .voice-dot { display: inline-block; animation: voicePulse 1s ease-in-out infinite; }
+.voice-status { font-size: 15px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+.voice-status.listening { color: #DC2626; }
+.voice-interim { font-size: 15px; color: var(--text); line-height: 1.4; word-break: break-word; }
+.voice-interim:empty { display: none; }
+.voice-raw {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 52px;
+  resize: vertical;
+}
+.voice-raw:focus { box-shadow: 0 0 0 2px var(--key); outline: none; }
+@keyframes voicePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(1.35); } }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <h1>고미꽃시래 예약 보드</h1>
+      <p class="sub">날짜별 · 시간순 예약 현황<span class="sync-badge" id="syncBadge" data-state="connecting" role="status" aria-live="polite"><span class="sync-dot"></span><span id="syncText">연결 중…</span></span></p>
+    </div>
+    <button type="button" class="btn small" id="jumpTodayBtn">오늘</button>
+  </div>
+
+  <div class="todo-card" id="todoCard" style="display:none;">
+    <div class="todo-head">
+      <h2>확인 · 연락 필요한 예약</h2>
+      <span id="todoCount">0팀</span>
+    </div>
+    <div class="todo-list" id="todoList"></div>
+  </div>
+
+  <div class="layout">
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+      <div class="card">
+        <div class="summary-grid">
+          <div class="stat">
+            <div class="label">예약 팀</div>
+            <div class="val"><span id="statTeams">0</span><span class="unit">팀</span></div>
+          </div>
+          <div class="stat">
+            <div class="label">총 인원</div>
+            <div class="val"><span id="statPax">0</span><span class="unit">명</span></div>
+          </div>
+          <div class="stat">
+            <div class="label">네이버 / 전화</div>
+            <div class="val" style="font-size:18px;margin-top:8px;"><span id="statSplit">0 / 0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card controls">
+        <div class="date-row">
+          <div class="date-scroll" id="dateStrip"></div>
+          <button type="button" class="btn cal-open-btn" id="openCalBtn" aria-label="달력 열기">달력</button>
+        </div>
+      </div>
+
+      <div class="chat-fab-row">
+        <button type="button" class="chat-fab" id="chatFab" aria-label="고미꽃시래 대화 열기">대화<span class="chat-dot" id="chatDot"></span></button>
+      </div>
+    </div>
+
+    <div class="card" id="listCard" style="min-width:0;touch-action:pan-y;">
+      <div class="list-head">
+        <h2 id="listTitle">예약 목록</h2>
+        <span id="listCount">0건</span>
+      </div>
+      <div class="resv-list" id="resvList"></div>
+    </div>
+  </div>
+
+  <p class="footer-note">추가 · 수정 · 완료 표시는 모든 직원 화면에 실시간으로 반영됩니다.</p>
+</div>
+
+<aside class="chat-panel" id="chatPanel" aria-label="고미꽃시래 대화">
+  <div class="chat-head">
+    <h2>고미꽃시래</h2>
+    <div class="chat-head-actions">
+      <button type="button" class="chat-sound" id="chatSoundBtn" aria-label="알림음 끄기" title="알림음 끄기">🔔</button>
+      <button type="button" class="chat-nick" id="chatNickBtn" title="닉네임 설정">이름 설정</button>
+      <button type="button" class="btn small chat-close-btn" id="chatCloseBtn">닫기</button>
+    </div>
+  </div>
+  <div class="chat-nick-bar" id="chatNickBar" hidden>
+    <input type="text" id="chatNickInput" maxlength="30" placeholder="예: 사장님, 홀, 주방" aria-label="대화방에서 쓸 이름">
+    <button type="button" class="btn small primary" id="chatNickSave">저장</button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="고미꽃시래 대화 메시지"></div>
+  <div class="chat-inputrow">
+    <button type="button" class="chat-img-btn" id="chatImgBtn" aria-label="사진 보내기" title="사진 보내기">📷</button>
+    <input type="file" id="chatFile" accept="image/*" hidden>
+    <textarea id="chatInput" rows="1" maxlength="500" placeholder="메시지 입력" aria-label="메시지 입력"></textarea>
+    <button type="button" class="btn primary chat-send" id="chatSend">전송</button>
+  </div>
+</aside>
+</div>
+
+<div class="chat-lightbox" id="chatLightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <img id="chatLightboxImg" alt="사진 크게 보기">
+  <button type="button" class="chat-lightbox-close" id="chatLightboxClose" aria-label="사진 닫기">닫기</button>
+</div>
+
+<div class="chat-scrim" id="chatScrim"></div>
+
+<div class="fab-bar">
+  <div class="fab-inner">
+    <button type="button" class="btn primary fab voice-fab" id="voiceAddBtn" style="display:none;">🎤 말로 추가</button>
+    <button type="button" class="btn primary fab" id="addBtn">+ 예약 추가</button>
+  </div>
+</div>
+
+<div class="backdrop" id="calBackdrop" role="dialog" aria-modal="true" aria-labelledby="calMonthLabel">
+  <div class="sheet" style="max-width:420px;gap:10px;">
+    <div class="cal-nav">
+      <button type="button" class="btn small" id="calPrevBtn" aria-label="이전 달">‹</button>
+      <div class="cal-month-label" id="calMonthLabel">2026년 12월</div>
+      <button type="button" class="btn small" id="calNextBtn" aria-label="다음 달">›</button>
+    </div>
+    <div class="cal-dow">
+      <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <span><span class="cal-legend-dot"></span>예약 있는 날</span>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="calTodayBtn">오늘</button>
+      <button type="button" class="btn primary" id="calCloseBtn">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="sheetBackdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 id="sheetTitle">예약 추가</h3>
+      <button type="button" class="btn small" id="closeSheetBtn">닫기</button>
+    </div>
+
+    <div class="voice-panel" id="voicePanel" hidden>
+      <div class="voice-mic-row">
+        <button type="button" class="voice-mic-btn" id="voiceAddMic" aria-pressed="false">
+          <span class="voice-dot" aria-hidden="true"></span><span id="voiceAddMicLabel">🎤 말하기</span>
+        </button>
+        <span class="voice-status" id="voiceAddStatus">버튼을 누르고 말씀해 주세요</span>
+      </div>
+      <div class="voice-interim" id="voiceAddInterim" aria-live="polite"></div>
+      <textarea id="voiceAddRaw" class="voice-raw" rows="2" placeholder="말한 내용이 여기에 적혀요 (직접 고쳐도 돼요)" aria-label="말한 내용"></textarea>
+    </div>
+
+    <div class="form-grid">
+      <div class="field" id="dateField">
+        <div class="field-head">
+          <label for="fDate">날짜</label>
+          <button type="button" class="mic-btn" id="dateMicBtn" data-mic="fDate" data-mic-kind="date" aria-label="날짜 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <input type="date" id="fDate">
+      </div>
+      <div class="field" id="lockedDateField" style="display:none;">
+        <div class="locked-memo" aria-label="날짜 (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 날짜 <button type="button" class="lock-edit-btn" id="dateUnlockBtn">🔒 사장님 전용</button></div>
+          <div class="locked-memo-text" id="lockedDateText"></div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-head">
+          <label for="fTime">시간</label>
+          <button type="button" class="mic-btn" data-mic="fTime" data-mic-kind="time" aria-label="시간 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <input type="time" id="fTime">
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="fName">예약자명</label>
+          <button type="button" class="mic-btn" data-mic="fName" data-mic-kind="name" aria-label="예약자명 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <input type="text" id="fName" placeholder="예: 김민수" maxlength="30">
+      </div>
+      <div class="field">
+        <div class="field-head">
+          <label for="fPax">총 인원(명)</label>
+          <button type="button" class="mic-btn" data-mic="fPax" data-mic-kind="pax" aria-label="인원 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <input type="number" id="fPax" min="1" max="100" value="4">
+      </div>
+
+      <div class="field full">
+        <label for="fPaxDetail">인원 세부 (선택)</label>
+        <input type="text" id="fPaxDetail" placeholder="예: 어른 4, 아이 4" maxlength="40">
+      </div>
+
+      <div class="field" id="seatField">
+        <div class="field-head">
+          <label for="fSeat">홀/룸 · 확정 여부</label>
+          <button type="button" class="mic-btn" id="seatAddMicBtn" data-mic="fSeat" data-mic-kind="seat" aria-label="홀/룸 · 확정 여부 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <input type="text" id="fSeat" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="80">
+      </div>
+      <div class="field" id="lockedSeatField" style="display:none;">
+        <div class="locked-memo" aria-label="홀/룸 · 확정 여부 (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 사장님 전용</button></div>
+          <div class="locked-memo-text" id="lockedSeatText"></div>
+        </div>
+      </div>
+      <div class="field" id="ownerSeatEditField" style="display:none;">
+        <div class="field-head">
+          <label for="seatInput">🔓 홀/룸 · 확정 여부</label>
+          <button type="button" class="mic-btn" data-mic="seatInput" data-mic-kind="seat" aria-label="홀/룸 · 확정 여부 음성 입력" title="음성 입력">🎤</button>
+          <span class="lock-edit-btn unlocked" style="cursor:default;">🔓 사장님 폰 인증됨</span>
+        </div>
+        <input type="text" id="seatInput" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="80">
+        <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
+          <button type="button" class="btn confirm-done-btn" id="ownerConfirmDoneBtn">✅ 확인 완료 (일반 목록으로 이동)</button>
+          <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
+        </div>
+      </div>
+      <div class="field full" id="lockedMemoField" style="display:none;">
+        <div class="locked-memo" aria-label="고정 메모 (네이버 요청사항) (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 고정 메모 (네이버 요청사항) <span class="lock-tag">사장님 전용</span></div>
+          <div class="locked-memo-text" id="lockedMemoText"></div>
+        </div>
+      </div>
+      <div class="field full" id="ownerMemoEditField" style="display:none;">
+        <div class="field-head">
+          <div class="label-with-clear">
+            <label for="memoInput">🔓 고정 메모 (네이버 요청사항)</label>
+            <button type="button" class="memo-clear-btn" id="memoClearBtn">지우기</button>
+          </div>
+          <button type="button" class="mic-btn" data-mic="memoInput" aria-label="고정 메모 (네이버 요청사항) 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <textarea id="memoInput" rows="3" placeholder="예: 네이버 예약 요청사항 (비어 있으면 카드에 표시되지 않아요)" maxlength="500"></textarea>
+        <div class="memo-edit-hint">네이버에서 자동으로 들어온 파란 요청사항은 사장님만 지우거나 고칠 수 있어요. 지우기를 누르고 저장하면 카드에서 사라져요.</div>
+      </div>
+      <div class="field">
+        <div class="field-head">
+          <label for="fPhone">연락처 (선택)</label>
+          <span class="phone-head-actions">
+            <a class="phone-call-btn" id="phoneCallLink" href="#" hidden aria-label="연락처로 전화 걸기" title="전화 걸기">📞 전화</a>
+            <button type="button" class="mic-btn" id="phoneMicBtn" data-mic="fPhone" data-mic-kind="phone" aria-label="연락처 음성 입력" title="음성 입력">🎤</button>
+          </span>
+        </div>
+        <input type="tel" id="fPhone" placeholder="예: 010-1234-5678 또는 8963" maxlength="25">
+      </div>
+
+      <div class="field full">
+        <div class="field-head">
+          <label for="fStaffMemo">직원 메모 (자리 배정 · 추가 전달)</label>
+          <button type="button" class="mic-btn" data-mic="fStaffMemo" aria-label="직원 메모 음성 입력" title="음성 입력">🎤</button>
+        </div>
+        <textarea id="fStaffMemo" rows="2" placeholder="예: 3번 테이블 배정, 창가 이동, 아기의자 추가" maxlength="200"></textarea>
+      </div>
+
+      <div class="field full" id="statusField" style="display:none;">
+        <label>진행 상태</label>
+        <div class="seg" id="statusSeg">
+          <button type="button" data-val="confirmed" class="active">예정</button>
+          <button type="button" data-val="done">방문완료</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-text" id="formErr"></div>
+
+    <div class="owner-delete-wrap" id="ownerDeleteField" style="display:none;">
+      <button type="button" class="btn owner-delete-btn" id="deleteBtn" style="display:none;">🗑️ 이 예약 삭제</button>
+      <div class="owner-delete-confirm" id="deleteConfirmBox" style="display:none;">
+        <div class="owner-delete-confirm-title">정말 이 예약을 삭제할까요?</div>
+        <div class="owner-delete-confirm-desc">삭제한 예약은 되돌릴 수 없어요.</div>
+        <div class="sheet-actions">
+          <button type="button" class="btn" id="deleteCancelBtn">취소</button>
+          <button type="button" class="btn danger-solid" id="deleteConfirmBtn">영구 삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-actions">
+      <button type="button" class="btn primary" id="saveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="doneBackdrop" role="dialog" aria-modal="true" aria-labelledby="doneModalTitle" style="z-index: 60;">
+  <div class="sheet" style="max-width: 360px;">
+    <div class="sheet-head" style="margin-bottom: 4px;">
+      <h3 id="doneModalTitle">방문 완료 처리할까요?</h3>
+    </div>
+    <p id="doneModalDesc" style="margin: 0 0 12px; font-size: 14px; color: var(--quiet); line-height: 1.45;"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn" id="doneCancelBtn">아니오</button>
+      <button type="button" class="btn primary" id="doneConfirmBtn">완료 처리</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+/* ===== TEMP TEST STUB (mock data only; NOT part of the production repo) ===== */
+(function () {
+  window.supabase = window.supabase || {};
+  var OWNER_KEY = "gomikkotsirae_owner_token";
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      if (k.indexOf("resv:") === 0 || k === OWNER_KEY) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+  try { sessionStorage.removeItem("viewDate"); } catch (e) {}
+  // TEST-ONLY: never persist resv: local copies into the real origin localStorage
+  // (shared with the live GitHub Pages app). remoteItems in the stub DB holds saved state.
+  try {
+    var __nativeSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (this === window.localStorage && String(k).indexOf("resv:") === 0) return;
+      return __nativeSetItem.apply(this, arguments);
+    };
+  } catch (e) {}
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  var now = new Date();
+  var today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  var base = Date.now();
+
+  var DB = [
+    { id: "stub_1100_kim", source: "phone", date: today, time: "11:00", name: "김민수", pax: 4, paxDetail: "", seat: "홀 확정", phone: "", memo: "", staffMemo: "", status: "confirmed", updatedAt: base - 6000 },
+    { id: "stub_1130_lee", source: "naver", date: today, time: "11:30", name: "이영희", pax: 6, paxDetail: "", seat: "홀/룸 (네이버)", phone: "", memo: "", staffMemo: "[자리:8,7] 아기의자 필요", status: "confirmed", updatedAt: base - 5000 },
+    { id: "stub_1200_park", source: "phone", date: today, time: "12:00", name: "박지훈", pax: 2, paxDetail: "", seat: "홀 확정", phone: "", memo: "", staffMemo: "[자리:9-1] 창가쪽 부탁", status: "confirmed", updatedAt: base - 4000 },
+    { id: "stub_1400_choi", source: "phone", date: today, time: "14:00", name: "최유리", pax: 3, paxDetail: "", seat: "홀 확정", phone: "010-2222-3333", memo: "", staffMemo: "[자리:4,3]", status: "confirmed", updatedAt: base - 3000 },
+    { id: "stub_1800_done", source: "phone", date: today, time: "18:00", name: "최은지", pax: 2, paxDetail: "", seat: "홀 확정", phone: "", memo: "", staffMemo: "[자리:6,5] 창가로 옮겨 드렸어요", status: "done", updatedAt: base - 2000 }
+  ];
+  var rpcLog = [];
+  var upsertLog = [];
+  window.__stub = { db: DB, rpcLog: rpcLog, upsertLog: upsertLog, today: today, ownerKey: OWNER_KEY };
+
+  function Query(table) {
+    this.table = table;
+    this.op = "select";
+    this.payload = null;
+    this.filters = {};
+    this.singleMode = false;
+  }
+  Query.prototype.select = function () { return this; };
+  Query.prototype.eq = function (col, val) { this.filters[col] = val; return this; };
+  Query.prototype.order = function () { return this; };
+  Query.prototype.limit = function () { return this; };
+  Query.prototype.single = function () { this.singleMode = true; return this; };
+  Query.prototype.upsert = function (payload) { this.op = "upsert"; this.payload = payload; return this; };
+  Query.prototype.insert = function (payload) { this.op = "insert"; this.payload = payload; return this; };
+  Query.prototype.then = function (resolve, reject) {
+    var self = this;
+    return Promise.resolve().then(function () { return self._run(); }).then(resolve, reject);
+  };
+  Query.prototype._run = function () {
+    if (this.table === "reservations") {
+      if (this.op === "upsert") {
+        var arr = Array.isArray(this.payload) ? this.payload : [this.payload];
+        upsertLog.push({ at: Date.now(), rows: arr.map(function (r) { return { id: r.id, memo: r.memo, seat: r.seat, staffMemo: r.staffMemo, updatedAt: r.updatedAt }; }) });
+        for (var i = 0; i < arr.length; i++) {
+          var row = arr[i];
+          var idx = DB.findIndex(function (r) { return String(r.id) === String(row.id); });
+          if (idx >= 0) {
+            var old = DB[idx];
+            // DB trigger protects owner-only memo/seat exactly like live Supabase
+            DB[idx] = Object.assign({}, old, row, { memo: old.memo, seat: old.seat });
+          } else {
+            DB.push(Object.assign({}, row));
+          }
+        }
+        var saved = DB.find(function (r) { return String(r.id) === String(arr[0].id); });
+        return { data: this.singleMode ? Object.assign({}, saved) : (saved ? [Object.assign({}, saved)] : []), error: null };
+      }
+      var data = DB.map(function (r) { return Object.assign({}, r); });
+      if (this.filters.id !== undefined) {
+        var want = String(this.filters.id);
+        data = data.filter(function (r) { return String(r.id) === want; });
+        if (this.singleMode) return { data: data[0] || null, error: null };
+      }
+      return { data: data, error: null };
+    }
+    if (this.table === "reservation_deletions") return { data: [], error: null };
+    return { data: [], error: null };
+  };
+
+  window.supabase.createClient = function () {
+    return {
+      from: function (table) { return new Query(table); },
+      channel: function () {
+        var ch = { on: function () { return ch; }, subscribe: function () { return ch; } };
+        return ch;
+      },
+      storage: {
+        from: function () {
+          return {
+            upload: function () { return Promise.resolve({ error: null }); },
+            getPublicUrl: function () { return { data: { publicUrl: "" } }; }
+          };
+        }
+      }
+    };
+  };
+
+  var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function (url, opts) {
+    var u = String(url);
+    if (u.indexOf("/rest/v1/rpc/verify_owner_pin") >= 0) {
+      return Promise.resolve(new Response(JSON.stringify(false), { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    if (u.indexOf("/rest/v1/rpc/owner_update_reservation") >= 0) {
+      var body = {};
+      try { body = JSON.parse((opts && opts.body) || "{}"); } catch (e) {}
+      rpcLog.push(body);
+      var row = DB.find(function (r) { return String(r.id) === String(body.p_id); });
+      if (row) {
+        row.seat = body.p_seat == null ? "" : String(body.p_seat);
+        row.memo = body.p_memo == null ? "" : String(body.p_memo);
+        row.updatedAt = Date.now();
+      }
+      return Promise.resolve(new Response("true", { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    if (u.indexOf("data/reservations.json") >= 0) {
+      return Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    return realFetch ? realFetch(url, opts) : Promise.reject(new Error("no fetch"));
+  };
+})();
+</script>
+<script>
+(function () {
+  const PREFIX = "resv:";
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function addDays(dateStr, delta) {
+    const p = dateStr.split("-").map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2] + delta);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function fmtTitle(dateStr) {
+    const p = dateStr.split("-").map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2]);
+    return p[1] + "월 " + p[2] + "일 (" + DOW[d.getDay()] + ")";
+  }
+  function fmtLongDate(dateStr) {
+    const p = dateStr.split("-").map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2]);
+    return p[0] + "년 " + p[1] + "월 " + p[2] + "일 (" + DOW[d.getDay()] + ")";
+  }
+  function newId() {
+    return Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  // ===== 좌석 배치도 (17자리) · 90분 잠금 =====
+  // 자리 배정은 staffMemo 맨 앞의 접두사 "[자리:룸1,룸2] " 로 저장합니다 (DB 변경 없이 어느 기기에서나 그대로 읽힘).
+  const SEAT_ZONES = [
+    { cls: "left", cols: 2, seats: [
+      { id: "룸4", r: 1, c: 1 }, { id: "룸5", r: 2, c: 1 }, { id: "룸6", r: 3, c: 1 },
+      { id: "룸1", r: 1, c: 2 }, { id: "룸2", r: 2, c: 2 }
+    ] },
+    { cls: "center", cols: 3, seats: [
+      { id: "8", r: 1, c: 1 }, { id: "7", r: 1, c: 2 },
+      { id: "9-1", r: 2, c: 1 }, { id: "9-2", r: 2, c: 2 }, { id: "9-3", r: 2, c: 3 },
+      { id: "10", r: 3, c: 1 }
+    ] },
+    { cls: "right", cols: 3, seats: [
+      { id: "6", r: 1, c: 1 }, { id: "5", r: 1, c: 2 },
+      { id: "4", r: 2, c: 1 }, { id: "3", r: 2, c: 2 }, { id: "2", r: 2, c: 3 },
+      { id: "1", r: 3, c: 3 }
+    ] }
+  ];
+  const SEAT_ORDER = SEAT_ZONES.reduce((acc, z) => acc.concat(z.seats.map(s => s.id)), []);
+  const SEAT_LOCK_MINUTES = 90;
+
+  function isSeatId(id) {
+    return SEAT_ORDER.indexOf(id) >= 0;
+  }
+
+  // staffMemo -> { tables: [유효한 자리 id…], text: 접두사를 뺀 나머지 원문 }
+  function parseStaffMemo(raw) {
+    const s = String(raw == null ? "" : raw);
+    const m = s.match(/^\[자리:([^\]]*)\](?: ?)([\s\S]*)$/);
+    if (!m) return { tables: [], text: s };
+    const found = [];
+    m[1].split(/[,·\s]+/).forEach(x => {
+      const t = x.trim();
+      if (t && isSeatId(t) && found.indexOf(t) === -1) found.push(t);
+    });
+    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: m[2] };
+  }
+
+  function composeStaffMemo(tables, text) {
+    const list = SEAT_ORDER.filter(t => (tables || []).indexOf(t) >= 0);
+    const body = String(text == null ? "" : text);
+    if (!list.length) return body;
+    return "[자리:" + list.join(",") + "]" + (body ? " " + body : "");
+  }
+
+  function parseTimeMinutes(value) {
+    const m = String(value == null ? "" : value).trim().match(/^(\d{1,2})\s*[:시.]\s*(\d{1,2})/);
+    if (!m) return null;
+    const h = Number(m[1]);
+    const mi = Number(m[2]);
+    if (h > 24 || mi > 59) return null;
+    return h * 60 + mi;
+  }
+
+  // 이 예약(cur)에서 다른 예약이 쓰고 있어 잠긴 자리 -> { 자리id: {time, name} }
+  function computeSeatLocks(cur, all) {
+    const locks = {};
+    if (!cur || !Array.isArray(all)) return locks;
+    const curMin = parseTimeMinutes(cur.time);
+    if (curMin === null) return locks;
+    const curTables = parseStaffMemo(cur.staffMemo).tables;
+    all.forEach(other => {
+      if (!other || String(other.id) === String(cur.id)) return;
+      if (other.date !== cur.date) return;
+      if ((other.status || "confirmed") === "cancelled") return;
+      const oMin = parseTimeMinutes(other.time);
+      if (oMin === null) return;
+      if (Math.abs(oMin - curMin) >= SEAT_LOCK_MINUTES) return;
+      parseStaffMemo(other.staffMemo).tables.forEach(t => {
+        if (curTables.indexOf(t) >= 0) return;
+        if (!locks[t]) locks[t] = { time: other.time, name: other.name || "예약자" };
+      });
+    });
+    return locks;
+  }
+
+  // ===== 자리 선택 임시 상태(draft) =====
+  // 자리를 눌러도 바로 저장하지 않고, 카드별 임시 선택만 바꿔 둔다.
+  // '확인'을 눌러야 실제 staffMemo 저장 + 다른 예약 90분 잠금이 적용된다.
+  // 리렌더·30초 폴링·실시간 갱신이 와도 임시 선택이 날아가지 않도록 렌더 결과가 아닌 이 맵에서 관리한다.
+  const seatDrafts = new Map(); // 예약 id -> 임시 자리 배열 (저장된 [자리:...]와 다를 때만 들어 있음)
+  const seatEditIds = new Set(); // '자리 선택'을 눌러 편집 모드가 된 예약 id (기본은 읽기 전용 잠금)
+  const seatOpenIds = new Set(); // 완료·취소 카드에서 '좌석 보기'로 펼쳐 둔 예약 id (리렌더에도 유지)
+
+  function sameSeatSet(a, b) {
+    const x = SEAT_ORDER.filter(t => (a || []).indexOf(t) >= 0);
+    const y = SEAT_ORDER.filter(t => (b || []).indexOf(t) >= 0);
+    if (x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+    return true;
+  }
+
+  function getDraftSeats(r) {
+    const key = String(r.id);
+    if (seatDrafts.has(key)) return seatDrafts.get(key).slice();
+    return parseStaffMemo(r.staffMemo).tables.slice();
+  }
+
+  function isSeatDirty(r) {
+    const key = String(r.id);
+    if (!seatDrafts.has(key)) return false;
+    return !sameSeatSet(seatDrafts.get(key), parseStaffMemo(r.staffMemo).tables);
+  }
+
+  // 저장본과 같아졌거나(다른 기기에서 이미 같은 자리로 저장) 사라진 예약의 임시 선택은 정리
+  function pruneSeatDrafts(all) {
+    const byId = {};
+    (all || []).forEach(r => { byId[String(r.id)] = r; });
+    Array.from(seatDrafts.keys()).forEach(key => {
+      const r = byId[key];
+      if (!r) { seatDrafts.delete(key); return; }
+      if (sameSeatSet(seatDrafts.get(key), parseStaffMemo(r.staffMemo).tables)) seatDrafts.delete(key);
+    });
+    Array.from(seatEditIds).forEach(key => {
+      if (!byId[key]) seatEditIds.delete(key);
+    });
+  }
+
+  // '자리 선택' 버튼: 이 예약만 편집 모드로 열어 자리 버튼을 누를 수 있게 함
+  function enterSeatEdit(revId) {
+    const key = String(revId);
+    seatDrafts.delete(key);
+    seatEditIds.add(key);
+    render();
+  }
+
+  // 자리 버튼 탭: 편집 모드에서만 저장 없이 임시 선택만 토글 (여러 자리 동시 선택 가능)
+  function toggleSeatDraft(revId, tableId) {
+    const key = String(revId);
+    if (!seatEditIds.has(key)) {
+      showToast("자리 선택 버튼을 먼저 눌러 주세요");
+      return;
+    }
+    const all = loadAll();
+    const cur = all.find(x => String(x.id) === String(revId));
+    if (!cur) return;
+    const parsed = parseStaffMemo(cur.staffMemo);
+    let tables = getDraftSeats(cur);
+    const has = tables.indexOf(tableId) >= 0;
+    if (!has) {
+      const lock = computeSeatLocks(cur, all)[tableId];
+      if (lock) {
+        showToast(lock.time + " " + lock.name + "님 사용 중 (90분 잠금)");
+        return;
+      }
+      tables.push(tableId);
+    } else {
+      tables = tables.filter(t => t !== tableId);
+    }
+    tables = SEAT_ORDER.filter(t => tables.indexOf(t) >= 0);
+    if (sameSeatSet(tables, parsed.tables)) seatDrafts.delete(key);
+    else seatDrafts.set(key, tables);
+    render();
+  }
+
+  // '확인' 버튼: 편집 모드에서 이때만 실제로 저장하고 다른 예약에 90분 잠금을 적용한 뒤 읽기 전용으로 복귀
+  function confirmSeatDraft(revId) {
+    const key = String(revId);
+    if (!seatDrafts.has(key)) {
+      // 바뀐 자리가 없으면 저장 없이 읽기 전용 잠금 모드로만 복귀
+      if (seatEditIds.delete(key)) render();
+      return;
+    }
+    const all = loadAll();
+    const cur = all.find(x => String(x.id) === String(revId));
+    if (!cur) { seatDrafts.delete(key); seatEditIds.delete(key); render(); return; }
+    const parsed = parseStaffMemo(cur.staffMemo);
+    let tables = seatDrafts.get(key).slice();
+    // 확인 직전 최신 데이터로 잠금을 다시 확인 (임시 선택 중 다른 예약이 먼저 저장한 자리 제외)
+    const locks = computeSeatLocks(cur, all);
+    const blocked = tables.filter(t => !!locks[t]);
+    if (blocked.length) {
+      tables = tables.filter(t => !locks[t]);
+      const first = locks[blocked[0]];
+      showToast("🔒 " + blocked.join(", ") + "은(는) " + first.time + " " + first.name + "님 사용 중이라 제외했어요", true);
+      if (sameSeatSet(tables, parsed.tables)) seatDrafts.delete(key);
+      else seatDrafts.set(key, tables);
+      render();
+      return;
+    }
+    tables = SEAT_ORDER.filter(t => tables.indexOf(t) >= 0);
+    if (sameSeatSet(tables, parsed.tables)) {
+      seatDrafts.delete(key);
+      seatEditIds.delete(key);
+      render();
+      return;
+    }
+    const next = Object.assign({}, cur, {
+      staffMemo: composeStaffMemo(tables, parsed.text),
+      updatedAt: Date.now()
+    });
+    seatDrafts.delete(key);
+    seatEditIds.delete(key); // 저장 후 다시 읽기 전용 잠금 모드로 복귀
+    saveOne(next);
+    render();
+    showToast("자리 저장됨 · " + (tables.length ? tables.join(", ") : "배정 없음"));
+  }
+
+  const DATA_URL = "data/reservations.json";
+  let remoteItems = [];
+  let deletedIds = new Set(); // 사장님이 삭제한 예약 id (public.reservation_deletions) — JSON·로컬 사본이 되살리지 않게 함
+  let dataReady = false;
+  let lastSync = 0;
+  let jsonBridgeDone = false;
+
+  const sbLib = window.supabase;
+  const sb = (sbLib && typeof window.SUPABASE_URL === "string" && window.SUPABASE_URL && typeof window.SUPABASE_ANON_KEY === "string" && window.SUPABASE_ANON_KEY)
+    ? sbLib.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
+    : null;
+
+  const syncBadge = document.getElementById("syncBadge");
+  const syncText = document.getElementById("syncText");
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+
+  function setSync(state, text) {
+    syncBadge.dataset.state = state;
+    syncText.textContent = text || (state === "live" ? "실시간 동기화 중" : state === "error" ? "연결 끊김 · 자동 재연결" : "연결 중…");
+  }
+  function showToast(msg, isError) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.toggle("error", !!isError);
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3400);
+  }
+
+  function fromDb(row) {
+    return {
+      id: String(row.id),
+      source: row.source || "phone",
+      date: row.date || "",
+      time: row.time || "",
+      name: row.name || "",
+      pax: Number(row.pax) || 1,
+      paxDetail: row.paxDetail || "",
+      seat: row.seat || "",
+      phone: row.phone || "",
+      memo: row.memo || "",
+      staffMemo: row.staffMemo || "",
+      status: row.status || "confirmed",
+      updatedAt: Number(row.updatedAt) || 0
+    };
+  }
+  function toDb(obj) {
+    return fromDb(obj);
+  }
+  function upsertRemoteItems(row) {
+    const i = remoteItems.findIndex(r => r.id === row.id);
+    if (i >= 0) remoteItems[i] = row;
+    else remoteItems.push(row);
+  }
+
+  function validRecord(r) {
+    return !!(r && r.id && r.date && r.time);
+  }
+
+  function loadLocal() {
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(PREFIX)) continue;
+      try {
+        const obj = JSON.parse(localStorage.getItem(k));
+        if (validRecord(obj)) {
+          items.push(obj);
+        }
+      } catch (e) {}
+    }
+    return items;
+  }
+
+  // 공유 JSON(기준) + 이 기기의 수정분(더 최신인 것만) 병합
+  function loadAll() {
+    const map = {};
+    remoteItems.forEach(r => { map[r.id] = r; });
+    loadLocal().forEach(local => {
+      if (deletedIds.has(String(local.id))) return;
+      const cur = map[local.id];
+      if (!cur || (Number(local.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
+        map[local.id] = local;
+      }
+    });
+    return Object.keys(map).map(k => map[k]);
+  }
+
+  function fetchDeletedIds() {
+    if (!sb) return Promise.resolve(deletedIds);
+    return Promise.resolve(sb.from("reservation_deletions").select("id"))
+      .then(res => {
+        if (res && !res.error && Array.isArray(res.data)) {
+          deletedIds = new Set(res.data.map(x => String(x.id)));
+        }
+        return deletedIds;
+      })
+      .catch(() => deletedIds);
+  }
+
+  function purgeDeletedLocal() {
+    if (!deletedIds.size) return;
+    const dead = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(PREFIX)) continue;
+        if (deletedIds.has(k.slice(PREFIX.length))) dead.push(k);
+      }
+      dead.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+  }
+
+  function removeReservationLocal(id) {
+    const rid = String(id || "");
+    if (!rid) return false;
+    deletedIds.add(rid);
+    const before = remoteItems.length;
+    remoteItems = remoteItems.filter(r => r.id !== rid);
+    try { localStorage.removeItem(PREFIX + rid); } catch (e) {}
+    if (editingId === rid && sheetBackdrop && sheetBackdrop.classList.contains("open")) closeSheet();
+    return remoteItems.length !== before;
+  }
+
+  function fetchSupabase() {
+    if (!sb) return Promise.reject(new Error("Supabase client unavailable"));
+    return Promise.all([sb.from("reservations").select("*"), fetchDeletedIds()]).then(results => {
+      const res = results[0];
+      if (res.error) throw res.error;
+      if (!Array.isArray(res.data)) throw new Error("invalid reservations response");
+      const rowIds = new Set(res.data.map(r => String(r.id)));
+      // 이미 다시 살아 있는 예약 id는 삭제 기록에서 제외
+      deletedIds.forEach(id => { if (rowIds.has(id)) deletedIds.delete(id); });
+      remoteItems = res.data.map(fromDb).filter(validRecord);
+      purgeDeletedLocal();
+      dataReady = true;
+      lastSync = Date.now();
+      setSync("live");
+      syncPendingLocal();
+      if (!jsonBridgeDone) { jsonBridgeDone = true; syncJsonBridge(); }
+      render();
+      return true;
+    });
+  }
+
+  function loadFallbackJson() {
+    lastSync = Date.now();
+    return fetch(DATA_URL + "?t=" + lastSync, { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(json => {
+        if (Array.isArray(json)) {
+          remoteItems = json.filter(validRecord).filter(r => !deletedIds.has(String(r.id)));
+        }
+        dataReady = true;
+      })
+      .catch(() => {})
+      .then(() => {
+        if (sb) setSync("error");
+        render();
+      });
+  }
+
+  function loadRemote() {
+    if (!sb) {
+      setSync("error", "오프라인 모드");
+      return loadFallbackJson();
+    }
+    return fetchSupabase().catch(err => {
+      console.warn("Supabase load failed:", err && err.message ? err.message : err);
+      setSync("error");
+      if (!dataReady) return loadFallbackJson();
+      return false;
+    });
+  }
+
+  function pushOne(obj) {
+    if (!sb) return Promise.reject(new Error("Supabase client unavailable"));
+    return sb.from("reservations")
+      .upsert(toDb(obj), { onConflict: "id" })
+      .select()
+      .single()
+      .then(res => {
+        if (res.error) throw res.error;
+        return res.data ? fromDb(res.data) : obj;
+      });
+  }
+
+  // 이 기기에만 남아 있는(저장 실패·오프라인 편집) 예약을 자동으로 다시 올려 줌
+  function syncPendingLocal() {
+    if (!sb) return;
+    const remoteMap = {};
+    remoteItems.forEach(r => { remoteMap[r.id] = r; });
+    loadLocal().forEach(local => {
+      if (deletedIds.has(String(local.id))) return;
+      const cur = remoteMap[local.id];
+      if (!cur || (Number(local.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
+        pushOne(local).then(row => {
+          upsertRemoteItems(row);
+          lastSync = Date.now();
+          render();
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // data/reservations.json에만 새로 추가된 예약(자동화 스크립트 등)이 있으면 Supabase로 올려 모든 기기에 반영
+  function syncJsonBridge() {
+    if (!sb) return;
+    fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(json => {
+        if (!Array.isArray(json)) return;
+        const map = {};
+        remoteItems.forEach(r => { map[r.id] = r; });
+        json.filter(validRecord).forEach(j => {
+          if (deletedIds.has(String(j.id))) return;
+          const cur = map[j.id];
+          if (!cur || (Number(j.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) {
+            const merged = (j.staffMemo === undefined && cur && cur.staffMemo)
+              ? Object.assign({}, j, { staffMemo: cur.staffMemo })
+              : j;
+            pushOne(merged).then(row => {
+              upsertRemoteItems(row);
+              lastSync = Date.now();
+              render();
+            }).catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
+  }
+
+  function saveOne(obj) {
+    localStorage.setItem(PREFIX + obj.id, JSON.stringify(obj));
+    upsertRemoteItems(obj);
+    if (!sb) {
+      showToast("저장 실패: 연결이 없어 이 기기에만 저장됐어요.", true);
+      return;
+    }
+    pushOne(obj).then(row => {
+      upsertRemoteItems(row);
+      lastSync = Date.now();
+    }).catch(err => {
+      console.warn("Supabase save failed:", err && err.message ? err.message : err);
+      showToast("저장에 실패했어요. 인터넷 연결을 확인하고 다시 저장해 주세요.", true);
+    });
+  }
+
+  let selectedDate = sessionStorage.getItem("viewDate") || todayStr();
+  let editingId = null;
+  let editingDate = "";
+  let editingMemo = "";
+  let editingSeat = "";
+  let editingNeedsFollowUp = false;
+  let editingAssignedTables = []; // 수정 팝업을 연 예약에 이미 배정된 자리 접두사 (저장 시 그대로 보존)
+  let ownerUnlockedPin = null; // 사장님 폰 전용 토큰 (기기 localStorage 'gomikkotsirae_owner_token'에서만 복원)
+  let formSource = "phone";
+  let formStatus = "confirmed";
+
+  const dateStrip = document.getElementById("dateStrip");
+  const openCalBtn = document.getElementById("openCalBtn");
+  const calBackdrop = document.getElementById("calBackdrop");
+  const calMonthLabel = document.getElementById("calMonthLabel");
+  const calGrid = document.getElementById("calGrid");
+  let calYear = Number(selectedDate.split("-")[0]);
+  let calMonth = Number(selectedDate.split("-")[1]) - 1;
+  const listEl = document.getElementById("resvList");
+  const listTitle = document.getElementById("listTitle");
+  const listCount = document.getElementById("listCount");
+  const statTeams = document.getElementById("statTeams");
+  const statPax = document.getElementById("statPax");
+  const statSplit = document.getElementById("statSplit");
+
+  const sheetBackdrop = document.getElementById("sheetBackdrop");
+  const doneBackdrop = document.getElementById("doneBackdrop");
+  const doneModalTitle = document.getElementById("doneModalTitle");
+  const doneModalDesc = document.getElementById("doneModalDesc");
+  const doneConfirmBtn = document.getElementById("doneConfirmBtn");
+  let pendingDoneAction = null;
+
+  function askDoneConfirm(title, desc, btnLabel, onConfirm) {
+    doneModalTitle.textContent = title;
+    doneModalDesc.textContent = desc;
+    doneConfirmBtn.textContent = btnLabel;
+    pendingDoneAction = onConfirm;
+    doneBackdrop.classList.add("open");
+  }
+  function closeDoneConfirm() {
+    pendingDoneAction = null;
+    doneBackdrop.classList.remove("open");
+  }
+  document.getElementById("doneCancelBtn").addEventListener("click", closeDoneConfirm);
+  doneBackdrop.addEventListener("click", (ev) => {
+    if (ev.target === doneBackdrop) closeDoneConfirm();
+  });
+  doneConfirmBtn.addEventListener("click", () => {
+    const fn = pendingDoneAction;
+    closeDoneConfirm();
+    if (fn) fn();
+  });
+  const sheetTitle = document.getElementById("sheetTitle");
+  const fDate = document.getElementById("fDate");
+  const dateField = document.getElementById("dateField");
+  const lockedDateField = document.getElementById("lockedDateField");
+  const lockedDateText = document.getElementById("lockedDateText");
+  const dateUnlockBtn = document.getElementById("dateUnlockBtn");
+  const dateMicBtn = document.getElementById("dateMicBtn");
+  const seatAddMicBtn = document.getElementById("seatAddMicBtn");
+  const fTime = document.getElementById("fTime");
+  const fName = document.getElementById("fName");
+  const fPax = document.getElementById("fPax");
+  const fPaxDetail = document.getElementById("fPaxDetail");
+  const fSeat = document.getElementById("fSeat");
+  const seatField = document.getElementById("seatField");
+  const lockedSeatField = document.getElementById("lockedSeatField");
+  const lockedSeatText = document.getElementById("lockedSeatText");
+  const fPhone = document.getElementById("fPhone");
+  const phoneCallLink = document.getElementById("phoneCallLink");
+  const fStaffMemo = document.getElementById("fStaffMemo");
+  const statusField = document.getElementById("statusField");
+  const formErr = document.getElementById("formErr");
+  const ownerSeatEditField = document.getElementById("ownerSeatEditField");
+  const seatInput = document.getElementById("seatInput");
+  const seatUnlockBtn = document.getElementById("seatUnlockBtn");
+  const ownerMemoEditField = document.getElementById("ownerMemoEditField");
+  const memoInput = document.getElementById("memoInput");
+  const memoClearBtn = document.getElementById("memoClearBtn");
+  const lockedMemoField = document.getElementById("lockedMemoField");
+  const lockedMemoText = document.getElementById("lockedMemoText");
+  const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
+  const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
+  const ownerDeleteField = document.getElementById("ownerDeleteField");
+  const deleteBtn = document.getElementById("deleteBtn");
+  const deleteConfirmBox = document.getElementById("deleteConfirmBox");
+  const deleteCancelBtn = document.getElementById("deleteCancelBtn");
+  const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
+  const OWNER_TOKEN_KEY = "gomikkotsirae_owner_token";
+
+  function setSeg(container, val) {
+    const btns = container.querySelectorAll("button");
+    btns.forEach(b => b.classList.toggle("active", b.dataset.val === val));
+  }
+
+  function getCountByDate(all) {
+    const map = {};
+    all.forEach(r => {
+      if (r.status === "cancelled") return;
+      map[r.date] = (map[r.date] || 0) + 1;
+    });
+    return map;
+  }
+
+  function renderCalendar() {
+    const all = loadAll();
+    const countByDate = getCountByDate(all);
+    const tStr = todayStr();
+    calMonthLabel.textContent = calYear + "년 " + (calMonth + 1) + "월";
+    calGrid.textContent = "";
+
+    const firstDow = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+    for (let i = 0; i < firstDow; i++) {
+      const blank = document.createElement("div");
+      blank.className = "cal-cell empty-cell";
+      calGrid.appendChild(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const ds = calYear + "-" + pad(calMonth + 1) + "-" + pad(day);
+      const dow = (firstDow + day - 1) % 7;
+      const cnt = countByDate[ds] || 0;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-cell"
+        + (dow === 0 ? " is-sun" : dow === 6 ? " is-sat" : "")
+        + (cnt > 0 ? " has-resv" : "")
+        + (ds === tStr ? " is-today" : "")
+        + (ds === selectedDate ? " is-selected" : "");
+
+      const dnum = document.createElement("span");
+      dnum.className = "dnum";
+      dnum.textContent = String(day);
+
+      const dcnt = document.createElement("span");
+      dcnt.className = "dcnt";
+      dcnt.textContent = cnt > 0 ? (cnt + "팀") : "";
+
+      btn.appendChild(dnum);
+      btn.appendChild(dcnt);
+      btn.addEventListener("click", () => {
+        selectedDate = ds;
+        sessionStorage.setItem("viewDate", ds);
+        calBackdrop.classList.remove("open");
+        render();
+      });
+      calGrid.appendChild(btn);
+    }
+  }
+
+  function openCalendar() {
+    const p = selectedDate.split("-").map(Number);
+    calYear = p[0];
+    calMonth = p[1] - 1;
+    renderCalendar();
+    calBackdrop.classList.add("open");
+  }
+
+  function needsFollowUp(r) {
+    if ((r.status || "confirmed") !== "confirmed") return false;
+    const seat = (r.seat || "").trim();
+    const memo = (r.memo || "").trim();
+    const cleaned = seat.replace(/(통화|전화|연락|확인|확정|안내|처리)\s*완료/g, "");
+    const seatDone = /(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/.test(seat) && !/(미확정|확인\s*필요|확인\s*요망|전화\s*해야|통화\s*필요|연락\s*필요|비면\s*변경|자리\s*비면)/.test(cleaned);
+    if (seatDone) return false;
+    // 1) 기존: 홀/룸 · 확정 여부(seat) 칸에 확인/전화/통화/연락/미확정/희망 등 트리거 단어가 있는 경우
+    if (/(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(cleaned)) return true;
+    // 2) 추가: 룸 요청(seat의 단독 '룸' 표기 — '홀/룸' 기본 표기 제외 — 또는 memo의 '룸' 언급)이 있는데 seat에 '확정'이 안 써 있는 경우
+    const seatNoPlaceholder = seat.replace(/홀\s*\/\s*룸/g, "");
+    const memoNoPlaceholder = memo.replace(/홀\s*\/\s*룸/g, "");
+    const hasRoomRequest = /룸/.test(seatNoPlaceholder) || /룸/.test(memoNoPlaceholder);
+    const hasConfirmedInSeat = /확정/.test(seat);
+    if (hasRoomRequest && !hasConfirmedInSeat) return true;
+    return false;
+  }
+
+  function fmtShortDate(dateStr) {
+    const p = dateStr.split("-").map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2]);
+    return p[1] + "/" + p[2] + "(" + DOW[d.getDay()] + ")";
+  }
+
+  function renderTodo(all) {
+    const todoCard = document.getElementById("todoCard");
+    const todoCount = document.getElementById("todoCount");
+    const todoList = document.getElementById("todoList");
+    const items = all
+      .filter(needsFollowUp)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+    if (items.length === 0) {
+      todoCard.style.display = "none";
+      return;
+    }
+
+    todoCard.style.display = "block";
+    todoCount.textContent = items.length + "팀";
+    todoList.textContent = "";
+
+    items.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "todo-row";
+
+      const main = document.createElement("div");
+      main.className = "todo-main";
+
+      const title = document.createElement("div");
+      title.className = "todo-title";
+      title.textContent = fmtShortDate(r.date) + " " + r.time + " · " + (r.name || "예약자") + " " + (Number(r.pax) || 0) + "명";
+
+      const subParts = [];
+      if (r.seat) subParts.push(r.seat);
+      if (r.memo) subParts.push(r.memo);
+      const parsedStaff = parseStaffMemo(r.staffMemo);
+      if (parsedStaff.tables.length) subParts.push("자리: " + parsedStaff.tables.join(", "));
+      if (parsedStaff.text) subParts.push("직원: " + parsedStaff.text);
+      const sub = document.createElement("div");
+      sub.className = "todo-sub";
+      sub.textContent = subParts.join(" · ");
+
+      main.appendChild(title);
+      if (subParts.length > 0) main.appendChild(sub);
+
+      const tag = document.createElement("button");
+      tag.type = "button";
+      tag.className = "todo-tag";
+      tag.textContent = ownerUnlockedPin ? "수정/확인" : "🔒 사장님 전용";
+
+      row.appendChild(main);
+      const todoTelHref = telHrefFromPhone(r.phone);
+      if (todoTelHref) {
+        const callBtn = document.createElement("a");
+        callBtn.className = "todo-call-btn";
+        callBtn.href = todoTelHref;
+        callBtn.textContent = "📞";
+        callBtn.setAttribute("aria-label", (r.name || "예약자") + " " + r.phone + "로 전화 걸기");
+        callBtn.title = "전화 걸기";
+        callBtn.addEventListener("click", (ev) => ev.stopPropagation());
+        row.appendChild(callBtn);
+      }
+      row.appendChild(tag);
+      row.addEventListener("click", () => handleTodoTap(r));
+      todoList.appendChild(row);
+    });
+  }
+
+  function buildSeatmapEl(r, all, parsedStaff) {
+    // 기본은 읽기 전용 잠금 상태 — '자리 선택'을 누른 편집 모드일 때만 자리 버튼을 토글할 수 있다
+    const mapKey = String(r.id);
+    const savedTables = parsedStaff.tables;
+    const editing = seatEditIds.has(mapKey);
+    const selected = editing ? getDraftSeats(r) : savedTables.slice();
+    const dirty = editing && !sameSeatSet(selected, savedTables);
+    const locks = computeSeatLocks(r, all);
+    const wrap = document.createElement("div");
+    wrap.className = "seatmap " + (editing ? "is-editing" : "is-readonly") + (dirty ? " is-dirty" : "");
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", (r.name || "예약자") + " 자리 선택" + (editing ? " (수정 중)" : ""));
+    wrap.addEventListener("click", (ev) => ev.stopPropagation());
+
+    const head = document.createElement("div");
+    head.className = "seatmap-head";
+    const headLeft = document.createElement("div");
+    headLeft.className = "seatmap-head-left";
+    const title = document.createElement("span");
+    title.className = "seatmap-title";
+    title.textContent = "🪑 자리 선택";
+    const hint = document.createElement("span");
+    if (!editing) {
+      hint.className = "seatmap-hint";
+      hint.textContent = "읽기 전용";
+    } else {
+      hint.className = "seatmap-hint" + (dirty ? " is-dirty" : "");
+      hint.textContent = dirty ? "확인 필요" : "확인 시 90분 잠금";
+    }
+    headLeft.appendChild(title);
+    headLeft.appendChild(hint);
+    head.appendChild(headLeft);
+
+    const actions = document.createElement("div");
+    actions.className = "seatmap-actions";
+    if (!editing) {
+      // 기본(잠금) 상태에서는 배정 자리 유무와 무관하게 '자리 선택' 버튼 하나 — 누구나 누를 수 있다
+      const enterBtn = document.createElement("button");
+      enterBtn.type = "button";
+      enterBtn.className = "seat-act seat-enter";
+      enterBtn.textContent = "자리 선택";
+      enterBtn.setAttribute("aria-label", (r.name || "예약자") + " 자리 선택 열기");
+      enterBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        enterSeatEdit(r.id);
+      });
+      actions.appendChild(enterBtn);
+    } else {
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = "seat-act seat-confirm" + (dirty ? " is-dirty" : "");
+      confirmBtn.textContent = "확인";
+      confirmBtn.setAttribute("aria-label", dirty ? "선택한 자리 저장" : "변경 없음 · 잠금");
+      confirmBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        confirmSeatDraft(r.id);
+      });
+      actions.appendChild(confirmBtn);
+    }
+    head.appendChild(actions);
+    wrap.appendChild(head);
+
+    const zonesEl = document.createElement("div");
+    zonesEl.className = "seatmap-zones";
+    SEAT_ZONES.forEach(zone => {
+      const z = document.createElement("div");
+      z.className = "seat-zone is-" + zone.cls;
+      z.style.gridTemplateColumns = "repeat(" + zone.cols + ", minmax(0, 1fr))";
+      zone.seats.forEach(seat => {
+        const inSelected = selected.indexOf(seat.id) >= 0;
+        const inSaved = savedTables.indexOf(seat.id) >= 0;
+        const lock = inSelected ? null : locks[seat.id];
+        let cls = "seat-btn";
+        if (editing) {
+          if (inSelected) cls += inSaved ? " is-selected" : " is-pending";
+          else if (inSaved) cls += " is-removing";
+          else if (lock) cls += " is-locked";
+        } else {
+          if (inSelected) cls += " is-selected";
+          else if (lock) cls += " is-locked";
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = cls;
+        btn.dataset.seat = seat.id;
+        btn.style.gridRow = String(seat.r);
+        btn.style.gridColumn = String(seat.c);
+        const label = document.createElement("span");
+        label.className = "seat-label";
+        label.textContent = seat.id;
+        btn.appendChild(label);
+        if (lock) {
+          const ico = document.createElement("span");
+          ico.className = "seat-lock-ico";
+          ico.textContent = "🔒";
+          ico.setAttribute("aria-hidden", "true");
+          btn.appendChild(ico);
+          btn.setAttribute("aria-disabled", "true");
+          btn.setAttribute("aria-label", seat.id + " 잠김 · " + lock.time + " " + lock.name + "님 사용 중");
+        } else if (!editing) {
+          btn.setAttribute("aria-pressed", inSelected ? "true" : "false");
+          btn.setAttribute("aria-label", seat.id + (inSelected ? " 배정됨" : "") + " · 자리 선택 버튼을 먼저 눌러 주세요");
+        } else if (inSelected) {
+          btn.setAttribute("aria-pressed", "true");
+          btn.setAttribute("aria-label", seat.id + (inSaved ? " 선택됨" : " 선택 중 · 확인 전") + " · 누르면 해제");
+        } else if (inSaved) {
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", seat.id + " 해제 선택됨 · 확인 전 · 누르면 되돌리기");
+        } else {
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", seat.id + " 선택");
+        }
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          // 편집 모드가 아니면 안내만 하고, 편집 모드에서는 최신 잠금을 확인한 뒤 임시 선택만 토글
+          toggleSeatDraft(r.id, seat.id);
+        });
+        z.appendChild(btn);
+      });
+      zonesEl.appendChild(z);
+    });
+    wrap.appendChild(zonesEl);
+    return wrap;
+  }
+
+  function render(opts) {
+    voiceAddBtn.style.display = ownerUnlockedPin ? "inline-flex" : "none";
+    if (opts && opts.slide) {
+      listEl.classList.remove("slide-from-left", "slide-from-right");
+      void listEl.offsetWidth;
+      listEl.classList.add(opts.slide === "from-right" ? "slide-from-right" : "slide-from-left");
+    }
+    const all = loadAll();
+    pruneSeatDrafts(all);
+    const tStr = todayStr();
+
+    renderTodo(all);
+
+    // Date strip: yesterday .. +6 days
+    const countByDate = getCountByDate(all);
+
+    dateStrip.textContent = "";
+    const startOffset = -1;
+    for (let i = 0; i < 8; i++) {
+      const ds = addDays(tStr, startOffset + i);
+      const p = ds.split("-").map(Number);
+      const d = new Date(p[0], p[1] - 1, p[2]);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const dowIdx = d.getDay();
+      btn.className = "date-chip"
+        + (dowIdx === 0 ? " is-sun" : dowIdx === 6 ? " is-sat" : "")
+        + (countByDate[ds] ? " has-resv" : "")
+        + (ds === selectedDate ? " active" : "");
+
+      const dow = document.createElement("span");
+      dow.className = "dow";
+      dow.textContent = ds === tStr ? "오늘" : DOW[d.getDay()];
+
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(p[2]);
+
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.textContent = countByDate[ds] ? (countByDate[ds] + "팀") : "";
+
+      btn.appendChild(dow);
+      btn.appendChild(num);
+      btn.appendChild(dot);
+      btn.addEventListener("click", () => {
+        selectedDate = ds;
+        sessionStorage.setItem("viewDate", ds);
+        render();
+      });
+      dateStrip.appendChild(btn);
+    }
+
+    const activeChip = dateStrip.querySelector(".date-chip.active");
+    if (activeChip && dateStrip.dataset.centeredDate !== selectedDate) {
+      dateStrip.dataset.centeredDate = selectedDate;
+      activeChip.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    }
+
+    const dayAll = all.filter(r => r.date === selectedDate);
+    const activeDay = dayAll.filter(r => r.status !== "cancelled");
+    const totalTeams = activeDay.length;
+    const totalPax = activeDay.reduce((s, r) => s + (Number(r.pax) || 0), 0);
+    const naverCnt = activeDay.filter(r => r.source === "naver").length;
+    const phoneCnt = activeDay.filter(r => r.source === "phone").length;
+
+    statTeams.textContent = String(totalTeams);
+    statPax.textContent = String(totalPax);
+    statSplit.textContent = naverCnt + " / " + phoneCnt;
+
+    const filtered = dayAll
+      .slice()
+      .sort((a, b) => a.time.localeCompare(b.time) || (a.name || "").localeCompare(b.name || ""));
+
+    listTitle.textContent = fmtTitle(selectedDate) + " 예약";
+    listCount.textContent = filtered.length + "건";
+    listEl.textContent = "";
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      const t = document.createElement("div");
+      t.className = "title";
+      const d = document.createElement("div");
+      d.className = "desc";
+      if (!dataReady) {
+        t.textContent = "예약을 불러오는 중…";
+        d.textContent = "잠시만 기다려 주세요.";
+      } else {
+        t.textContent = "등록된 예약이 없어요";
+        d.textContent = "아래 + 예약 추가 버튼으로 새 예약을 등록하세요.";
+      }
+      empty.appendChild(t);
+      empty.appendChild(d);
+      if (dataReady) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn primary";
+        b.textContent = "+ 첫 예약 추가";
+        b.addEventListener("click", () => openSheet(null));
+        empty.appendChild(b);
+      }
+      listEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(r => {
+      const row = document.createElement("div");
+      const st = r.status || "confirmed";
+      row.className = "resv-row" + (st === "done" ? " is-done" : st === "cancelled" ? " is-cancel" : "");
+      const parsedStaff = parseStaffMemo(r.staffMemo);
+
+      const timeEl = document.createElement("div");
+      timeEl.className = "resv-time";
+      timeEl.textContent = r.time;
+
+      const main = document.createElement("div");
+      main.className = "resv-main";
+
+      const topLine = document.createElement("div");
+      topLine.className = "resv-top";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "resv-name";
+      nameEl.textContent = r.name || "예약자";
+
+      const paxNum = Number(r.pax) || 0;
+      const paxEl = document.createElement("span");
+      paxEl.className = "resv-pax" + (paxNum >= 6 ? " is-large" : "");
+      const paxCount = paxNum + "명";
+      paxEl.textContent = r.paxDetail ? (paxCount + " (" + r.paxDetail + ")") : paxCount;
+
+      const srcBadge = document.createElement("span");
+      srcBadge.className = "badge " + (r.source === "naver" ? "naver" : "phone");
+      srcBadge.textContent = r.source === "naver" ? "네이버" : "전화";
+
+      topLine.appendChild(nameEl);
+      topLine.appendChild(paxEl);
+      topLine.appendChild(srcBadge);
+
+      if (st === "done") {
+        const sb = document.createElement("span");
+        sb.className = "badge done";
+        sb.textContent = "방문완료";
+        topLine.appendChild(sb);
+      } else if (st === "cancelled") {
+        const sb = document.createElement("span");
+        sb.className = "badge cancel";
+        sb.textContent = "취소";
+        topLine.appendChild(sb);
+      }
+
+      if (parsedStaff.tables.length) {
+        const seatBadge = document.createElement("span");
+        seatBadge.className = "badge seat-badge";
+        seatBadge.textContent = "좌석 " + parsedStaff.tables.join("·");
+        topLine.appendChild(seatBadge);
+      }
+
+      main.appendChild(topLine);
+
+      if (r.seat || r.phone) {
+        const meta = document.createElement("div");
+        meta.className = "resv-meta";
+        if (r.seat) {
+          const seatSpan = document.createElement("span");
+          const isAutoNaverSeat = /^홀\/룸\s*\(네이버\)$/.test(String(r.seat).trim()) || /\(네이버\)/.test(String(r.seat).trim());
+          if (isAutoNaverSeat) seatSpan.className = "resv-meta-muted";
+          seatSpan.textContent = r.seat;
+          meta.appendChild(seatSpan);
+        }
+        if (r.phone) {
+          if (r.seat) {
+            const sep = document.createElement("span");
+            sep.className = "resv-meta-phone";
+            sep.textContent = " · ";
+            meta.appendChild(sep);
+          }
+          const phoneHref = telHrefFromPhone(r.phone);
+          if (phoneHref) {
+            const phoneLink = document.createElement("a");
+            phoneLink.className = "resv-meta-phone phone-link";
+            phoneLink.href = phoneHref;
+            phoneLink.textContent = "📞 " + r.phone;
+            phoneLink.setAttribute("aria-label", r.phone + "로 전화 걸기");
+            phoneLink.addEventListener("click", (ev) => ev.stopPropagation());
+            meta.appendChild(phoneLink);
+          } else {
+            const phoneSpan = document.createElement("span");
+            phoneSpan.className = "resv-meta-phone";
+            phoneSpan.textContent = r.phone;
+            meta.appendChild(phoneSpan);
+          }
+        }
+        main.appendChild(meta);
+      }
+
+      const memoStr = r.memo ? String(r.memo).trim() : "";
+      if (memoStr) {
+        const memo = document.createElement("div");
+        memo.className = "resv-memo";
+        const autoNaverMatch = memoStr.match(/^(네이버\s*#\d+)([\s\S]*)$/);
+        if (autoNaverMatch) {
+          const idSpan = document.createElement("span");
+          idSpan.className = "resv-memo-muted";
+          const rest = autoNaverMatch[2].replace(/^[\s·\/,-]+/, "");
+          idSpan.textContent = autoNaverMatch[1] + (rest ? " · " : "");
+          memo.appendChild(idSpan);
+          if (rest) {
+            const restSpan = document.createElement("span");
+            restSpan.textContent = rest;
+            memo.appendChild(restSpan);
+          }
+        } else {
+          memo.textContent = memoStr;
+        }
+        main.appendChild(memo);
+      }
+
+      if (parsedStaff.text) {
+        const staff = document.createElement("div");
+        staff.className = "resv-staff";
+        const staffTag = document.createElement("span");
+        staffTag.className = "staff-tag";
+        staffTag.textContent = "직원";
+        const staffText = document.createElement("span");
+        staffText.className = "resv-staff-text";
+        staffText.textContent = parsedStaff.text;
+        staff.appendChild(staffTag);
+        staff.appendChild(staffText);
+        main.appendChild(staff);
+      }
+
+      const right = document.createElement("div");
+      right.className = "resv-right";
+      const quickBtn = document.createElement("button");
+      quickBtn.type = "button";
+      quickBtn.className = "btn small";
+      quickBtn.textContent = st === "done" ? "예정으로" : st === "cancelled" ? "복구" : "완료";
+      quickBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const nextStatus = st === "confirmed" ? "done" : "confirmed";
+        const desc = fmtShortDate(r.date) + " " + r.time + " · " + (r.name || "예약자") + " · " + (Number(r.pax) || 0) + "명";
+        if (nextStatus === "done") {
+          askDoneConfirm("완료 처리할까요?", desc + "\n방문 완료로 표시됩니다.", "완료 처리", () => {
+            saveOne(Object.assign({}, r, { status: "done", updatedAt: Date.now() }));
+            render();
+          });
+        } else {
+          askDoneConfirm("예정 상태로 되돌릴까요?", desc + "\n다시 방문 예정으로 표시됩니다.", "되돌리기", () => {
+            saveOne(Object.assign({}, r, { status: "confirmed", updatedAt: Date.now() }));
+            render();
+          });
+        }
+      });
+      right.appendChild(quickBtn);
+
+      row.appendChild(timeEl);
+      row.appendChild(main);
+      row.appendChild(right);
+
+      if (st === "confirmed") {
+        // 진행 중인 예약 카드: 아래에 바로 자리 선택 배치도를 펼쳐 보여 줌
+        row.appendChild(buildSeatmapEl(r, all, parsedStaff));
+      } else {
+        // 완료·취소 카드: 접힌 요약 칩만 보여 주고 필요할 때만 펼침 (펼치면 누구나 '자리 선택'으로 수정 가능)
+        row.classList.add("has-seat-summary");
+        const summary = document.createElement("div");
+        summary.className = "seat-summary";
+        summary.addEventListener("click", (ev) => ev.stopPropagation());
+        const sumText = document.createElement("span");
+        sumText.className = "seat-summary-text";
+        sumText.textContent = "배정 자리: " + (parsedStaff.tables.length ? parsedStaff.tables.join(", ") : "없음")
+          + (seatEditIds.has(String(r.id)) ? " · 수정 중" : isSeatDirty(r) ? " · 확인 필요" : "");
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "seat-toggle";
+        const seatmap = buildSeatmapEl(r, all, parsedStaff);
+        const openKey = String(r.id);
+        const isOpen = () => seatOpenIds.has(openKey) || seatEditIds.has(openKey) || isSeatDirty(r);
+        const syncToggle = () => {
+          seatmap.hidden = !isOpen();
+          row.classList.toggle("seat-open", !seatmap.hidden);
+          toggleBtn.textContent = seatmap.hidden ? "좌석 보기 ▾" : "좌석 접기 ▴";
+          toggleBtn.setAttribute("aria-expanded", seatmap.hidden ? "false" : "true");
+        };
+        toggleBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (!isOpen()) seatOpenIds.add(openKey);
+          else if (!isSeatDirty(r)) seatOpenIds.delete(openKey);
+          syncToggle();
+        });
+        syncToggle();
+        summary.appendChild(sumText);
+        summary.appendChild(toggleBtn);
+        row.appendChild(summary);
+        row.appendChild(seatmap);
+      }
+
+      row.addEventListener("click", () => openSheet(r));
+      listEl.appendChild(row);
+    });
+  }
+
+  function callOwnerRpc(fnName, payload) {
+    const url = window.SUPABASE_URL;
+    const key = window.SUPABASE_ANON_KEY;
+    if (typeof url !== "string" || !url || typeof key !== "string" || !key) {
+      return Promise.reject(new Error("Supabase config unavailable"));
+    }
+    return fetch(url + "/rest/v1/rpc/" + fnName, {
+      method: "POST",
+      headers: {
+        "apikey": key,
+        "Authorization": "Bearer " + key,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload || {})
+    }).then(res => {
+      if (!res.ok) throw new Error("RPC " + fnName + " failed (" + res.status + ")");
+      return res.json();
+    });
+  }
+
+  function resetDeleteConfirm() {
+    deleteConfirmBox.style.display = "none";
+    deleteConfirmBtn.disabled = false;
+    deleteConfirmBtn.textContent = "영구 삭제";
+    deleteBtn.disabled = false;
+    if (ownerDeleteField.style.display !== "none" && ownerUnlockedPin) deleteBtn.style.display = "inline-flex";
+  }
+
+  function updateMemoClearState() {
+    memoClearBtn.disabled = !String(memoInput.value || "").trim();
+  }
+
+  function setOwnerLockUI(unlocked) {
+    // 🎤 날짜·홀룸 음성 버튼은 사장님 모드에서만 보임
+    const ownerMic = unlocked ? "inline-flex" : "none";
+    dateMicBtn.style.display = ownerMic;
+    seatAddMicBtn.style.display = ownerMic;
+    if (!editingId) {
+      // 예약 추가: 날짜·홀/룸 입력은 기존처럼 가능(수정 잠금은 기존 예약에만 적용)
+      dateField.style.display = "flex";
+      lockedDateField.style.display = "none";
+      seatField.style.display = "flex";
+      lockedSeatField.style.display = "none";
+      ownerSeatEditField.style.display = "none";
+      ownerConfirmDoneField.style.display = "none";
+      lockedMemoField.style.display = "none";
+      ownerMemoEditField.style.display = "none";
+      ownerDeleteField.style.display = "none";
+      deleteBtn.style.display = "none";
+      resetDeleteConfirm();
+      return;
+    }
+    if (unlocked) {
+      dateField.style.display = "flex";
+      lockedDateField.style.display = "none";
+    } else {
+      // 직원은 기존 예약의 날짜를 바꿀 수 없음 (사장님 전용)
+      dateField.style.display = "none";
+      lockedDateField.style.display = "flex";
+      lockedDateText.textContent = editingDate ? fmtLongDate(editingDate) : "없음";
+      lockedDateText.classList.toggle("is-empty", !editingDate);
+    }
+    seatField.style.display = "none";
+    if (unlocked) {
+      lockedSeatField.style.display = "none";
+      ownerSeatEditField.style.display = "flex";
+      seatInput.value = editingSeat;
+      ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
+      // 사장님만 고정 메모(네이버 요청사항)를 고치거나 지울 수 있음
+      lockedMemoField.style.display = "none";
+      ownerMemoEditField.style.display = "flex";
+      memoInput.value = editingMemo;
+      updateMemoClearState();
+      ownerDeleteField.style.display = "block";
+      deleteBtn.style.display = "inline-flex";
+      resetDeleteConfirm();
+    } else {
+      lockedSeatField.style.display = "flex";
+      ownerSeatEditField.style.display = "none";
+      ownerConfirmDoneField.style.display = "none";
+      // 직원은 고정 메모를 볼 수만 있고 고치거나 지울 수 없음 (내용이 있을 때만 표시)
+      ownerMemoEditField.style.display = "none";
+      memoInput.value = editingMemo;
+      updateMemoClearState();
+      lockedMemoText.textContent = editingMemo || "없음";
+      lockedMemoField.style.display = editingMemo ? "flex" : "none";
+      ownerDeleteField.style.display = "none";
+      deleteBtn.style.display = "none";
+      resetDeleteConfirm();
+      lockedSeatText.textContent = editingSeat || "없음";
+      lockedSeatText.classList.toggle("is-empty", !editingSeat);
+      seatInput.value = editingSeat;
+    }
+  }
+
+  function notifyOwnerOnly() {
+    showToast("사장님 폰에서만 수정할 수 있어요");
+  }
+
+  function clearStoredOwnerToken() {
+    try { localStorage.removeItem(OWNER_TOKEN_KEY); } catch (e) {}
+    ownerUnlockedPin = null;
+    if (editingId) setOwnerLockUI(false);
+    render();
+  }
+
+  function verifyOwnerToken(token, persist) {
+    return callOwnerRpc("verify_owner_pin", { p_pin: token }).then(ok => {
+      if (ok === true) {
+        if (persist) { try { localStorage.setItem(OWNER_TOKEN_KEY, token); } catch (e) {} }
+        ownerUnlockedPin = token;
+        render();
+        if (editingId) setOwnerLockUI(true);
+        return true;
+      }
+      try { localStorage.removeItem(OWNER_TOKEN_KEY); } catch (e) {}
+      if (ownerUnlockedPin === token) ownerUnlockedPin = null;
+      return false;
+    }).catch(err => {
+      console.warn("Owner token verify failed:", err && err.message ? err.message : err);
+      return false;
+    });
+  }
+
+  function initOwnerToken() {
+    const hash = location.hash || "";
+    if (hash === "#owner-reset") {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      try { localStorage.removeItem(OWNER_TOKEN_KEY); } catch (e) {}
+      ownerUnlockedPin = null;
+      showToast("이 기기의 사장님 인증을 해제했어요");
+      return;
+    }
+    if (hash.indexOf("#owner=") === 0) {
+      const token = hash.slice("#owner=".length).trim();
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      if (!/^[a-f0-9]{16,128}$/.test(token)) {
+        showToast("사장님 링크가 올바르지 않아요", true);
+        return;
+      }
+      verifyOwnerToken(token, true).then(ok => {
+        if (ok) showToast("사장님 폰 인증 완료 · 이제 바로 수정할 수 있어요");
+        else showToast("사장님 링크가 올바르지 않아요", true);
+      });
+      return;
+    }
+    let saved = null;
+    try { saved = localStorage.getItem(OWNER_TOKEN_KEY); } catch (e) {}
+    if (saved) verifyOwnerToken(saved, false);
+  }
+
+  function requestOwnerUnlock() {
+    if (ownerUnlockedPin) {
+      if (editingId) setOwnerLockUI(true);
+      return;
+    }
+    notifyOwnerOnly();
+  }
+
+  function cleanFollowUpText(value) {
+    let t = String(value || "");
+    t = t.replace(/\s*\(?\s*미확정\s*\)?/g, "확정");
+    t = t.replace(/\s*\(?\s*확인\s*필요\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*확인\s*요망\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*전화\s*해야\s*함\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*전화\s*바람\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*통화\s*필요\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*통화\s*바람\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*연락\s*필요\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*연락\s*바람\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*룸\s*자리\s*비면\s*변경\s*\)?/g, "");
+    t = t.replace(/\s*\(?\s*자리\s*비면\s*변경\s*\)?/g, "");
+    t = t.replace(/\s*희망\s*/g, " ");
+    t = t.replace(/\(\s*확정\s*\)/g, "확정");
+    t = t.replace(/\(\s*\)/g, "");
+    t = t.replace(/\s{2,}/g, " ");
+    t = t.replace(/^[\s·,]+|[\s·,]+$/g, "");
+    return t.trim();
+  }
+
+  function applyConfirmedOwnerFields() {
+    seatInput.value = cleanFollowUpText(seatInput.value);
+    // 고정 메모(기존 memo)는 건드리지 않고, 확인 대기 문구가 남아 있으면 홀/룸 칸에 확인완료를 붙임
+    if (needsFollowUp({ status: "confirmed", seat: seatInput.value, memo: editingMemo, staffMemo: fStaffMemo.value })) {
+      const s = seatInput.value.trim();
+      if (s.indexOf("확인완료") === -1) seatInput.value = s ? (s + " · 확인완료") : "확인완료";
+    }
+    const saveBtnEl = document.getElementById("saveBtn");
+    if (saveBtnEl) {
+      showToast("확인 완료 처리 중… 일반 목록으로 이동해요");
+      saveBtnEl.click();
+    } else {
+      showToast("확인 대기 문구를 정리했어요. 내용을 확인한 뒤 저장을 눌러 주세요.");
+    }
+  }
+
+  function handleTodoTap(item) {
+    if (ownerUnlockedPin) {
+      openSheet(item, { unlock: true });
+      return;
+    }
+    notifyOwnerOnly();
+  }
+
+  function openSheet(item, opts) {
+    formErr.textContent = "";
+    stopVoice();
+    voicePanel.hidden = true;
+    if (item) {
+      editingId = item.id;
+      editingDate = item.date || "";
+      editingNeedsFollowUp = needsFollowUp(item);
+      sheetTitle.textContent = "예약 수정";
+      formSource = item.source || "phone";
+      formStatus = item.status || "confirmed";
+      fDate.value = item.date;
+      fTime.value = item.time;
+      fName.value = item.name || "";
+      fPax.value = item.pax || 4;
+      fPaxDetail.value = item.paxDetail || "";
+      editingSeat = item.seat || "";
+      fSeat.value = editingSeat;
+      fPhone.value = item.phone || "";
+      editingMemo = item.memo || "";
+      memoInput.value = editingMemo;
+      const parsedOpenStaff = parseStaffMemo(item.staffMemo);
+      editingAssignedTables = parsedOpenStaff.tables;
+      fStaffMemo.value = parsedOpenStaff.text;
+      statusField.style.display = "flex";
+      setOwnerLockUI(!!ownerUnlockedPin);
+    } else {
+      editingId = null;
+      editingDate = "";
+      editingNeedsFollowUp = false;
+      sheetTitle.textContent = "예약 추가";
+      formSource = "phone";
+      formStatus = "confirmed";
+      fDate.value = selectedDate;
+      fTime.value = "12:00";
+      fName.value = "";
+      fPax.value = "4";
+      fPaxDetail.value = "";
+      editingSeat = "";
+      fSeat.value = "";
+      fPhone.value = "";
+      editingMemo = "";
+      memoInput.value = "";
+      editingAssignedTables = [];
+      fStaffMemo.value = "";
+      statusField.style.display = "none";
+      setOwnerLockUI(!!ownerUnlockedPin);
+    }
+    setSeg(document.getElementById("statusSeg"), formStatus);
+    updatePhoneCallLink();
+    sheetBackdrop.classList.add("open");
+  }
+
+  function closeSheet() {
+    sheetBackdrop.classList.remove("open");
+    stopVoice();
+    voicePanel.hidden = true;
+  }
+
+  seatUnlockBtn.addEventListener("click", requestOwnerUnlock);
+  dateUnlockBtn.addEventListener("click", requestOwnerUnlock);
+  lockedSeatField.addEventListener("click", requestOwnerUnlock);
+  lockedDateField.addEventListener("click", requestOwnerUnlock);
+  lockedMemoField.addEventListener("click", requestOwnerUnlock);
+  ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
+
+  // 사장님 전용 고정 메모(네이버 요청사항) 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
+  memoInput.addEventListener("input", updateMemoClearState);
+  fPhone.addEventListener("input", updatePhoneCallLink);
+  memoClearBtn.addEventListener("click", () => {
+    if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
+    memoInput.value = "";
+    updateMemoClearState();
+    memoInput.dispatchEvent(new Event("input", { bubbles: true }));
+    memoInput.focus();
+    showToast("고정 메모를 비웠어요. 저장을 누르면 카드에서 사라져요");
+  });
+
+  // 사장님 폰 전용 예약 삭제 (인라인 2단계 확인 → owner_delete_reservation RPC)
+  deleteBtn.addEventListener("click", () => {
+    if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
+    deleteBtn.style.display = "none";
+    deleteConfirmBox.style.display = "block";
+  });
+  deleteCancelBtn.addEventListener("click", resetDeleteConfirm);
+  deleteConfirmBtn.addEventListener("click", async () => {
+    if (!editingId || !ownerUnlockedPin) { resetDeleteConfirm(); notifyOwnerOnly(); return; }
+    const targetId = editingId;
+    deleteConfirmBtn.disabled = true;
+    deleteConfirmBtn.textContent = "삭제 중…";
+    try {
+      const ok = await callOwnerRpc("owner_delete_reservation", { p_pin: ownerUnlockedPin, p_id: targetId });
+      if (ok === true) {
+        removeReservationLocal(targetId);
+        editingId = null;
+        resetDeleteConfirm();
+        closeSheet();
+        render();
+        showToast("예약을 삭제했어요");
+      } else {
+        clearStoredOwnerToken();
+        resetDeleteConfirm();
+        showToast("사장님 인증이 풀렸어요. 사장님 폰 비밀 링크를 다시 열어 주세요", true);
+      }
+    } catch (err) {
+      console.warn("Owner delete failed:", err && err.message ? err.message : err);
+      resetDeleteConfirm();
+      showToast("삭제에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.", true);
+    }
+  });
+
+  document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
+  document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
+  sheetBackdrop.addEventListener("click", (ev) => {
+    if (ev.target === sheetBackdrop) closeSheet();
+  });
+
+  // ===== 음성 입력 (Web Speech API · ko-KR) =====
+  const voiceAddBtn = document.getElementById("voiceAddBtn");
+  const voicePanel = document.getElementById("voicePanel");
+  const voiceAddMic = document.getElementById("voiceAddMic");
+  const voiceAddMicLabel = document.getElementById("voiceAddMicLabel");
+  const voiceAddStatus = document.getElementById("voiceAddStatus");
+  const voiceAddInterim = document.getElementById("voiceAddInterim");
+  const voiceAddRaw = document.getElementById("voiceAddRaw");
+  const VOICE_UNSUPPORTED_MSG = "이 브라우저에선 음성 입력을 지원하지 않아요.";
+
+  let voiceRec = null;
+  let voiceMode = null; // "add" | "field" | null
+  let voiceFieldBtn = null;
+
+  function getSpeechRecognition() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+
+  function joinVoiceText(a, b) {
+    const p1 = String(a || "").trim();
+    const p2 = String(b || "").trim();
+    return [p1, p2].filter(Boolean).join(" ");
+  }
+
+  function setVoiceAddUI(listening) {
+    voiceAddMic.classList.toggle("listening", !!listening);
+    voiceAddMic.setAttribute("aria-pressed", listening ? "true" : "false");
+    voiceAddMicLabel.textContent = listening ? "■ 중지" : "🎤 말하기";
+    voiceAddStatus.classList.toggle("listening", !!listening);
+  }
+
+  function setMicBtnListening(btn, on) {
+    if (!btn) return;
+    btn.classList.toggle("listening", !!on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.textContent = on ? "●" : "🎤";
+  }
+
+  function cleanupVoiceUI() {
+    setVoiceAddUI(false);
+    if (voiceFieldBtn) {
+      setMicBtnListening(voiceFieldBtn, false);
+      voiceFieldBtn = null;
+    }
+  }
+
+  function stopVoice() {
+    const rec = voiceRec;
+    voiceRec = null;
+    voiceMode = null;
+    if (rec) {
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try { rec.abort ? rec.abort() : rec.stop(); } catch (e) {
+        try { rec.stop(); } catch (e2) {}
+      }
+    }
+    cleanupVoiceUI();
+  }
+
+  function requestStopVoice() {
+    if (!voiceRec) return;
+    try { voiceRec.stop(); } catch (e) { stopVoice(); }
+  }
+
+  function appendDictation(field, text) {
+    const t = String(text || "").trim();
+    if (!t) return;
+    const cur = String(field.value || "");
+    if (!cur.trim()) field.value = t;
+    else if (/\s$|[,.!?~·\n]$/.test(cur)) field.value = cur + t;
+    else field.value = cur + " " + t;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // ---- 한국어 음성 예약 파서 ----
+  function koNumToInt(raw) {
+    const s = String(raw || "").replace(/\s+/g, "");
+    if (!s) return null;
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    const sino = { "영": 0, "공": 0, "일": 1, "이": 2, "삼": 3, "사": 4, "오": 5, "육": 6, "륙": 6, "칠": 7, "팔": 8, "구": 9 };
+    if (/^[영공일이삼사오육륙칠팔구십백]+$/.test(s)) {
+      let total = 0, cur = 0;
+      for (const ch of s) {
+        if (ch === "십") { total += (cur || 1) * 10; cur = 0; }
+        else if (ch === "백") { total += (cur || 1) * 100; cur = 0; }
+        else cur = sino[ch];
+      }
+      return total + cur;
+    }
+    const tens = [["스물", 20], ["스무", 20], ["서른", 30], ["마흔", 40], ["쉰", 50], ["열", 10]];
+    const units = { "한": 1, "하나": 1, "첫": 1, "두": 2, "둘": 2, "세": 3, "셋": 3, "네": 4, "넷": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9 };
+    for (let i = 0; i < tens.length; i++) {
+      const w = tens[i][0], v = tens[i][1];
+      if (s.startsWith(w)) {
+        const rest = s.slice(w.length);
+        if (!rest) return v;
+        if (units[rest]) return v + units[rest];
+        return null;
+      }
+    }
+    if (units[s]) return units[s];
+    return null;
+  }
+
+  function normalizeSpokenNumbers(text) {
+    const numeral = "[영공일이삼사오육륙칠팔구십백한두세네다섯여섯일곱여덟아홉열스물서른마흔쉰첫하나둘셋넷]";
+    const re = new RegExp("(" + numeral + "+?)\\s*(시|분|명|인|일|월)", "g");
+    return String(text || "").replace(re, (m, num, unit) => {
+      if (num === "일" && (unit === "월" || unit === "일")) return m;
+      const n = koNumToInt(num);
+      if (n === null || n === 0) return m;
+      return n + unit;
+    });
+  }
+
+  function parseVoiceReservation(raw, now) {
+    const base = now instanceof Date ? now : new Date();
+    let text = normalizeSpokenNumbers(String(raw || ""));
+    text = text.replace(/[,\u3000]/g, " ").replace(/\s+/g, " ").trim();
+    const out = { date: "", time: "", name: "", pax: 0, paxDetail: "", seat: "", phone: "", memo: "" };
+    if (!text) return out;
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function ymd(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+    const y = base.getFullYear(), mo = base.getMonth(), da = base.getDate();
+    const baseDay = new Date(y, mo, da);
+
+    // 날짜
+    let dm;
+    if ((dm = text.match(/내일\s*모레/))) {
+      out.date = ymd(new Date(y, mo, da + 2));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/모레|모래/))) {
+      out.date = ymd(new Date(y, mo, da + 2));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/글피/))) {
+      out.date = ymd(new Date(y, mo, da + 3));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/오늘|금일/))) {
+      out.date = ymd(baseDay);
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/내일/))) {
+      out.date = ymd(new Date(y, mo, da + 1));
+      text = text.replace(dm[0], " ");
+    } else if ((dm = text.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))) {
+      const mm = parseInt(dm[1], 10), dd = parseInt(dm[2], 10);
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+        const yy = (mm < mo + 1) ? y + 1 : y;
+        out.date = ymd(new Date(yy, mm - 1, dd));
+        text = text.replace(dm[0], " ");
+      }
+    } else if ((dm = text.match(/(\d{1,2})\s*일/))) {
+      const dd = parseInt(dm[1], 10);
+      if (dd >= 1 && dd <= 31) {
+        out.date = ymd(new Date(y, mo + (dd < da ? 1 : 0), dd));
+        text = text.replace(dm[0], " ");
+      }
+    } else if ((dm = text.match(/(다음\s*주\s*)?(월|화|수|목|금|토|일)요일/))) {
+      const dowMap = { "일": 0, "월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6 };
+      let diff = (dowMap[dm[2]] - baseDay.getDay() + 7) % 7;
+      if (/다음\s*주/.test(dm[1] || "")) diff += 7;
+      out.date = ymd(new Date(y, mo, da + diff));
+      text = text.replace(dm[0], " ");
+    }
+
+    // 시간
+    let tm = text.match(/(오전|아침|오후|점심|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*시(?:\s*(반|\d{1,2}\s*분))?/);
+    let tPeriod = "", tHour = 0, tMin = 0, tMatch = "";
+    if (tm) {
+      tPeriod = tm[1] || "";
+      tHour = parseInt(tm[2], 10);
+      const tail = tm[3] || "";
+      if (/^반/.test(tail)) tMin = 30;
+      else if (/분/.test(tail)) tMin = parseInt(tail, 10) || 0;
+      tMatch = tm[0];
+      if (!tPeriod) {
+        const before = text.slice(Math.max(0, tm.index - 8), tm.index);
+        const pm = before.match(/(오전|아침|오후|점심|낮|저녁|밤|새벽)[\s에]*$/);
+        if (pm) tPeriod = pm[1];
+      }
+    } else if ((tm = text.match(/(오전|아침|오후|점심|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*:\s*(\d{2})/))) {
+      tPeriod = tm[1] || "";
+      tHour = parseInt(tm[2], 10);
+      tMin = parseInt(tm[3], 10);
+      tMatch = tm[0];
+    }
+    if (tMatch && tHour >= 0 && tHour <= 23 && tMin >= 0 && tMin < 60) {
+      let h = tHour;
+      if (tPeriod === "오전" || tPeriod === "아침" || tPeriod === "새벽") {
+        if (h === 12) h = 0;
+      } else if (tPeriod === "오후" || tPeriod === "저녁" || tPeriod === "밤") {
+        if (h >= 1 && h < 12) h += 12;
+      } else if (tPeriod === "점심" || tPeriod === "낮") {
+        if (h >= 1 && h <= 6) h += 12;
+      } else if (h >= 1 && h <= 8) {
+        h += 12;
+      }
+      out.time = pad2(h) + ":" + pad2(tMin);
+      text = text.replace(tMatch, " ");
+    }
+
+    // 인원
+    const paxParts = [];
+    const paxCatRe = /(어른|성인|아이|유아|어린이|아동|초등)\s*(\d{1,2})\s*(?:명|인)?/g;
+    let pcm;
+    while ((pcm = paxCatRe.exec(text))) {
+      const cnt = parseInt(pcm[2], 10);
+      if (!cnt || cnt > 60) continue;
+      const label = pcm[1] === "성인" ? "성인" : pcm[1] === "어른" ? "어른" : pcm[1] === "유아" ? "유아" : "아이";
+      paxParts.push({ label: label, cnt: cnt });
+    }
+    let paxClean = text.replace(paxCatRe, " ");
+    let paxTotal = 0;
+    if (paxParts.length) {
+      const mergedPax = [];
+      paxParts.forEach(p => {
+        const last = mergedPax[mergedPax.length - 1];
+        if (last && last.label === p.label) last.cnt += p.cnt;
+        else mergedPax.push({ label: p.label, cnt: p.cnt });
+      });
+      paxTotal = mergedPax.reduce((s, p) => s + p.cnt, 0);
+      out.paxDetail = mergedPax.map(p => p.label + " " + p.cnt).join(", ");
+      out.pax = paxTotal;
+      paxClean = paxClean.replace(/(\d{1,2})\s*(?:명|인)/g, (m, n) => (parseInt(n, 10) === paxTotal ? " " : m));
+    } else {
+      const pm3 = paxClean.match(/(\d{1,2})\s*(?:명|인)/);
+      if (pm3) {
+        const n = parseInt(pm3[1], 10);
+        if (n >= 1 && n <= 60) {
+          out.pax = n;
+          paxClean = paxClean.replace(pm3[0], " ");
+        }
+      }
+    }
+    text = paxClean;
+
+    // 좌석 (말한 그대로 · 첫 번째 좌석 표현을 사용)
+    const seatRe = /(창가\s*자리(?:\s*(?:확정|요청|희망))?|창가석|룸(?:\s*(?:확정|희망|단독|요청|미확정))?|홀(?:\s*(?:확정|희망|단독|요청|미확정))?|미확정)/g;
+    const seatMatch = seatRe.exec(text);
+    if (seatMatch) {
+      const rawSeat = seatMatch[0].replace(/\s+/g, " ").trim();
+      let seatVal = "";
+      let consumeLen = seatMatch[0].length;
+      const after = text.slice(seatMatch.index + seatMatch[0].length);
+      const afterUnconf = after.match(/^\s*\(?\s*미확정\s*\)?/);
+      if (/^창가/.test(rawSeat)) {
+        seatVal = "창가 자리 확정";
+      } else if (/^미확정/.test(rawSeat)) {
+        seatVal = "미확정";
+      } else {
+        const kind = /^룸/.test(rawSeat) ? "룸" : (/^홀/.test(rawSeat) ? "홀" : "");
+        if (kind) {
+          const st = rawSeat.replace(kind, "").trim();
+          if (st === "미확정") seatVal = kind + " 미확정";
+          else if (st === "확정") seatVal = kind + " 확정";
+          else if (st === "희망") seatVal = kind + " 희망";
+          else if (st === "단독") seatVal = kind + " 단독";
+          else if (st === "요청") seatVal = kind + " 요청";
+          else seatVal = kind;
+          if (afterUnconf && st !== "미확정" && st !== "확정") {
+            seatVal = st === "희망" ? (kind + " 희망 (미확정)") : (kind + " 미확정");
+            consumeLen += afterUnconf[0].length;
+          }
+        }
+      }
+      if (seatVal) {
+        out.seat = seatVal;
+        text = text.slice(0, seatMatch.index) + " " + text.slice(seatMatch.index + consumeLen);
+      }
+    }
+
+    // 연락처
+    let shortId = "";
+    let ph;
+    if ((ph = text.match(/(01[016789])\s*[-. ]?\s*(\d{3,4})\s*[-. ]?\s*(\d{4})/))) {
+      out.phone = ph[1] + "-" + ph[2] + "-" + ph[3];
+      text = text.replace(ph[0], " ");
+    } else {
+      const digitMap = { "공": "0", "영": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
+      const kdRe = /[공영일이삼사오육륙칠팔구](?:[\s에의]*[공영일이삼사오육륙칠팔구]){3,}/g;
+      let km;
+      while ((km = kdRe.exec(text))) {
+        const digits = km[0].replace(/[\s에의]/g, "").split("").map(ch => digitMap[ch] || "").join("");
+        if (/^01[016789]\d{7,8}$/.test(digits)) {
+          out.phone = digits.length === 11
+            ? digits.slice(0, 3) + "-" + digits.slice(3, 7) + "-" + digits.slice(7)
+            : digits.slice(0, 3) + "-" + digits.slice(3, 6) + "-" + digits.slice(6);
+          text = text.replace(km[0], " ");
+          break;
+        } else if (digits.length === 4) {
+          out.phone = digits;
+          shortId = digits + "번";
+          const afterKm = text.slice(km.index + km[0].length).match(/^\s*번/);
+          text = text.slice(0, km.index) + " " + text.slice(km.index + km[0].length + (afterKm ? afterKm[0].length : 0));
+          break;
+        }
+      }
+    }
+    if (!out.phone) {
+      if ((ph = text.match(/(?:^|\s)(0\d{2,3}|\d{3,4})\s*번/))) {
+        out.phone = ph[1];
+        shortId = ph[1] + "번";
+        text = text.replace(ph[0], " ");
+      } else if ((ph = text.match(/(?:^|\s)(\d{4})(?=\s|$)/))) {
+        out.phone = ph[1];
+        shortId = ph[1] + "번";
+        text = text.replace(ph[0], " ");
+      }
+    }
+
+    // 요일 단어 정리
+    text = text.replace(/(다음\s*주\s*)?(월|화|수|목|금|토|일)요일/g, " ");
+
+    // 이름
+    const sur1 = "김 이 박 최 정 강 조 윤 장 임 한 오 서 신 권 황 안 송 류 유 홍 전 고 문 양 손 배 백 허 남 심 노 하 곽 성 차 주 우 구 민 진 지 엄 채 원 천 방 공 현 함 변 염 여 추 도 소 석 선 설 마 길 연 위 표 명 기 반 라 왕 금 옥 육 인 맹 제 모 탁 국 어 은 편 용 예 경 봉 사 부 귀".split(" ");
+    const sur2 = ["남궁", "황보", "제갈", "사공", "선우", "서문", "독고"];
+    const stopWords = /^(?:어른|성인|아이|유아|어린이|아동|초등|홀|룸|확정|희망|미확정|단독|합석|요청|부탁|부탁해요|부탁드려요|부탁드립니다|예약|예약자|예약이요|손님|고객|오늘|내일|모레|글피|아침|점심|저녁|낮|밤|새벽|오전|오후|월요일|화요일|수요일|목요일|금요일|토요일|일요일|이번|다음|주말|창가|자리|유모차|유모|아기|아기의자|의자|생신|기념일|기념|조용한|조용|넓은|테이블|인원|전화|번호|문자|카톡|네이버|예약금|가능|있으면|입니다|이요|에요|이에요|그리고|그냥|정도|쯤|경|때|시간|이거|이게|이번|이분|저기|그거|그분|사장|사장님|주차|주차권|모임|단체|가족|친구|부모님|어머니|아버지|회사|방문|픽업|대기|이모|고모|삼촌|김밥|김치)$/;
+    const badParts = ["확정", "희망", "미확정", "미정", "부탁", "요청", "예약", "손님", "인원", "시간", "자리", "테이블", "유모차", "의자", "생신", "기념", "조용", "넓은", "주차", "단체", "가족", "친구", "모임", "방문", "전화", "번호", "문자", "음식", "메뉴", "주문", "잔치", "파티", "환갑", "칠순", "팔순", "어른", "성인", "아이", "유아", "어린이", "아동", "주말", "평일", "오전", "오후", "아침", "점심", "저녁", "모레", "오늘", "내일", "창가", "가능", "있으면", "없으면", "입니다", "이에요"];
+    const tokens = text.split(/[\s,./·~!?"'()\[\]]+/).filter(Boolean);
+    const nameCands = [];
+    for (let i = 0; i < tokens.length; i++) {
+      let rawTok = tokens[i];
+      // "김 철수"처럼 성이 분리된 경우
+      if (/^[가-힣]$/.test(rawTok) && sur1.indexOf(rawTok) !== -1) {
+        const next = tokens[i + 1] || "";
+        if (/^[가-힣]{1,2}$/.test(next) && !stopWords.test(next)) {
+          let nb = false;
+          for (let b = 0; b < badParts.length; b++) { if (next.indexOf(badParts[b]) !== -1) { nb = true; break; } }
+          if (!nb) nameCands.push({ name: rawTok + next, score: 5, index: i, raw: rawTok + " " + next });
+        }
+        continue;
+      }
+      let suffixBonus = 0;
+      if (/(님|씨)$/.test(rawTok) && rawTok.length >= 3) { rawTok = rawTok.replace(/(님|씨)$/, ""); suffixBonus = 2; }
+      rawTok = rawTok.replace(/(이요|이에요|에요|입니다|요)$/, "");
+      if (!rawTok) continue;
+      if (!/^[가-힣]{2,4}$/.test(rawTok)) continue;
+      if (stopWords.test(rawTok)) continue;
+      let bad = false;
+      for (let b = 0; b < badParts.length; b++) { if (rawTok.indexOf(badParts[b]) !== -1) { bad = true; break; } }
+      if (bad) continue;
+      let surLen = 0;
+      if (rawTok.length >= 3 && sur2.indexOf(rawTok.slice(0, 2)) !== -1) surLen = 2;
+      else if (sur1.indexOf(rawTok[0]) !== -1) surLen = 1;
+      if (!surLen) continue;
+      if (rawTok.length - surLen < 1 || rawTok.length - surLen > 2) continue;
+      let score = 2 + suffixBonus;
+      if (rawTok.length === 3 || rawTok.length === 4) score += 2;
+      if (i === 0) score += 1;
+      nameCands.push({ name: rawTok, score: score, index: i, raw: tokens[i] });
+    }
+    if (nameCands.length) {
+      nameCands.sort((a, b) => b.score - a.score || a.index - b.index);
+      out.name = nameCands[0].name;
+      text = text.replace(nameCands[0].raw, " ");
+    } else if (shortId) {
+      out.name = shortId;
+    }
+
+    // 메모 (남은 요청사항)
+    let memo = text;
+    memo = memo.replace(/[,.!?~"'()[\]{}]/g, " ");
+    memo = memo.replace(/(^|\s)(예약이요|예약|부탁드립니다|부탁드려요|부탁해요|부탁|요청사항|요청|입니다|이에요|이요|에요|으로|로|에|에서|총|정도|쯤|경|그리고)(?=\s|$)/g, " ");
+    memo = memo.replace(/\s+/g, " ").trim();
+    memo = memo.replace(/창가\s*자리/g, "창가 자리");
+    out.memo = memo;
+    return out;
+  }
+
+  function applyVoiceAddTranscript(raw) {
+    const p = parseVoiceReservation(raw, new Date());
+    if (p.date) fDate.value = p.date;
+    if (p.time) fTime.value = p.time;
+    if (p.name) fName.value = p.name;
+    if (p.pax) fPax.value = String(p.pax);
+    if (p.paxDetail) fPaxDetail.value = p.paxDetail;
+    // 고정 메모 입력칸은 없어졌고, 사장님 전용 홀/룸 · 확정 여부 칸에 남은 내용까지 함께 적는다
+    const seatMemo = [p.seat, p.memo].filter(Boolean).join(" · ");
+    if (seatMemo) fSeat.value = seatMemo;
+    if (p.phone) { fPhone.value = p.phone; updatePhoneCallLink(); }
+  }
+
+  // ---- 항목별 음성 입력 파서 (기존 한국어 예약 파서 재사용) ----
+  function parseDateVoice(raw, now) {
+    const t = String(raw || "").trim();
+    if (!t) return "";
+    // "2027년 1월 3일"처럼 연도까지 말한 경우
+    const ym = t.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+    if (ym) {
+      let yy = parseInt(ym[1], 10);
+      if (yy < 100) yy += 2000;
+      const mm = parseInt(ym[2], 10), dd = parseInt(ym[3], 10);
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+        return yy + "-" + String(mm).padStart(2, "0") + "-" + String(dd).padStart(2, "0");
+      }
+    }
+    return parseVoiceReservation(t, now).date || "";
+  }
+
+  function parseTimeVoice(raw, now) {
+    return parseVoiceReservation(String(raw || ""), now).time || "";
+  }
+
+  function parseNameVoice(raw) {
+    let s = String(raw || "").replace(/[,.!?~"'()\[\]]/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    s = s.replace(/^(예약자명|예약자|성함|이름)\s*(은|는|이|가)?\s*/, "");
+    s = s.replace(/(입니다|이에요|이요|에요|요)$/, "").trim();
+    s = s.replace(/(님|씨)$/, "").trim();
+    if (/^[가-힣]\s[가-힣]{1,2}$/.test(s)) s = s.replace(/\s+/g, "");
+    if (s === "고객" || s === "손님") return "";
+    return s.slice(0, 30);
+  }
+
+  function parsePaxVoice(raw, now) {
+    const p = parseVoiceReservation(String(raw || ""), now);
+    if (p.pax) return { pax: p.pax, detail: p.paxDetail || "" };
+    // "어른 넷 아이 둘"처럼 단위 없이 말한 경우 보완
+    const t = String(raw || "").replace(/[,\u3000]/g, " ").replace(/\s+/g, " ").trim();
+    const parts = [];
+    const catRe = /(어른|성인|아이|유아|어린이|아동|초등)\s*(\S+)/g;
+    let m;
+    while ((m = catRe.exec(t))) {
+      const n = koNumToInt(m[2].replace(/(명|인)$/, ""));
+      if (n && n > 0 && n <= 60) {
+        const label = (m[1] === "어른" || m[1] === "성인") ? "어른" : (m[1] === "유아" ? "유아" : "아이");
+        parts.push(label + " " + n);
+      }
+    }
+    if (parts.length) {
+      const total = parts.reduce((s, x) => s + parseInt(x.split(" ")[1], 10), 0);
+      return { pax: total, detail: parts.join(", ") };
+    }
+    const toks = t.split(/\s+/).filter(Boolean);
+    for (let i = 0; i < toks.length; i++) {
+      const n = koNumToInt(toks[i].replace(/(명|인)$/, ""));
+      if (n && n >= 1 && n <= 60) return { pax: n, detail: "" };
+    }
+    return { pax: 0, detail: "" };
+  }
+
+  function parseSeatVoice(raw, now) {
+    const t = String(raw || "").trim();
+    if (!t) return "";
+    const p = parseVoiceReservation(t, now);
+    const parts = [];
+    if (p.seat) parts.push(p.seat);
+    if (p.memo) parts.push(p.memo);
+    if (parts.length) return parts.join(" · ").slice(0, 80);
+    return t.replace(/\s+/g, " ").replace(/(입니다|이에요|이요|에요|요)$/, "").trim().slice(0, 80);
+  }
+
+  function setFieldValue(field, value) {
+    field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // ---- 전화번호: tel: 링크 · 음성 입력 파서 ----
+  function telHrefFromPhone(raw) {
+    const s = String(raw || "").trim();
+    const digits = s.replace(/[^0-9]/g, "");
+    if (digits.length < 7) return "";
+    const plus = s.indexOf("+") === 0 ? "+" : "";
+    return "tel:" + plus + digits;
+  }
+
+  function formatPhoneDigits(digits) {
+    const d = String(digits || "");
+    if (d.length < 4) return "";
+    if (d.length <= 8) return d;
+    if (d.length > 11) return d;
+    if (/^01[016789]/.test(d)) {
+      if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+      if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+      return d;
+    }
+    if (d.slice(0, 2) === "02") {
+      if (d.length === 10) return d.slice(0, 2) + "-" + d.slice(2, 6) + "-" + d.slice(6);
+      if (d.length === 9) return d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5);
+      return d;
+    }
+    if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+    if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+    return d;
+  }
+
+  function parseSpokenPhone(raw) {
+    const src = String(raw || "").replace(/[(),.\u3000]/g, " ").replace(/\s+/g, " ").trim();
+    if (!src) return "";
+    const koDigits = { "공": "0", "영": "0", "빵": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
+    const koWords = [
+      ["하나", "1"], ["한", "1"], ["둘", "2"], ["셋", "3"], ["넷", "4"],
+      ["다섯", "5"], ["여섯", "6"], ["일곱", "7"], ["여덟", "8"], ["아홉", "9"]
+    ];
+    const suffixRe = /(?:입니다|이에요|이요|에요|번)$/;
+    function tokenToDigits(tok) {
+      let out = "";
+      let i = 0;
+      while (i < tok.length) {
+        const ch = tok.charAt(i);
+        if (ch >= "0" && ch <= "9") { out += ch; i += 1; continue; }
+        let matched = null;
+        for (let k = 0; k < koWords.length; k++) {
+          const w = koWords[k][0];
+          if (tok.slice(i, i + w.length) === w) { matched = koWords[k]; break; }
+        }
+        if (matched) { out += matched[1]; i += matched[0].length; continue; }
+        if (koDigits[ch] !== undefined) { out += koDigits[ch]; i += 1; continue; }
+        return null;
+      }
+      return out;
+    }
+    const tokens = src.split(/\s+/);
+    let digits = "";
+    for (let t = 0; t < tokens.length; t++) {
+      let tok = tokens[t].replace(/[-–—]/g, "").replace(suffixRe, "");
+      if (!tok) continue;
+      const d = tokenToDigits(tok);
+      if (d) digits += d;
+    }
+    return formatPhoneDigits(digits);
+  }
+
+  function updatePhoneCallLink() {
+    if (!phoneCallLink) return;
+    const href = telHrefFromPhone(fPhone.value);
+    if (href) {
+      phoneCallLink.href = href;
+      phoneCallLink.hidden = false;
+      phoneCallLink.style.display = "inline-flex";
+    } else {
+      phoneCallLink.removeAttribute("href");
+      phoneCallLink.hidden = true;
+      phoneCallLink.style.display = "none";
+    }
+  }
+
+  function applyFieldVoice(btn, field, text) {
+    const kind = (btn && btn.dataset && btn.dataset.micKind) || "text";
+    if (kind === "date") {
+      const v = parseDateVoice(text, new Date());
+      if (v) { setFieldValue(field, v); showToast("날짜를 넣었어요"); }
+      else showToast("날짜를 알아듣지 못했어요. 다시 말해 주세요.", true);
+      return;
+    }
+    if (kind === "time") {
+      const v = parseTimeVoice(text, new Date());
+      if (v) { setFieldValue(field, v); showToast("시간을 넣었어요"); }
+      else showToast("시간을 알아듣지 못했어요. 다시 말해 주세요.", true);
+      return;
+    }
+    if (kind === "name") {
+      const v = parseNameVoice(text);
+      if (v) { setFieldValue(field, v); showToast("이름을 넣었어요"); }
+      else showToast("이름을 알아듣지 못했어요. 다시 말해 주세요.", true);
+      return;
+    }
+    if (kind === "pax") {
+      const p = parsePaxVoice(text, new Date());
+      if (p.pax) {
+        setFieldValue(fPax, String(p.pax));
+        if (p.detail) setFieldValue(fPaxDetail, p.detail);
+        showToast(p.detail ? ("인원을 넣었어요 (" + p.detail + ")") : "인원을 넣었어요");
+      } else {
+        showToast("인원을 알아듣지 못했어요. 다시 말해 주세요.", true);
+      }
+      return;
+    }
+    if (kind === "seat") {
+      const v = parseSeatVoice(text, new Date());
+      if (v) { setFieldValue(field, v); showToast("홀/룸 · 확정 여부를 넣었어요"); }
+      else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
+      return;
+    }
+    if (kind === "phone") {
+      const v = parseSpokenPhone(text);
+      if (v) { setFieldValue(field, v); showToast("연락처를 넣었어요"); }
+      else showToast("전화번호를 알아듣지 못했어요", true);
+      return;
+    }
+    appendDictation(field, text);
+    showToast("음성 입력을 넣었어요");
+  }
+
+  function beginAddListening() {
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) { showToast(VOICE_UNSUPPORTED_MSG, true); return; }
+    stopVoice();
+    const rec = new Ctor();
+    voiceRec = rec;
+    voiceMode = "add";
+    rec.lang = "ko-KR";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    const baseText = String(voiceAddRaw.value || "").trim();
+    let sessionFinal = "";
+    let lastInterim = "";
+    let errCode = "";
+    setVoiceAddUI(true);
+    voiceAddStatus.textContent = "듣고 있어요… 말씀 후 다시 눌러 중지";
+    voiceAddInterim.textContent = "";
+    rec.onresult = (ev) => {
+      if (voiceRec !== rec) return;
+      let fin = "", intr = "";
+      const results = ev && ev.results ? ev.results : [];
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        const t = r && r[0] && r[0].transcript ? String(r[0].transcript) : "";
+        if (r && r.isFinal) fin += t;
+        else intr += t;
+      }
+      sessionFinal = fin;
+      lastInterim = intr;
+      voiceAddInterim.textContent = intr.trim();
+      if (sessionFinal.trim()) {
+        voiceAddRaw.value = joinVoiceText(baseText, sessionFinal);
+        applyVoiceAddTranscript(voiceAddRaw.value);
+      }
+    };
+    rec.onerror = (ev) => {
+      if (voiceRec !== rec) return;
+      const code = ev && ev.error ? ev.error : "";
+      if (code === "aborted") return;
+      errCode = code;
+      if (code === "not-allowed" || code === "service-not-allowed") voiceAddStatus.textContent = "마이크 권한이 필요해요";
+      else if (code === "no-speech") voiceAddStatus.textContent = "잘 안 들렸어요. 다시 한 번 말씀해 주세요";
+      else if (code === "network") voiceAddStatus.textContent = "음성 인식 연결이 안 돼요. 잠시 후 다시 시도해 주세요";
+      else voiceAddStatus.textContent = "음성 인식을 다시 시도해 주세요";
+    };
+    rec.onend = () => {
+      if (voiceRec !== rec) return;
+      if (lastInterim.trim() && !sessionFinal.trim()) {
+        voiceAddRaw.value = joinVoiceText(baseText, lastInterim);
+        applyVoiceAddTranscript(voiceAddRaw.value);
+      }
+      voiceAddInterim.textContent = "";
+      voiceRec = null;
+      voiceMode = null;
+      setVoiceAddUI(false);
+      if (!errCode) {
+        voiceAddStatus.textContent = (sessionFinal.trim() || lastInterim.trim())
+          ? "다시 말하려면 🎤 말하기를 눌러 주세요"
+          : "잘 안 들렸어요. 다시 한 번 말씀해 주세요";
+      }
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      voiceRec = null;
+      voiceMode = null;
+      setVoiceAddUI(false);
+      voiceAddStatus.textContent = "음성 인식을 시작하지 못했어요";
+    }
+  }
+
+  function startVoiceAdd() {
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) {
+      showToast(VOICE_UNSUPPORTED_MSG, true);
+      openSheet(null);
+      return;
+    }
+    openSheet(null);
+    voicePanel.hidden = false;
+    voiceAddRaw.value = "";
+    voiceAddInterim.textContent = "";
+    voiceAddStatus.textContent = "버튼을 누르고 말씀해 주세요";
+    beginAddListening();
+  }
+
+  function startFieldDictation(btn) {
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) { showToast(VOICE_UNSUPPORTED_MSG, true); return; }
+    const field = document.getElementById(btn.dataset.mic);
+    if (!field) return;
+    stopVoice();
+    const rec = new Ctor();
+    voiceRec = rec;
+    voiceMode = "field";
+    voiceFieldBtn = btn;
+    rec.lang = "ko-KR";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    setMicBtnListening(btn, true);
+    showToast("듣고 있어요… 말씀 후 🎤를 다시 눌러 중지");
+    rec.onresult = (ev) => {
+      if (voiceRec !== rec) return;
+      let fin = "";
+      const results = ev && ev.results ? ev.results : [];
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        if (r && r.isFinal && r[0]) fin += String(r[0].transcript || "");
+      }
+      if (fin.trim()) {
+        applyFieldVoice(btn, field, fin);
+      }
+    };
+    rec.onerror = (ev) => {
+      if (voiceRec !== rec) return;
+      const code = ev && ev.error ? ev.error : "";
+      if (code === "aborted") return;
+      if (code === "not-allowed" || code === "service-not-allowed") showToast("마이크 권한이 필요해요. 브라우저에서 마이크를 허용해 주세요.", true);
+      else if (code === "no-speech") showToast("잘 안 들렸어요. 다시 한 번 눌러 말씀해 주세요.", true);
+      else if (code === "network") showToast("음성 인식 연결이 안 돼요. 잠시 후 다시 시도해 주세요.", true);
+      else showToast("음성 인식을 다시 시도해 주세요.", true);
+    };
+    rec.onend = () => {
+      if (voiceRec !== rec) return;
+      voiceRec = null;
+      voiceMode = null;
+      if (voiceFieldBtn === btn) {
+        setMicBtnListening(btn, false);
+        voiceFieldBtn = null;
+      }
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      voiceRec = null;
+      voiceMode = null;
+      voiceFieldBtn = null;
+      setMicBtnListening(btn, false);
+      showToast("음성 인식을 시작하지 못했어요.", true);
+    }
+  }
+
+  if (voiceAddBtn) voiceAddBtn.addEventListener("click", startVoiceAdd);
+  voiceAddMic.addEventListener("click", () => {
+    if (voiceRec && voiceMode === "add") { requestStopVoice(); return; }
+    beginAddListening();
+  });
+  voiceAddRaw.addEventListener("change", () => {
+    if (voiceAddRaw.value.trim()) applyVoiceAddTranscript(voiceAddRaw.value);
+  });
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target && typeof ev.target.closest === "function" ? ev.target.closest(".mic-btn[data-mic]") : null;
+    if (!btn) return;
+    ev.preventDefault();
+    if (voiceRec && voiceMode === "field" && voiceFieldBtn === btn) { requestStopVoice(); return; }
+    startFieldDictation(btn);
+  });
+
+  document.getElementById("jumpTodayBtn").addEventListener("click", () => {
+    selectedDate = todayStr();
+    sessionStorage.setItem("viewDate", selectedDate);
+    render();
+  });
+  openCalBtn.addEventListener("click", openCalendar);
+  document.getElementById("calCloseBtn").addEventListener("click", () => {
+    calBackdrop.classList.remove("open");
+  });
+  calBackdrop.addEventListener("click", (ev) => {
+    if (ev.target === calBackdrop) calBackdrop.classList.remove("open");
+  });
+  document.getElementById("calPrevBtn").addEventListener("click", () => {
+    calMonth -= 1;
+    if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+    renderCalendar();
+  });
+  document.getElementById("calNextBtn").addEventListener("click", () => {
+    calMonth += 1;
+    if (calMonth > 11) { calMonth = 0; calYear += 1; }
+    renderCalendar();
+  });
+  document.getElementById("calTodayBtn").addEventListener("click", () => {
+    selectedDate = todayStr();
+    sessionStorage.setItem("viewDate", selectedDate);
+    calBackdrop.classList.remove("open");
+    render();
+  });
+
+  document.querySelectorAll("#statusSeg button").forEach(b => {
+    b.addEventListener("click", () => {
+      const next = b.dataset.val;
+      if (next === formStatus) return;
+      if (next === "done") {
+        const nm = fName.value.trim() || "예약자";
+        const px = Number(fPax.value) || 0;
+        const dt = fDate.value.trim();
+        const tm = fTime.value.trim();
+        const desc = (dt ? fmtShortDate(dt) + " " : "") + (tm ? tm + " · " : "") + nm + " · " + px + "명";
+        askDoneConfirm("완료 처리할까요?", desc + "\n저장하면 방문 완료로 표시됩니다.", "완료로 선택", () => {
+          formStatus = "done";
+          setSeg(document.getElementById("statusSeg"), formStatus);
+        });
+      } else {
+        formStatus = next;
+        setSeg(document.getElementById("statusSeg"), formStatus);
+      }
+    });
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", async () => {
+    const isEdit = !!editingId;
+    const unlocked = isEdit && !!ownerUnlockedPin;
+    // 직원은 기존 예약의 날짜를 바꿀 수 없음 (날짜는 사장님 전용)
+    const date = (isEdit && !unlocked) ? editingDate : fDate.value.trim();
+    const time = fTime.value.trim();
+    const name = fName.value.trim();
+    const pax = parseInt(fPax.value, 10);
+
+    if (!date || !time) {
+      formErr.textContent = "날짜와 시간을 입력해 주세요.";
+      return;
+    }
+    if (!name) {
+      formErr.textContent = "예약자명을 입력해 주세요.";
+      return;
+    }
+    if (!pax || pax < 1) {
+      formErr.textContent = "인원은 1명 이상 입력해 주세요.";
+      return;
+    }
+
+    const ownerSeat = unlocked ? seatInput.value.trim() : editingSeat;
+    const ownerMemo = unlocked ? memoInput.value.trim() : editingMemo;
+    // 사장님 폰 인증 상태에서만 홀/룸 · 확정 여부와 고정 메모(네이버 요청사항)를 바꿀 수 있습니다
+    const ownerChanged = unlocked && (ownerSeat !== editingSeat || ownerMemo !== editingMemo);
+
+    // 자리 배정은 수정 팝업에서 바꾸지 않으므로, 팝업을 연 뒤 다른 기기에서 바뀐 자리까지
+    // 덮어쓰지 않도록 저장 직전 최신 기록의 [자리:...] 접두사를 그대로 보존합니다.
+    const latestForStaffMemo = isEdit ? loadAll().find(x => String(x.id) === String(editingId)) : null;
+    const tablesForStaffMemo = latestForStaffMemo
+      ? parseStaffMemo(latestForStaffMemo.staffMemo).tables
+      : (isEdit ? editingAssignedTables : []);
+
+    const obj = {
+      id: editingId || newId(),
+      source: formSource,
+      date: date,
+      time: time,
+      name: name,
+      pax: pax,
+      paxDetail: fPaxDetail.value.trim(),
+      seat: isEdit ? editingSeat : fSeat.value.trim(),
+      phone: fPhone.value.trim(),
+      // 고정 메모(memo) 변경은 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다
+      memo: isEdit ? editingMemo : "",
+      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim()),
+      status: isEdit ? formStatus : "confirmed",
+      updatedAt: Date.now()
+    };
+
+    if (!sb) {
+      saveOne(obj);
+      selectedDate = date;
+      sessionStorage.setItem("viewDate", date);
+      closeSheet();
+      render();
+      return;
+    }
+
+    const saveBtn = document.getElementById("saveBtn");
+    saveBtn.disabled = true;
+    try {
+      // 1) 일반 필드는 기존과 동일하게 upsert (seat/memo는 DB 트리거가 원본을 지켜 줍니다)
+      localStorage.setItem(PREFIX + obj.id, JSON.stringify(obj));
+      upsertRemoteItems(obj);
+      const row = await pushOne(obj);
+      upsertRemoteItems(row);
+      lastSync = Date.now();
+
+      if (ownerChanged) {
+        // 2) 사장님 폰 토큰으로 확인된 경우에만 RPC로 seat·memo를 수정 (memo는 비울 수도 있음)
+        const ok = await callOwnerRpc("owner_update_reservation", {
+          p_pin: ownerUnlockedPin,
+          p_id: editingId,
+          p_seat: ownerSeat,
+          p_memo: ownerMemo
+        });
+        if (ok === true) {
+          editingSeat = ownerSeat;
+          editingMemo = ownerMemo;
+          editingNeedsFollowUp = false;
+          // 서버가 기록한 최종 행(updatedAt 포함)을 바로 읽어 로컬 사본을 맞춘 뒤 전체 재조회
+          try {
+            const freshRes = await sb.from("reservations").select("*").eq("id", editingId).single();
+            if (!freshRes.error && freshRes.data) {
+              const fresh = fromDb(freshRes.data);
+              localStorage.setItem(PREFIX + fresh.id, JSON.stringify(fresh));
+              upsertRemoteItems(fresh);
+            } else {
+              localStorage.removeItem(PREFIX + editingId);
+            }
+          } catch (e) {
+            try { localStorage.removeItem(PREFIX + editingId); } catch (e2) {}
+          }
+        } else {
+          clearStoredOwnerToken();
+          showToast("사장님 인증이 풀렸어요. 사장님 폰 비밀 링크를 다시 열어 주세요", true);
+          return;
+        }
+      }
+
+      selectedDate = date;
+      sessionStorage.setItem("viewDate", date);
+      closeSheet();
+      render();
+
+      if (ownerChanged) {
+        fetchSupabase().catch(() => {});
+        render();
+      }
+    } catch (err) {
+      console.warn("Supabase save failed:", err && err.message ? err.message : err);
+      showToast("저장에 실패했어요. 인터넷 연결을 확인하고 다시 저장해 주세요.", true);
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  function subscribeRealtime() {
+    if (!sb) return;
+    sb.channel("reservations-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, payload => {
+        const evType = payload && payload.eventType;
+        if (evType === "DELETE") {
+          const oldId = payload.old && payload.old.id ? String(payload.old.id) : "";
+          if (!oldId) return;
+          removeReservationLocal(oldId);
+          dataReady = true;
+          lastSync = Date.now();
+          setSync("live");
+          render();
+          return;
+        }
+        const row = payload && payload.new && payload.new.id ? fromDb(payload.new) : null;
+        if (!row || !validRecord(row)) return;
+        if (deletedIds.has(String(row.id))) return;
+        upsertRemoteItems(row);
+        dataReady = true;
+        lastSync = Date.now();
+        setSync("live");
+        render();
+      })
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") setSync("live");
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSync("error");
+        else if (status === "CLOSED") setSync("connecting");
+      });
+  }
+
+  // ===== 직원 대화 (public.chat_messages · Realtime) =====
+  const CHAT_SENDER_KEY = "chatSender";
+  const CHAT_MAX_KEEP = 100;
+  const chatPanel = document.getElementById("chatPanel");
+  const chatScrim = document.getElementById("chatScrim");
+  const chatFab = document.getElementById("chatFab");
+  const chatDot = document.getElementById("chatDot");
+  const chatMsgs = document.getElementById("chatMsgs");
+  const chatInput = document.getElementById("chatInput");
+  const chatSend = document.getElementById("chatSend");
+  const chatNickBtn = document.getElementById("chatNickBtn");
+  const chatNickBar = document.getElementById("chatNickBar");
+  const chatNickInput = document.getElementById("chatNickInput");
+  const chatNickSave = document.getElementById("chatNickSave");
+  const chatCloseBtn = document.getElementById("chatCloseBtn");
+  const chatImgBtn = document.getElementById("chatImgBtn");
+  const chatFile = document.getElementById("chatFile");
+  const chatLightbox = document.getElementById("chatLightbox");
+  const chatLightboxImg = document.getElementById("chatLightboxImg");
+  const chatLightboxClose = document.getElementById("chatLightboxClose");
+  const chatSoundBtn = document.getElementById("chatSoundBtn");
+  const CHAT_SOUND_KEY = "chatSound";
+  const siraedaAudio = new Audio("./assets/siraeda.mp3");
+  try { siraedaAudio.preload = "auto"; siraedaAudio.playsInline = true; } catch (e) {}
+  let chatAudioCtx = null;
+  let chatAudioRaw = null;      // siraeda.mp3 원본 ArrayBuffer (로드 때는 받아만 두고 AudioContext는 만들지 않음)
+  let chatAudioRawLoading = false;
+  let chatAudioBuffer = null;   // 사용자 제스처 안에서 decodeAudioData로 만든 버퍼
+  let chatAudioDecoding = false;
+  let chatAudioUnlocked = false;
+  let chatAudioUnlockProbe = false;
+  let pendingChatSound = false;
+  // 사용자 제스처(click/touchend/pointerdown/keydown) 안에서만 호출할 것.
+  // 페이지 로드 때 new AudioContext()를 만들면 모바일 브라우저가 영구 suspended로 묶어 버립니다.
+  function getChatAudioCtx() {
+    if (chatAudioCtx) return chatAudioCtx;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { chatAudioCtx = new Ctx(); } catch (e) { return null; }
+    return chatAudioCtx;
+  }
+  function preloadChatAudioRaw() {
+    if (chatAudioRaw || chatAudioRawLoading) return;
+    chatAudioRawLoading = true;
+    fetch("./assets/siraeda.mp3", { cache: "force-cache" })
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(arr => { if (arr) chatAudioRaw = arr; })
+      .catch(() => {})
+      .then(() => { chatAudioRawLoading = false; });
+  }
+  async function decodeChatAudioBuffer() {
+    if (chatAudioBuffer || chatAudioDecoding) return chatAudioBuffer;
+    const ctx = chatAudioCtx;
+    if (!ctx) return null;
+    chatAudioDecoding = true;
+    try {
+      if (!chatAudioRaw) {
+        const res = await fetch("./assets/siraeda.mp3", { cache: "force-cache" });
+        if (!res.ok) return null;
+        chatAudioRaw = await res.arrayBuffer();
+      }
+      chatAudioBuffer = await ctx.decodeAudioData(chatAudioRaw.slice(0));
+      return chatAudioBuffer;
+    } catch (e) {
+      return null;
+    } finally {
+      chatAudioDecoding = false;
+    }
+  }
+  try { preloadChatAudioRaw(); } catch (e) {}
+  function playFallbackTone() {
+    const ctx = chatAudioCtx; // 제스처 밖에서 새 AudioContext를 만들지 않음
+    if (!ctx) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.35, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.36);
+    } catch (e) {}
+  }
+  function unlockChatAudio() {
+    const ctx = getChatAudioCtx();
+    if (ctx) {
+      try {
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (e) {}
+      decodeChatAudioBuffer();
+    }
+    if (!chatAudioUnlocked) {
+      try {
+        chatAudioUnlockProbe = true;
+        siraedaAudio.muted = true;
+        siraedaAudio.volume = 1;
+        const p = siraedaAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (chatAudioUnlockProbe) {
+              chatAudioUnlockProbe = false;
+              siraedaAudio.pause();
+              try { siraedaAudio.currentTime = 0; } catch (e) {}
+            }
+            siraedaAudio.muted = false;
+            chatAudioUnlocked = true;
+            if (pendingChatSound && chatSoundOn) { pendingChatSound = false; tryPlayChatSound(); }
+          }).catch(() => { chatAudioUnlockProbe = false; siraedaAudio.muted = false; });
+        } else {
+          chatAudioUnlockProbe = false;
+          siraedaAudio.muted = false;
+          chatAudioUnlocked = true;
+        }
+      } catch (e) {
+        chatAudioUnlockProbe = false;
+        siraedaAudio.muted = false;
+      }
+    } else if (pendingChatSound && chatSoundOn) {
+      pendingChatSound = false;
+      tryPlayChatSound();
+    }
+  }
+  let chatSoundOn = true;
+  try { chatSoundOn = localStorage.getItem(CHAT_SOUND_KEY) !== "off"; } catch (e) {}
+  const chatOwnIds = new Set();
+  let lastSoundedId = 0;
+  const chatMq = window.matchMedia ? window.matchMedia("(min-width: 560px)") : null;
+  const CHAT_CLIENT_KEY = "chatClientId";
+
+  let chatSender = "";
+  try { chatSender = String(localStorage.getItem(CHAT_SENDER_KEY) || "").trim().slice(0, 30); } catch (e) {}
+  let chatClientId = "";
+  try { chatClientId = String(localStorage.getItem(CHAT_CLIENT_KEY) || "").trim(); } catch (e) {}
+  if (chatClientId.length < 8 || chatClientId.length > 80) {
+    chatClientId = (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : ("c-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12));
+    try { localStorage.setItem(CHAT_CLIENT_KEY, chatClientId); } catch (e) {}
+  }
+  let chatRows = [];
+  let chatMaxId = 0;
+  let chatLoaded = false;
+  let chatFirstFetchDone = false;
+  let chatUnread = 0;
+  let chatSending = false;
+  let chatPendingSend = false;
+  let chatReads = new Map();
+  let lastReportedReadId = -1;
+  let lastReportedReadSender = "";
+  let chatReadMarkBusy = false;
+  let chatReadMarkAgain = false;
+  let chatImgSending = false;
+  let chatPendingImage = null;
+
+  function chatIsWide() { return !!(chatMq && chatMq.matches); }
+  function chatIsOpen() { return chatIsWide() || chatPanel.classList.contains("open"); }
+
+  function chatTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function chatDayKey(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function chatDayLabel(key) {
+    const p = key.split("-").map(Number);
+    const d = new Date(p[0], p[1] - 1, p[2]);
+    const label = p[1] + "월 " + p[2] + "일 (" + DOW[d.getDay()] + ")";
+    return p[0] === new Date().getFullYear() ? label : p[0] + "년 " + label;
+  }
+
+  function normalizeChatRow(raw) {
+    if (!raw) return null;
+    const id = Number(raw.id);
+    const body = typeof raw.body === "string" ? raw.body : "";
+    const imageUrl = typeof raw.image_url === "string" ? raw.image_url.trim() : "";
+    if (!id || (!body && !imageUrl)) return null;
+    return {
+      id: id,
+      sender: String(raw.sender || "직원").slice(0, 30),
+      body: body.slice(0, 500),
+      image_url: imageUrl.slice(0, 500),
+      created_at: raw.created_at || new Date().toISOString()
+    };
+  }
+
+  function normalizeChatRead(raw) {
+    if (!raw || !raw.client_id) return null;
+    const id = String(raw.client_id).trim();
+    if (id.length < 8 || id.length > 80) return null;
+    const rid = Number(raw.last_read_id);
+    return {
+      client_id: id,
+      sender: String(raw.sender || "직원").slice(0, 30),
+      last_read_id: isNaN(rid) ? 0 : rid,
+      updated_at: raw.updated_at || ""
+    };
+  }
+
+  function chatReadCount(messageId) {
+    const mid = Number(messageId);
+    let n = 0;
+    chatReads.forEach(r => { if (Number(r.last_read_id) >= mid) n += 1; });
+    return n;
+  }
+
+  function updateChatReadBadges() {
+    const items = chatMsgs.querySelectorAll(".chat-msg[data-mid]");
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const mid = Number(item.dataset.mid);
+      const readEl = item.querySelector(".chat-read");
+      if (!readEl) continue;
+      const sep = item.querySelector(".chat-at-sep");
+      const n = chatReadCount(mid);
+      if (n > 0) {
+        readEl.textContent = "읽음 " + n;
+        readEl.classList.add("on");
+        if (sep) sep.style.display = "inline";
+      } else {
+        readEl.textContent = "";
+        readEl.classList.remove("on");
+        if (sep) sep.style.display = "none";
+      }
+    }
+  }
+
+  function fetchChatReads() {
+    if (!sb) return Promise.resolve(false);
+    return sb.from("chat_reads")
+      .select("client_id,sender,last_read_id,updated_at")
+      .then(res => {
+        if (res.error) throw res.error;
+        const rows = Array.isArray(res.data) ? res.data : [];
+        const next = new Map();
+        rows.forEach(r => {
+          const n = normalizeChatRead(r);
+          if (n) next.set(n.client_id, n);
+        });
+        chatReads = next;
+        updateChatReadBadges();
+        markChatRead();
+        return true;
+      })
+      .catch(err => {
+        console.warn("Chat reads load failed:", err && err.message ? err.message : err);
+        return false;
+      });
+  }
+
+  function subscribeChatReads() {
+    if (!sb) return;
+    sb.channel("chat-reads-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_reads" }, payload => {
+        const ev = payload && payload.eventType;
+        if (ev === "DELETE") {
+          const old = payload && payload.old;
+          if (old && old.client_id) chatReads.delete(String(old.client_id));
+        } else {
+          const n = normalizeChatRead(payload && payload.new);
+          if (n) chatReads.set(n.client_id, n);
+        }
+        updateChatReadBadges();
+      })
+      .subscribe();
+  }
+
+  function markChatRead() {
+    if (!sb) return;
+    if (!chatIsOpen()) return;
+    if (document.visibilityState !== "visible") return;
+    if (!chatRows.length) return;
+    const maxId = chatMaxId || chatRows[chatRows.length - 1].id;
+    if (!maxId) return;
+    const sender = chatSender || "직원";
+    if (lastReportedReadId >= maxId && lastReportedReadSender === sender) return;
+    if (chatReadMarkBusy) { chatReadMarkAgain = true; return; }
+    chatReadMarkBusy = true;
+    const nowIso = new Date().toISOString();
+    sb.from("chat_reads")
+      .upsert({ client_id: chatClientId, sender: sender, last_read_id: maxId, updated_at: nowIso }, { onConflict: "client_id" })
+      .then(res => {
+        if (res.error) throw res.error;
+        lastReportedReadId = maxId;
+        lastReportedReadSender = sender;
+        chatReads.set(chatClientId, { client_id: chatClientId, sender: sender, last_read_id: maxId, updated_at: nowIso });
+        updateChatReadBadges();
+      })
+      .catch(err => {
+        console.warn("Chat read report failed:", err && err.message ? err.message : err);
+      })
+      .then(() => {
+        chatReadMarkBusy = false;
+        if (chatReadMarkAgain) { chatReadMarkAgain = false; markChatRead(); }
+      });
+  }
+
+  function chatHas(id) {
+    for (let i = 0; i < chatRows.length; i++) if (chatRows[i].id === id) return true;
+    return false;
+  }
+
+  function ingestChatRow(raw, countUnread) {
+    const row = normalizeChatRow(raw);
+    if (!row || chatHas(row.id)) return false;
+    chatRows.push(row);
+    chatRows.sort((a, b) => a.id - b.id);
+    if (chatRows.length > CHAT_MAX_KEEP) chatRows = chatRows.slice(-CHAT_MAX_KEEP);
+    if (row.id > chatMaxId) chatMaxId = row.id;
+    if (countUnread && !chatIsOpen()) {
+      chatUnread += 1;
+      updateChatDot();
+    }
+    return true;
+  }
+
+  function updateChatDot() {
+    if (chatUnread > 0) {
+      chatDot.textContent = chatUnread > 9 ? "9+" : String(chatUnread);
+      chatDot.style.display = "inline-flex";
+      chatFab.classList.add("has-unread");
+      chatFab.setAttribute("aria-label", "고미꽃시래 대화 열기 (새 메시지 " + chatUnread + "개)");
+    } else {
+      chatDot.textContent = "";
+      chatDot.style.display = "none";
+      chatFab.classList.remove("has-unread");
+      chatFab.setAttribute("aria-label", "고미꽃시래 대화 열기");
+    }
+  }
+
+  function updateChatSoundBtn() {
+    chatSoundBtn.textContent = chatSoundOn ? "🔔" : "🔕";
+    const label = chatSoundOn ? "알림음 끄기" : "알림음 켜기";
+    chatSoundBtn.setAttribute("aria-label", label);
+    chatSoundBtn.title = label;
+    chatSoundBtn.classList.toggle("is-on", chatSoundOn);
+    chatSoundBtn.classList.toggle("is-off", !chatSoundOn);
+  }
+  function tryPlayChatSound() {
+    chatSoundBtn.dataset.ring = String(Date.now());
+    try { if (navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch (e) {}
+    const ctx = chatAudioCtx;
+    if (ctx && chatAudioBuffer && ctx.state === "running") {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = chatAudioBuffer;
+        const gain = ctx.createGain();
+        gain.gain.value = 1.8;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+        pendingChatSound = false;
+        return;
+      } catch (e) {}
+    }
+    // new Audio()를 새로 만들지 않고, 제스처로 잠금 해제해 둔 단일 siraedaAudio 객체를 재사용
+    let playPromise = null;
+    try {
+      siraedaAudio.muted = false;
+      siraedaAudio.volume = 1;
+      try { siraedaAudio.currentTime = 0; } catch (e) {}
+      playPromise = siraedaAudio.play();
+    } catch (e) {
+      playPromise = null;
+    }
+    const onBlocked = () => {
+      pendingChatSound = true;
+      playFallbackTone();
+      showToast("🔔 알림음 대기 중 · 화면을 한 번 누르면 소리 켜져요");
+    };
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.then(() => { pendingChatSound = false; }).catch(onBlocked);
+    } else if (playPromise === null) {
+      onBlocked();
+    } else {
+      pendingChatSound = false;
+    }
+  }
+  function playIncomingChatSound(row) {
+    if (!chatSoundOn) return;
+    const id = Number(row && row.id);
+    if (!id || id <= lastSoundedId) return;
+    const sender = String((row && row.sender) || "직원");
+    if (sender === chatSender) return;
+    if (chatOwnIds.has(id)) return;
+    lastSoundedId = id;
+    tryPlayChatSound();
+  }
+  function toggleChatSound() {
+    chatSoundOn = !chatSoundOn;
+    try { localStorage.setItem(CHAT_SOUND_KEY, chatSoundOn ? "on" : "off"); } catch (e) {}
+    updateChatSoundBtn();
+    if (chatSoundOn) {
+      unlockChatAudio();
+      // 클릭 제스처 안이므로 잠금 해제된 단일 siraedaAudio를 곧바로 재생
+      chatAudioUnlockProbe = false;
+      chatAudioUnlocked = true;
+      try {
+        siraedaAudio.muted = false;
+        siraedaAudio.volume = 1;
+        siraedaAudio.currentTime = 0;
+        const p = siraedaAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => { pendingChatSound = true; });
+      } catch (e) { pendingChatSound = true; }
+    }
+  }
+
+  function renderChat(opts) {
+    const forceBottom = !!(opts && opts.forceBottom);
+    const nearBottom = chatMsgs.scrollHeight - chatMsgs.scrollTop - chatMsgs.clientHeight < 90;
+    chatMsgs.textContent = "";
+    chatMsgs.dataset.count = String(chatRows.length);
+
+    if (!chatRows.length) {
+      const empty = document.createElement("div");
+      empty.className = "chat-empty";
+      empty.textContent = chatLoaded ? "아직 대화가 없어요.\n첫 메시지를 남겨 보세요." : "대화를 불러오는 중…";
+      chatMsgs.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    let prevDay = "";
+    chatRows.forEach(m => {
+      const day = chatDayKey(m.created_at);
+      if (day !== prevDay) {
+        const sep = document.createElement("div");
+        sep.className = "chat-day";
+        sep.textContent = chatDayLabel(day);
+        frag.appendChild(sep);
+        prevDay = day;
+      }
+      const mine = !!chatSender && m.sender === chatSender;
+      const item = document.createElement("div");
+      item.className = "chat-msg" + (mine ? " mine" : "");
+      if (!mine) {
+        const who = document.createElement("div");
+        who.className = "chat-who";
+        who.textContent = m.sender;
+        item.appendChild(who);
+      }
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble";
+      if (m.image_url) {
+        const im = document.createElement("img");
+        im.className = "chat-img";
+        im.loading = "lazy";
+        im.src = m.image_url;
+        im.alt = "사진";
+        im.addEventListener("click", () => openChatLightbox(m.image_url));
+        bubble.appendChild(im);
+      }
+      if (m.body) {
+        const tx = document.createElement("div");
+        tx.className = "chat-text";
+        tx.textContent = m.body;
+        bubble.appendChild(tx);
+      }
+      item.appendChild(bubble);
+      item.dataset.mid = String(m.id);
+      const at = document.createElement("div");
+      at.className = "chat-at";
+      const timeEl = document.createElement("span");
+      timeEl.className = "chat-time";
+      timeEl.textContent = chatTime(m.created_at);
+      const sep = document.createElement("span");
+      sep.className = "chat-at-sep";
+      sep.textContent = "·";
+      const readEl = document.createElement("span");
+      readEl.className = "chat-read";
+      const readN = chatReadCount(m.id);
+      if (readN > 0) {
+        readEl.textContent = "읽음 " + readN;
+        readEl.classList.add("on");
+      } else {
+        sep.style.display = "none";
+      }
+      if (mine) {
+        at.appendChild(readEl);
+        at.appendChild(sep);
+        at.appendChild(timeEl);
+      } else {
+        at.appendChild(timeEl);
+        at.appendChild(sep);
+        at.appendChild(readEl);
+      }
+      item.appendChild(at);
+      frag.appendChild(item);
+    });
+    chatMsgs.appendChild(frag);
+
+    if (forceBottom || nearBottom) chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+
+  function fetchChat(opts) {
+    if (!sb) {
+      chatLoaded = true;
+      renderChat();
+      return Promise.resolve(false);
+    }
+    const countUnread = chatLoaded && !(opts && opts.quiet);
+    const wasFirstDone = chatFirstFetchDone;
+    const prevMax = chatMaxId;
+    return sb.from("chat_messages")
+      .select("id,sender,body,image_url,created_at")
+      .order("id", { ascending: false })
+      .limit(CHAT_MAX_KEEP)
+      .then(res => {
+        if (res.error) throw res.error;
+        const rows = Array.isArray(res.data) ? res.data : [];
+        let changed = false;
+        let newestIncoming = null;
+        rows.slice().reverse().forEach(r => {
+          const rid = Number(r && r.id);
+          if (wasFirstDone && rid && rid > prevMax && !chatHas(rid)) {
+            if (String(r.sender || "직원") !== chatSender && !chatOwnIds.has(rid)) newestIncoming = r;
+          }
+          if (ingestChatRow(r, countUnread)) changed = true;
+        });
+        chatLoaded = true;
+        if (changed || !chatFirstFetchDone) { chatFirstFetchDone = true; renderChat(); }
+        if (newestIncoming) playIncomingChatSound(newestIncoming);
+        markChatRead();
+        return true;
+      })
+      .catch(err => {
+        console.warn("Chat load failed:", err && err.message ? err.message : err);
+        chatLoaded = true;
+        if (!chatFirstFetchDone) { chatFirstFetchDone = true; renderChat(); }
+        return false;
+      });
+  }
+
+  function subscribeChat() {
+    if (!sb) return;
+    sb.channel("chat-live")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, payload => {
+        const row = payload && payload.new;
+        const changed = ingestChatRow(row, true);
+        if (changed) {
+          renderChat();
+          markChatRead();
+          playIncomingChatSound(row);
+        }
+      })
+      .subscribe();
+  }
+
+  function openChat() {
+    chatPanel.classList.add("open");
+    chatScrim.classList.add("open");
+    document.body.classList.add("chat-open");
+    chatUnread = 0;
+    updateChatDot();
+    renderChat({ forceBottom: true });
+    fetchChat({ quiet: true }).then(() => renderChat({ forceBottom: true }));
+    fetchChatReads();
+    markChatRead();
+  }
+  function closeChat() {
+    if (chatIsWide()) return;
+    chatPanel.classList.remove("open");
+    chatScrim.classList.remove("open");
+    document.body.classList.remove("chat-open");
+  }
+
+  function updateChatNick() {
+    chatNickBtn.textContent = chatSender || "이름 설정";
+    chatNickBtn.classList.toggle("is-empty", !chatSender);
+    chatNickBtn.title = chatSender ? "닉네임 변경 (현재: " + chatSender + ")" : "닉네임 설정";
+  }
+  function showChatNickBar(show) {
+    chatNickBar.hidden = !show;
+    if (show) {
+      chatNickInput.value = chatSender;
+      setTimeout(() => { try { chatNickInput.focus(); } catch (e) {} }, 30);
+    }
+  }
+  function saveChatNick() {
+    const v = chatNickInput.value.trim().slice(0, 30);
+    if (!v) {
+      showToast("대화방에서 쓸 이름을 입력해 주세요.", true);
+      try { chatNickInput.focus(); } catch (e) {}
+      return;
+    }
+    chatSender = v;
+    try { localStorage.setItem(CHAT_SENDER_KEY, v); } catch (e) {}
+    lastReportedReadSender = "";
+    updateChatNick();
+    showChatNickBar(false);
+    renderChat();
+    markChatRead();
+    if (chatPendingImage) {
+      const f = chatPendingImage;
+      chatPendingImage = null;
+      chatPendingSend = false;
+      handleChatImageFile(f);
+    } else if (chatPendingSend) {
+      chatPendingSend = false;
+      sendChat();
+    }
+  }
+
+  function openChatLightbox(src) {
+    if (!src) return;
+    chatLightboxImg.src = src;
+    chatLightbox.classList.add("open");
+  }
+  function closeChatLightbox() {
+    chatLightbox.classList.remove("open");
+    chatLightboxImg.removeAttribute("src");
+  }
+
+  function resizeChatImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        try {
+          const MAX = 1280;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h) { reject(new Error("empty image")); return; }
+          const scale = Math.min(1, MAX / Math.max(w, h));
+          w = Math.max(1, Math.round(w * scale));
+          h = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error("encode failed"));
+          }, "image/jpeg", 0.78);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        reject(new Error("load failed"));
+      };
+      img.src = url;
+    });
+  }
+
+  function handleChatImageFile(file) {
+    if (!file) return;
+    if (!file.type || file.type.indexOf("image/") !== 0) {
+      showToast("사진 파일만 보낼 수 있어요.", true);
+      return;
+    }
+    if (!chatSender) {
+      chatPendingImage = file;
+      showChatNickBar(true);
+      return;
+    }
+    if (!sb) {
+      showToast("연결이 없어 사진을 보낼 수 없어요.", true);
+      return;
+    }
+    if (chatImgSending) return;
+    chatImgSending = true;
+    chatImgBtn.disabled = true;
+    chatImgBtn.textContent = "…";
+    chatImgBtn.setAttribute("aria-busy", "true");
+    const caption = chatInput.value.trim().slice(0, 500);
+    resizeChatImage(file)
+      .then(blob => {
+        const path = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+        return sb.storage.from("chat-images")
+          .upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false })
+          .then(up => {
+            if (up.error) throw up.error;
+            const pub = sb.storage.from("chat-images").getPublicUrl(path);
+            const pubUrl = pub && pub.data ? pub.data.publicUrl : "";
+            if (!pubUrl) throw new Error("no public url");
+            return pubUrl;
+          });
+      })
+      .then(pubUrl => sb.from("chat_messages")
+        .insert({ sender: chatSender, body: caption, image_url: pubUrl })
+        .select("id,sender,body,image_url,created_at")
+        .single())
+      .then(res => {
+        if (res.error) throw res.error;
+        chatOwnIds.add(Number(res.data && res.data.id));
+        ingestChatRow(res.data, false);
+        chatInput.value = "";
+        growChatInput();
+        renderChat({ forceBottom: true });
+        markChatRead();
+      })
+      .catch(err => {
+        console.warn("Chat image send failed:", err && err.message ? err.message : err);
+        showToast("사진을 보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요.", true);
+      })
+      .then(() => {
+        chatImgSending = false;
+        chatImgBtn.disabled = false;
+        chatImgBtn.textContent = "📷";
+        chatImgBtn.removeAttribute("aria-busy");
+        try { chatFile.value = ""; } catch (e) {}
+      });
+  }
+
+  function growChatInput() {
+    chatInput.style.height = "auto";
+    chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + "px";
+  }
+
+  function sendChat() {
+    const body = chatInput.value.trim().slice(0, 500);
+    if (!body) return;
+    if (!chatSender) {
+      chatPendingSend = true;
+      showChatNickBar(true);
+      return;
+    }
+    if (!sb) {
+      showToast("연결이 없어 메시지를 보낼 수 없어요.", true);
+      return;
+    }
+    if (chatSending) return;
+    chatSending = true;
+    chatSend.disabled = true;
+    sb.from("chat_messages")
+      .insert({ sender: chatSender, body: body })
+      .select("id,sender,body,created_at")
+      .single()
+      .then(res => {
+        if (res.error) throw res.error;
+        chatOwnIds.add(Number(res.data && res.data.id));
+        ingestChatRow(res.data, false);
+        chatInput.value = "";
+        growChatInput();
+        renderChat({ forceBottom: true });
+        markChatRead();
+      })
+      .catch(err => {
+        console.warn("Chat send failed:", err && err.message ? err.message : err);
+        showToast("메시지를 보내지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요.", true);
+      })
+      .then(() => {
+        chatSending = false;
+        chatSend.disabled = false;
+      });
+  }
+
+  chatFab.addEventListener("click", openChat);
+  chatScrim.addEventListener("click", closeChat);
+  chatCloseBtn.addEventListener("click", closeChat);
+  chatNickBtn.addEventListener("click", () => showChatNickBar(chatNickBar.hidden));
+  chatNickSave.addEventListener("click", saveChatNick);
+  chatNickInput.addEventListener("keydown", ev => {
+    if (ev.key === "Enter") { ev.preventDefault(); saveChatNick(); }
+    else if (ev.key === "Escape") { showChatNickBar(false); chatPendingSend = false; chatPendingImage = null; }
+  });
+  chatImgBtn.addEventListener("click", () => {
+    try { chatFile.value = ""; chatFile.click(); } catch (e) {}
+  });
+  chatFile.addEventListener("change", () => {
+    const f = chatFile.files && chatFile.files[0];
+    if (f) handleChatImageFile(f);
+  });
+  chatLightboxClose.addEventListener("click", closeChatLightbox);
+  chatLightbox.addEventListener("click", ev => { if (ev.target === chatLightbox) closeChatLightbox(); });
+  chatSoundBtn.addEventListener("click", toggleChatSound);
+  window.addEventListener("pointerdown", unlockChatAudio, { capture: true });
+  window.addEventListener("touchstart", unlockChatAudio, { capture: true, passive: true });
+  window.addEventListener("touchend", unlockChatAudio, { capture: true, passive: true });
+  window.addEventListener("click", unlockChatAudio, { capture: true });
+  window.addEventListener("keydown", unlockChatAudio, { capture: true });
+  chatSend.addEventListener("click", sendChat);
+  chatInput.addEventListener("input", growChatInput);
+  chatInput.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) {
+      ev.preventDefault();
+      sendChat();
+    }
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Escape") return;
+    if (chatLightbox.classList.contains("open")) { closeChatLightbox(); return; }
+    if (chatPanel.classList.contains("open")) closeChat();
+  });
+  function onChatBreakpoint() {
+    if (chatIsWide()) {
+      chatPanel.classList.remove("open");
+      chatScrim.classList.remove("open");
+      document.body.classList.remove("chat-open");
+      chatUnread = 0;
+      updateChatDot();
+      renderChat({ forceBottom: true });
+      markChatRead();
+      fetchChatReads();
+    }
+  }
+  if (chatMq) {
+    if (chatMq.addEventListener) chatMq.addEventListener("change", onChatBreakpoint);
+    else if (chatMq.addListener) chatMq.addListener(onChatBreakpoint);
+  }
+
+  updateChatNick();
+  updateChatDot();
+  updateChatSoundBtn();
+  renderChat();
+
+  // 좌우 스와이프로 날짜 이동 (사진 갤러리처럼)
+  const listCard = document.getElementById("listCard");
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeActive = false;
+
+  function shouldIgnoreSwipe(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    if (target.closest(".date-scroll")) return true;
+    if (target.closest(".seatmap, .seat-summary")) return true;
+    if (target.closest(".chat-panel, .chat-drawer, .chat-scrim, .chat-fab, .chat-backdrop")) return true;
+    if (target.closest("input, textarea, select, button")) return true;
+    if (target.closest(".backdrop.open")) return true;
+    return false;
+  }
+
+  function shiftDate(delta) {
+    selectedDate = addDays(selectedDate, delta);
+    sessionStorage.setItem("viewDate", selectedDate);
+    render({ slide: delta > 0 ? "from-right" : "from-left" });
+  }
+
+  listCard.addEventListener("touchstart", (ev) => {
+    if (document.querySelector(".backdrop.open") || shouldIgnoreSwipe(ev.target)) {
+      swipeActive = false;
+      return;
+    }
+    if (!ev.touches || ev.touches.length !== 1) {
+      swipeActive = false;
+      return;
+    }
+    swipeStartX = ev.touches[0].clientX;
+    swipeStartY = ev.touches[0].clientY;
+    swipeActive = true;
+  }, { passive: true });
+
+  listCard.addEventListener("touchmove", (ev) => {
+    if (!swipeActive || !ev.touches || !ev.touches[0]) return;
+    const dx = ev.touches[0].clientX - swipeStartX;
+    const dy = ev.touches[0].clientY - swipeStartY;
+    // 세로 스크롤로 판단되면 스와이프 취소 (스크롤 방해 금지)
+    if (Math.abs(dy) > Math.abs(dx) * 1.3 && Math.abs(dy) > 12) swipeActive = false;
+  }, { passive: true });
+
+  listCard.addEventListener("touchend", (ev) => {
+    if (!swipeActive) return;
+    swipeActive = false;
+    const t = ev.changedTouches && ev.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - swipeStartX;
+    const dy = t.clientY - swipeStartY;
+    if (Math.abs(dx) < 42) return;
+    if (Math.abs(dx) <= Math.abs(dy) * 1.15) return;
+    shiftDate(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  listCard.addEventListener("touchcancel", () => { swipeActive = false; }, { passive: true });
+
+  listEl.addEventListener("animationend", () => {
+    listEl.classList.remove("slide-from-left", "slide-from-right");
+  });
+
+  initOwnerToken();
+  render();
+  loadRemote();
+  subscribeRealtime();
+  fetchChat();
+  subscribeChat();
+  fetchChatReads();
+  subscribeChatReads();
+
+  // 모바일 절전·네트워크 전환으로 실시간 연결이 끊겨도 30초마다 자동으로 최신 목록을 다시 받아옴
+  setInterval(() => {
+    if (document.visibilityState === "visible") { loadRemote(); fetchChat(); fetchChatReads(); }
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { loadRemote(); fetchChat(); fetchChatReads(); markChatRead(); }
+  });
+  window.addEventListener("online", () => { loadRemote(); fetchChat(); fetchChatReads(); markChatRead(); });
+  window.addEventListener("pageshow", () => { loadRemote(); fetchChat(); fetchChatReads(); markChatRead(); });
+})();
+</script>
+</body>
+</html>
