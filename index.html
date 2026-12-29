@@ -2284,7 +2284,7 @@ button.todo-tag {
 
   function needsFollowUp(r) {
     if ((r.status || "confirmed") !== "confirmed") return false;
-    const raw = ((r.seat || "") + " " + (r.memo || "") + " " + (r.staffMemo || "")).trim();
+    const raw = (r.seat || "").trim();
     const cleaned = raw.replace(/(통화|전화|연락|확인|확정|안내|처리)\s*완료/g, "");
     if (/(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/.test(raw) && !/(미확정|확인\s*필요|확인\s*요망|전화\s*해야|통화\s*필요|연락\s*필요|비면\s*변경|자리\s*비면)/.test(cleaned)) {
       return false;
