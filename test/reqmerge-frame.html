@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>reqmerge 390 frame (TEMP)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #cfd4da; }
+  #f { display: block; width: 390px; height: 900px; border: 0; background: #F6F7F9; }
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<script>
+  var q = new URLSearchParams(location.search);
+  var f = document.getElementById("f");
+  if (q.get("w")) f.style.width = q.get("w") + "px";
+  if (q.get("h")) f.style.height = q.get("h") + "px";
+  f.src = "../?v=reqmerge1&frame=1";
+</script>
+</body>
+</html>
