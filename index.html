@@ -393,6 +393,20 @@ input:focus, select:focus, textarea:focus {
   background: rgb(5 150 105 / .12);
   color: var(--done);
 }
+.request-check-btn {
+  width: 100%;
+  background: rgb(217 119 6 / .12);
+  color: #B45309;
+  border: 1px solid rgb(217 119 6 / .30);
+}
+.request-check-btn:active { transform: scale(.97); }
+@media (prefers-color-scheme: dark) {
+  .request-check-btn {
+    background: rgb(252 211 77 / .14);
+    color: #FCD34D;
+    border-color: rgb(252 211 77 / .30);
+  }
+}
 .confirm-done-hint {
   font-size: 11px;
   line-height: 1.4;
@@ -2088,6 +2102,10 @@ button.todo-tag {
           <button type="button" class="btn confirm-done-btn" id="ownerConfirmDoneBtn">✅ 확인 완료 (일반 목록으로 이동)</button>
           <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
         </div>
+        <div id="ownerCheckUpField" style="display:none;margin-top:4px;">
+          <button type="button" class="btn request-check-btn" id="ownerCheckUpBtn">🔔 확인 · 연락 필요로 올리기</button>
+          <div class="confirm-done-hint">다시 연락이 안 될 때 이 예약을 맨 위 '확인 · 연락 필요한 예약'으로 올려요. (사장님만)</div>
+        </div>
       </div>
       <div class="field">
         <div class="field-head">
@@ -2708,6 +2726,8 @@ button.todo-tag {
   const requestUnlockBtn = document.getElementById("requestUnlockBtn");
   const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
   const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
+  const ownerCheckUpField = document.getElementById("ownerCheckUpField");
+  const ownerCheckUpBtn = document.getElementById("ownerCheckUpBtn");
   const ownerDeleteField = document.getElementById("ownerDeleteField");
   const deleteBtn = document.getElementById("deleteBtn");
   const deleteConfirmBox = document.getElementById("deleteConfirmBox");
@@ -3389,6 +3409,7 @@ button.todo-tag {
     const ownerMic = unlocked ? "inline-flex" : "none";
     dateMicBtn.style.display = ownerMic;
     ownerConfirmDoneField.style.display = "none";
+    ownerCheckUpField.style.display = "none";
     if (!editingId) {
       // 예약 추가: 날짜는 기존처럼 입력 가능(수정 잠금은 기존 예약에만 적용).
       // '네이버 요청사항' 한 칸은 사장님만 입력할 수 있고 직원에게는 잠긴 박스로 보인다.
@@ -3427,6 +3448,7 @@ button.todo-tag {
       memoInput.value = editingMemo;
       updateMemoClearState();
       ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
+      ownerCheckUpField.style.display = editingNeedsFollowUp ? "none" : "block";
       ownerDeleteField.style.display = "block";
       deleteBtn.style.display = "inline-flex";
       resetDeleteConfirm();
@@ -3434,6 +3456,7 @@ button.todo-tag {
       // 직원은 볼 수만 있고 고치거나 지울 수 없음
       ownerRequestEditField.style.display = "none";
       ownerConfirmDoneField.style.display = "none";
+      ownerCheckUpField.style.display = "none";
       memoInput.value = editingMemo;
       updateMemoClearState();
       lockedRequestText.textContent = editingMemo || "없음";
@@ -3548,6 +3571,23 @@ button.todo-tag {
     }
   }
 
+  function applyMoveToFollowUpOwner() {
+    // 다시 연락이 안 될 때 일반 예약을 맨 위 '확인 · 연락 필요한 예약'으로 되돌린다 (사장님 전용).
+    formStatus = "confirmed";
+    setSeg(document.getElementById("statusSeg"), formStatus);
+    let s = memoInput.value.trim();
+    if (!/확인\s*필요/.test(s)) s = s ? (s + " · 확인 필요") : "확인 필요";
+    memoInput.value = s;
+    updateMemoClearState();
+    const saveBtnEl = document.getElementById("saveBtn");
+    if (saveBtnEl) {
+      showToast("확인 · 연락 필요한 예약으로 올리는 중…");
+      saveBtnEl.click();
+    } else {
+      showToast("확인 필요 문구를 넣었어요. 저장을 누르면 맨 위로 올라가요.");
+    }
+  }
+
   function handleTodoTap(item) {
     if (ownerUnlockedPin) {
       openSheet(item, { unlock: true });
@@ -3617,6 +3657,7 @@ button.todo-tag {
   lockedRequestField.addEventListener("click", requestOwnerUnlock);
   lockedDateField.addEventListener("click", requestOwnerUnlock);
   ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
+  ownerCheckUpBtn.addEventListener("click", applyMoveToFollowUpOwner);
 
   // 사장님 전용 '네이버 요청사항' 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
   memoInput.addEventListener("input", updateMemoClearState);
