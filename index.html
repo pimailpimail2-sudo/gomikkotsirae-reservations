@@ -2082,22 +2082,22 @@ button.todo-tag {
       </div>
 
       <div class="field full" id="lockedRequestField" style="display:none;">
-        <div class="locked-memo" aria-label="네이버 요청사항 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 네이버 요청사항 <button type="button" class="lock-edit-btn" id="requestUnlockBtn">🔒 사장님 전용</button></div>
+        <div class="locked-memo" aria-label="고정 메모 (네이버 요청사항) (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 고정 메모 (네이버 요청사항) <button type="button" class="lock-edit-btn" id="requestUnlockBtn">🔒 사장님 전용</button></div>
           <div class="locked-memo-text" id="lockedRequestText"></div>
         </div>
       </div>
       <div class="field full" id="ownerRequestEditField" style="display:none;">
         <div class="field-head">
           <div class="label-with-clear">
-            <label for="memoInput">🔓 네이버 요청사항</label>
+            <label for="memoInput">🔓 고정 메모 (네이버 요청사항)</label>
             <button type="button" class="memo-clear-btn" id="memoClearBtn">지우기</button>
           </div>
-          <button type="button" class="mic-btn" data-mic="memoInput" data-mic-kind="request" aria-label="네이버 요청사항 음성 입력" title="음성 입력">🎤</button>
+          <button type="button" class="mic-btn" data-mic="memoInput" data-mic-kind="request" aria-label="고정 메모 (네이버 요청사항) 음성 입력" title="음성 입력">🎤</button>
           <span class="lock-edit-btn unlocked" style="cursor:default;margin-left:0;">🔓 사장님 폰 인증됨</span>
         </div>
         <textarea id="memoInput" rows="3" placeholder="예: 룸 확정, 창가 자리 확정, 네이버 요청사항 등 (비어 있으면 카드에 표시되지 않아요)" maxlength="500"></textarea>
-        <div class="memo-edit-hint">홀/룸 확정과 네이버 요청사항을 이 한 칸에 적어요. 사장님만 고치거나 지울 수 있고, 지우기를 누르고 저장하면 카드에서 사라져요.</div>
+        <div class="memo-edit-hint">홀/룸 확정 여부와 고정 메모(네이버 요청사항)를 합친 한 칸이에요. 사장님만 고치거나 지울 수 있고, 지우기를 누르고 저장하면 카드에서 사라져요.</div>
         <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
           <button type="button" class="btn confirm-done-btn" id="ownerConfirmDoneBtn">✅ 확인 완료 (일반 목록으로 이동)</button>
           <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
@@ -3668,7 +3668,7 @@ button.todo-tag {
     updateMemoClearState();
     memoInput.dispatchEvent(new Event("input", { bubbles: true }));
     memoInput.focus();
-    showToast("네이버 요청사항을 비웠어요. 저장을 누르면 카드에서 사라져요");
+    showToast("고정 메모를 비웠어요. 저장을 누르면 카드에서 사라져요");
   });
 
   // 사장님 폰 전용 예약 삭제 (인라인 2단계 확인 → owner_delete_reservation RPC)
@@ -4288,7 +4288,7 @@ button.todo-tag {
     }
     if (kind === "request") {
       const v = parseSeatVoice(text, new Date());
-      if (v) { appendDictation(field, v); showToast("네이버 요청사항을 넣었어요"); }
+      if (v) { appendDictation(field, v); showToast("고정 메모 (네이버 요청사항)에 넣었어요"); }
       else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
       return;
     }
