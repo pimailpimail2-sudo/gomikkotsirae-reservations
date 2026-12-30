@@ -2682,16 +2682,126 @@ button.todo-tag {
   const doneConfirmBtn = document.getElementById("doneConfirmBtn");
   let pendingDoneAction = null;
 
+  // ===== 휴대폰 뒤로가기(이전) 버튼으로 팝업/모달 닫기 (저장 없음) =====
+  // 모달/팝업을 열 때마다 히스토리 엔트리를 하나씩 쌓고(state.__gmModal = id),
+  // 휴대폰 이전 버튼(popstate)이 오면 지금 히스토리 상태에 해당하는 아래층 모달은 두고
+  // 그 위에 열린 맨 위 모달만 '저장 없이' 닫는다(폼 값·예약 데이터는 건드리지 않음).
+  // 닫기·저장 등 정상 종료 때는 쌓았던 엔트리를 history.go(-n)으로 함께 치워 유령 엔트리를 남기지 않는다.
+  const MODAL_STATE_KEY = "__gmModal";
+  const modalStack = []; // [{ name, hid, closeDom }] — 연 순서(맨 뒤가 맨 위)
+  const cancelledModalHids = new Set(); // 정상 종료로 이미 닫은 모달의 히스토리 표시(id)
+  let modalHidSeq = 0;
+  let modalCleanupPending = 0; // 우리가 history.go(-n)으로 정리 중인 구간
+
+  function modalStateHid(state) {
+    return state && typeof state[MODAL_STATE_KEY] === "number" ? state[MODAL_STATE_KEY] : 0;
+  }
+
+  function pushModalLayer(name, closeDom) {
+    for (let i = 0; i < modalStack.length; i++) {
+      if (modalStack[i].name === name) { modalStack[i].closeDom = closeDom; return; } // 같은 모달이 이미 열려 있으면 엔트리 중복 없이 유지
+    }
+    const hid = ++modalHidSeq;
+    const layer = { name: name, hid: hid, closeDom: closeDom };
+    modalStack.push(layer);
+    try {
+      history.pushState({ [MODAL_STATE_KEY]: hid }, "");
+    } catch (e) {
+      layer.hid = 0; // 히스토리 API를 못 쓰는 환경에서도 모달 자체는 열려 있게
+    }
+  }
+
+  // 닫기 버튼·저장·배경 클릭 등 정상 종료 — 이름으로 찾은 모달과 그 위에 겹친 모달을 함께 닫는다.
+  function closeModalLayer(name, closeDomFallback) {
+    let idx = -1;
+    for (let i = modalStack.length - 1; i >= 0; i--) {
+      if (modalStack[i].name === name) { idx = i; break; }
+    }
+    if (idx === -1) {
+      if (closeDomFallback) { try { closeDomFallback(); } catch (e) {} }
+      return;
+    }
+    const removed = modalStack.splice(idx);
+    for (let i = removed.length - 1; i >= 0; i--) {
+      try { removed[i].closeDom(); } catch (e) {}
+    }
+    const curHid = modalStateHid(history.state);
+    const remainTopHid = modalStack.length ? modalStack[modalStack.length - 1].hid : 0;
+    let steps = 0;
+    removed.forEach(layer => {
+      if (layer.hid > remainTopHid && layer.hid <= curHid) {
+        steps++;
+        cancelledModalHids.add(layer.hid);
+      }
+    });
+    if (steps > 0) {
+      modalCleanupPending++;
+      try { history.go(-steps); } catch (e) { modalCleanupPending = Math.max(0, modalCleanupPending - 1); }
+    }
+  }
+
+  // 휴대폰 이전(뒤로가기) 버튼 → popstate. 브라우저가 이미 이전 엔트리로 이동한 뒤에 호출된다.
+  // 지금 히스토리 상태에 해당하는 아래층 모달은 남기고, 그 위 모달만 맨 위부터 닫는다(저장 없음).
+  function handleModalPopState(ev) {
+    const curHid = modalStateHid(ev && ev.state);
+    const wasCleaningUp = modalCleanupPending > 0;
+    if (wasCleaningUp) modalCleanupPending = Math.max(0, modalCleanupPending - 1);
+
+    if (curHid > 0 && cancelledModalHids.has(curHid)) {
+      // 이미 정상 종료한 모달의 엔트리에 도착한 경우: 열려 있는 맨 위 모달을 유지하고 표시만 맞춘다
+      const top = modalStack[modalStack.length - 1];
+      try { history.replaceState(top ? { [MODAL_STATE_KEY]: top.hid } : null, ""); } catch (e) {}
+      return;
+    }
+    if (!modalStack.length) {
+      // 열린 모달이 없는데 모달 상태가 남은 엔트리(앞으로가기 잔재 등)면 표시를 지운다
+      if (curHid > 0) { try { history.replaceState(null, ""); } catch (e) {} }
+      return;
+    }
+
+    let keepIdx = -1;
+    for (let i = modalStack.length - 1; i >= 0; i--) {
+      if (modalStack[i].hid === curHid) { keepIdx = i; break; }
+    }
+    if (wasCleaningUp && keepIdx === -1) {
+      // 정리 직후 그 사이 새로 연 모달이 엔트리를 잃은 드문 경우: 열린 모달을 유지하도록 엔트리를 다시 쌓는다
+      const top = modalStack[modalStack.length - 1];
+      try { history.pushState({ [MODAL_STATE_KEY]: top.hid }, ""); } catch (e) {}
+      return;
+    }
+
+    while (modalStack.length > 0 && modalStack[modalStack.length - 1].hid > curHid) {
+      const layer = modalStack.pop();
+      try { layer.closeDom(); } catch (e) {}
+    }
+    const topHid = modalStack.length ? modalStack[modalStack.length - 1].hid : 0;
+    if (topHid !== curHid) {
+      try { history.replaceState(topHid > 0 ? { [MODAL_STATE_KEY]: topHid } : null, ""); } catch (e) {}
+    }
+  }
+
+  function initModalHistory() {
+    // 새로고침 뒤에는 모달이 다시 열려 있지 않으므로 남아 있는 모달 표시를 지운다(유령 엔트리 방지)
+    try {
+      if (modalStateHid(history.state) > 0) history.replaceState(null, "");
+    } catch (e) {}
+    window.addEventListener("popstate", handleModalPopState);
+  }
+
   function askDoneConfirm(title, desc, btnLabel, onConfirm) {
     doneModalTitle.textContent = title;
     doneModalDesc.textContent = desc;
     doneConfirmBtn.textContent = btnLabel;
     pendingDoneAction = onConfirm;
     doneBackdrop.classList.add("open");
+    pushModalLayer("doneConfirm", closeDoneConfirmDom);
   }
-  function closeDoneConfirm() {
+  function closeDoneConfirmDom() {
     pendingDoneAction = null;
     doneBackdrop.classList.remove("open");
+  }
+  function closeDoneConfirm() {
+    closeModalLayer("doneConfirm", closeDoneConfirmDom);
   }
   document.getElementById("doneCancelBtn").addEventListener("click", closeDoneConfirm);
   doneBackdrop.addEventListener("click", (ev) => {
@@ -2791,11 +2901,19 @@ button.todo-tag {
       btn.addEventListener("click", () => {
         selectedDate = ds;
         sessionStorage.setItem("viewDate", ds);
-        calBackdrop.classList.remove("open");
+        closeCalendar();
         render();
       });
       calGrid.appendChild(btn);
     }
+  }
+
+  function closeCalendarDom() {
+    calBackdrop.classList.remove("open");
+  }
+
+  function closeCalendar() {
+    closeModalLayer("calendar", closeCalendarDom);
   }
 
   function openCalendar() {
@@ -2804,6 +2922,7 @@ button.todo-tag {
     calMonth = p[1] - 1;
     renderCalendar();
     calBackdrop.classList.add("open");
+    pushModalLayer("calendar", closeCalendarDom);
   }
 
   // ===== 사장님 고정 칸 통합: 홀/룸 확정(seat) + 고정 메모(네이버 요청사항, memo) → '네이버 요청사항' 한 칸 =====
@@ -3644,12 +3763,17 @@ button.todo-tag {
     setSeg(document.getElementById("statusSeg"), formStatus);
     updatePhoneCallLink();
     sheetBackdrop.classList.add("open");
+    pushModalLayer("sheet", closeSheetDom);
   }
 
-  function closeSheet() {
+  function closeSheetDom() {
     sheetBackdrop.classList.remove("open");
     stopVoice();
     voicePanel.hidden = true;
+  }
+
+  function closeSheet() {
+    closeModalLayer("sheet", closeSheetDom);
   }
 
   requestUnlockBtn.addEventListener("click", requestOwnerUnlock);
@@ -3676,10 +3800,11 @@ button.todo-tag {
     if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
     deleteBtn.style.display = "none";
     deleteConfirmBox.style.display = "block";
+    pushModalLayer("deleteConfirm", resetDeleteConfirm);
   });
-  deleteCancelBtn.addEventListener("click", resetDeleteConfirm);
+  deleteCancelBtn.addEventListener("click", () => closeModalLayer("deleteConfirm", resetDeleteConfirm));
   deleteConfirmBtn.addEventListener("click", async () => {
-    if (!editingId || !ownerUnlockedPin) { resetDeleteConfirm(); notifyOwnerOnly(); return; }
+    if (!editingId || !ownerUnlockedPin) { closeModalLayer("deleteConfirm", resetDeleteConfirm); notifyOwnerOnly(); return; }
     const targetId = editingId;
     deleteConfirmBtn.disabled = true;
     deleteConfirmBtn.textContent = "삭제 중…";
@@ -3694,12 +3819,12 @@ button.todo-tag {
         showToast("예약을 삭제했어요");
       } else {
         clearStoredOwnerToken();
-        resetDeleteConfirm();
+        closeModalLayer("deleteConfirm", resetDeleteConfirm);
         showToast("사장님 인증이 풀렸어요. 사장님 폰 비밀 링크를 다시 열어 주세요", true);
       }
     } catch (err) {
       console.warn("Owner delete failed:", err && err.message ? err.message : err);
-      resetDeleteConfirm();
+      closeModalLayer("deleteConfirm", resetDeleteConfirm);
       showToast("삭제에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.", true);
     }
   });
@@ -4468,11 +4593,9 @@ button.todo-tag {
     render();
   });
   openCalBtn.addEventListener("click", openCalendar);
-  document.getElementById("calCloseBtn").addEventListener("click", () => {
-    calBackdrop.classList.remove("open");
-  });
+  document.getElementById("calCloseBtn").addEventListener("click", closeCalendar);
   calBackdrop.addEventListener("click", (ev) => {
-    if (ev.target === calBackdrop) calBackdrop.classList.remove("open");
+    if (ev.target === calBackdrop) closeCalendar();
   });
   document.getElementById("calPrevBtn").addEventListener("click", () => {
     calMonth -= 1;
@@ -4487,7 +4610,7 @@ button.todo-tag {
   document.getElementById("calTodayBtn").addEventListener("click", () => {
     selectedDate = todayStr();
     sessionStorage.setItem("viewDate", selectedDate);
-    calBackdrop.classList.remove("open");
+    closeCalendar();
     render();
   });
 
@@ -5227,6 +5350,7 @@ button.todo-tag {
     chatPanel.classList.add("open");
     chatScrim.classList.add("open");
     document.body.classList.add("chat-open");
+    if (!chatIsWide()) pushModalLayer("chat", closeChatDom);
     chatUnread = 0;
     updateChatDot();
     renderChat({ forceBottom: true });
@@ -5234,11 +5358,14 @@ button.todo-tag {
     fetchChatReads();
     markChatRead();
   }
-  function closeChat() {
-    if (chatIsWide()) return;
+  function closeChatDom() {
     chatPanel.classList.remove("open");
     chatScrim.classList.remove("open");
     document.body.classList.remove("chat-open");
+  }
+  function closeChat() {
+    if (chatIsWide()) return;
+    closeModalLayer("chat", closeChatDom);
   }
 
   function updateChatNick() {
@@ -5282,10 +5409,14 @@ button.todo-tag {
     if (!src) return;
     chatLightboxImg.src = src;
     chatLightbox.classList.add("open");
+    pushModalLayer("chatLightbox", closeChatLightboxDom);
   }
-  function closeChatLightbox() {
+  function closeChatLightboxDom() {
     chatLightbox.classList.remove("open");
     chatLightboxImg.removeAttribute("src");
+  }
+  function closeChatLightbox() {
+    closeModalLayer("chatLightbox", closeChatLightboxDom);
   }
 
   function resizeChatImage(file) {
@@ -5467,9 +5598,7 @@ button.todo-tag {
   });
   function onChatBreakpoint() {
     if (chatIsWide()) {
-      chatPanel.classList.remove("open");
-      chatScrim.classList.remove("open");
-      document.body.classList.remove("chat-open");
+      closeModalLayer("chat", closeChatDom);
       chatUnread = 0;
       updateChatDot();
       renderChat({ forceBottom: true });
@@ -5549,6 +5678,7 @@ button.todo-tag {
     listEl.classList.remove("slide-from-left", "slide-from-right");
   });
 
+  initModalHistory();
   initOwnerToken();
   render();
   loadRemote();
