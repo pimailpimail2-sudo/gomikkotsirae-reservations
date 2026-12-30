@@ -2067,47 +2067,27 @@ button.todo-tag {
         <input type="text" id="fPaxDetail" placeholder="예: 어른 4, 아이 4" maxlength="40">
       </div>
 
-      <div class="field" id="seatField">
-        <div class="field-head">
-          <label for="fSeat">홀/룸 · 확정 여부</label>
-          <button type="button" class="mic-btn" id="seatAddMicBtn" data-mic="fSeat" data-mic-kind="seat" aria-label="홀/룸 · 확정 여부 음성 입력" title="음성 입력">🎤</button>
-        </div>
-        <input type="text" id="fSeat" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="80">
-      </div>
-      <div class="field" id="lockedSeatField" style="display:none;">
-        <div class="locked-memo" aria-label="홀/룸 · 확정 여부 (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 홀/룸 · 확정 여부 <button type="button" class="lock-edit-btn" id="seatUnlockBtn">🔒 사장님 전용</button></div>
-          <div class="locked-memo-text" id="lockedSeatText"></div>
+      <div class="field full" id="lockedRequestField" style="display:none;">
+        <div class="locked-memo" aria-label="네이버 요청사항 (수정 불가)" role="note" style="user-select:text;">
+          <div class="locked-memo-head">🔒 네이버 요청사항 <button type="button" class="lock-edit-btn" id="requestUnlockBtn">🔒 사장님 전용</button></div>
+          <div class="locked-memo-text" id="lockedRequestText"></div>
         </div>
       </div>
-      <div class="field" id="ownerSeatEditField" style="display:none;">
+      <div class="field full" id="ownerRequestEditField" style="display:none;">
         <div class="field-head">
-          <label for="seatInput">🔓 홀/룸 · 확정 여부</label>
-          <button type="button" class="mic-btn" data-mic="seatInput" data-mic-kind="seat" aria-label="홀/룸 · 확정 여부 음성 입력" title="음성 입력">🎤</button>
+          <div class="label-with-clear">
+            <label for="memoInput">🔓 네이버 요청사항</label>
+            <button type="button" class="memo-clear-btn" id="memoClearBtn">지우기</button>
+          </div>
+          <button type="button" class="mic-btn" data-mic="memoInput" data-mic-kind="request" aria-label="네이버 요청사항 음성 입력" title="음성 입력">🎤</button>
           <span class="lock-edit-btn unlocked" style="cursor:default;">🔓 사장님 폰 인증됨</span>
         </div>
-        <input type="text" id="seatInput" placeholder="예: 홀 확정, 룸 단독, 룸(합석 가능)" maxlength="80">
+        <textarea id="memoInput" rows="3" placeholder="예: 룸 확정, 창가 자리 확정, 네이버 요청사항 등 (비어 있으면 카드에 표시되지 않아요)" maxlength="500"></textarea>
+        <div class="memo-edit-hint">홀/룸 확정과 네이버 요청사항을 이 한 칸에 적어요. 사장님만 고치거나 지울 수 있고, 지우기를 누르고 저장하면 카드에서 사라져요.</div>
         <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
           <button type="button" class="btn confirm-done-btn" id="ownerConfirmDoneBtn">✅ 확인 완료 (일반 목록으로 이동)</button>
           <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
         </div>
-      </div>
-      <div class="field full" id="lockedMemoField" style="display:none;">
-        <div class="locked-memo" aria-label="고정 메모 (네이버 요청사항) (수정 불가)" role="note" style="user-select:text;">
-          <div class="locked-memo-head">🔒 고정 메모 (네이버 요청사항) <span class="lock-tag">사장님 전용</span></div>
-          <div class="locked-memo-text" id="lockedMemoText"></div>
-        </div>
-      </div>
-      <div class="field full" id="ownerMemoEditField" style="display:none;">
-        <div class="field-head">
-          <div class="label-with-clear">
-            <label for="memoInput">🔓 고정 메모 (네이버 요청사항)</label>
-            <button type="button" class="memo-clear-btn" id="memoClearBtn">지우기</button>
-          </div>
-          <button type="button" class="mic-btn" data-mic="memoInput" aria-label="고정 메모 (네이버 요청사항) 음성 입력" title="음성 입력">🎤</button>
-        </div>
-        <textarea id="memoInput" rows="3" placeholder="예: 네이버 예약 요청사항 (비어 있으면 카드에 표시되지 않아요)" maxlength="500"></textarea>
-        <div class="memo-edit-hint">네이버에서 자동으로 들어온 파란 요청사항은 사장님만 지우거나 고칠 수 있어요. 지우기를 누르고 저장하면 카드에서 사라져요.</div>
       </div>
       <div class="field">
         <div class="field-head">
@@ -2657,7 +2637,6 @@ button.todo-tag {
   let editingId = null;
   let editingDate = "";
   let editingMemo = "";
-  let editingSeat = "";
   let editingNeedsFollowUp = false;
   let editingAssignedTables = []; // 수정 팝업을 연 예약에 이미 배정된 자리 접두사 (저장 시 그대로 보존)
   let ownerUnlockedPin = null; // 사장님 폰 전용 토큰 (기기 localStorage 'gomikkotsirae_owner_token'에서만 복원)
@@ -2712,28 +2691,21 @@ button.todo-tag {
   const lockedDateText = document.getElementById("lockedDateText");
   const dateUnlockBtn = document.getElementById("dateUnlockBtn");
   const dateMicBtn = document.getElementById("dateMicBtn");
-  const seatAddMicBtn = document.getElementById("seatAddMicBtn");
   const fTime = document.getElementById("fTime");
   const fName = document.getElementById("fName");
   const fPax = document.getElementById("fPax");
   const fPaxDetail = document.getElementById("fPaxDetail");
-  const fSeat = document.getElementById("fSeat");
-  const seatField = document.getElementById("seatField");
-  const lockedSeatField = document.getElementById("lockedSeatField");
-  const lockedSeatText = document.getElementById("lockedSeatText");
   const fPhone = document.getElementById("fPhone");
   const phoneCallLink = document.getElementById("phoneCallLink");
   const fStaffMemo = document.getElementById("fStaffMemo");
   const statusField = document.getElementById("statusField");
   const formErr = document.getElementById("formErr");
-  const ownerSeatEditField = document.getElementById("ownerSeatEditField");
-  const seatInput = document.getElementById("seatInput");
-  const seatUnlockBtn = document.getElementById("seatUnlockBtn");
-  const ownerMemoEditField = document.getElementById("ownerMemoEditField");
+  const ownerRequestEditField = document.getElementById("ownerRequestEditField");
   const memoInput = document.getElementById("memoInput");
   const memoClearBtn = document.getElementById("memoClearBtn");
-  const lockedMemoField = document.getElementById("lockedMemoField");
-  const lockedMemoText = document.getElementById("lockedMemoText");
+  const lockedRequestField = document.getElementById("lockedRequestField");
+  const lockedRequestText = document.getElementById("lockedRequestText");
+  const requestUnlockBtn = document.getElementById("requestUnlockBtn");
   const ownerConfirmDoneField = document.getElementById("ownerConfirmDoneField");
   const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
   const ownerDeleteField = document.getElementById("ownerDeleteField");
@@ -2814,21 +2786,81 @@ button.todo-tag {
     calBackdrop.classList.add("open");
   }
 
+  // ===== 사장님 고정 칸 통합: 홀/룸 확정(seat) + 고정 메모(네이버 요청사항, memo) → '네이버 요청사항' 한 칸 =====
+  function normalizeOwnerText(value) {
+    return String(value == null ? "" : value)
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map(line => line.replace(/[ \t\u00a0]+/g, " ").trim())
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+
+  function ownerKey(value) {
+    return String(value || "").replace(/[\s·.,()[\]\/~-]/g, "");
+  }
+
+  // 네이버 메일 자동 반영이 넣는 자리 표시용 '홀/룸 (네이버)'는 내용이 없으므로 합칠 때 버린다.
+  function stripNaverSeatPlaceholder(value) {
+    return normalizeOwnerText(value)
+      .replace(/홀\s*\/\s*룸\s*\(\s*네이버\s*\)/g, " ")
+      .split("\n")
+      .map(line => line.replace(/[ \t]+/g, " ").replace(/^[\s·,\/]+|[\s·,\/]+$/g, "").trim())
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  // seat(홀/룸 확정 여부)와 memo(네이버 요청사항)를 중복 없이 한 칸의 글로 합친다.
+  // - 확정/좌석 문구를 항상 앞에 둔다.
+  // - 한쪽이 다른 쪽 내용을 이미 담고 있으면 중복으로 넣지 않는다.
+  // - memo에서 seat 쪽과 똑같은 구절은 걸러 낸다.
+  function mergeOwnerText(seat, memo) {
+    const s = stripNaverSeatPlaceholder(seat);
+    const m = normalizeOwnerText(memo);
+    if (!s) return m;
+    if (!m) return s;
+    const ks = ownerKey(s);
+    const km = ownerKey(m);
+    if (km && ks.indexOf(km) >= 0) return s;
+    if (ks && km.indexOf(ks) >= 0) return m;
+    const seatClauses = {};
+    s.split(/[.·\n]/).forEach(part => {
+      const k = ownerKey(part);
+      if (k) seatClauses[k] = true;
+    });
+    const kept = [];
+    m.split(/[·\n]/).map(x => x.trim()).filter(Boolean).forEach(part => {
+      if (seatClauses[ownerKey(part)]) return;
+      const sub = part.split(/\.\s*/).map(x => x.trim()).filter(Boolean);
+      let localDrop = false;
+      const keptSub = [];
+      sub.forEach(sp => {
+        if (seatClauses[ownerKey(sp)]) localDrop = true;
+        else keptSub.push(sp);
+      });
+      kept.push(localDrop ? keptSub.join(" ") : part);
+    });
+    const m2 = kept.filter(Boolean).join(" · ").replace(/[\s·]+$/, "").trim();
+    if (!m2) return s;
+    return s + " · " + m2;
+  }
+
   function needsFollowUp(r) {
     if ((r.status || "confirmed") !== "confirmed") return false;
-    const seat = (r.seat || "").trim();
-    const memo = (r.memo || "").trim();
-    const cleaned = seat.replace(/(통화|전화|연락|확인|확정|안내|처리)\s*완료/g, "");
-    const seatDone = /(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/.test(seat) && !/(미확정|확인\s*필요|확인\s*요망|전화\s*해야|통화\s*필요|연락\s*필요|비면\s*변경|자리\s*비면)/.test(cleaned);
-    if (seatDone) return false;
-    // 1) 기존: 홀/룸 · 확정 여부(seat) 칸에 확인/전화/통화/연락/미확정/희망 등 트리거 단어가 있는 경우
-    if (/(확인|전화|통화|연락|미확정|희망|비면\s*변경|자리\s*비면)/.test(cleaned)) return true;
-    // 2) 추가: 룸 요청(seat의 단독 '룸' 표기 — '홀/룸' 기본 표기 제외 — 또는 memo의 '룸' 언급)이 있는데 seat에 '확정'이 안 써 있는 경우
-    const seatNoPlaceholder = seat.replace(/홀\s*\/\s*룸/g, "");
-    const memoNoPlaceholder = memo.replace(/홀\s*\/\s*룸/g, "");
-    const hasRoomRequest = /룸/.test(seatNoPlaceholder) || /룸/.test(memoNoPlaceholder);
-    const hasConfirmedInSeat = /확정/.test(seat);
-    if (hasRoomRequest && !hasConfirmedInSeat) return true;
+    // 통합된 '네이버 요청사항'(memo)과 아직 합쳐지지 않은 새 네이버 자동 반영분(seat)을 함께 본다.
+    const text = mergeOwnerText(r.seat, r.memo);
+    if (!text) return false;
+    const pendingRe = /(미확정|확인\s*필요|확인\s*요망|확인\s*요청|확인\s*바람|전화\s*해야|전화\s*필요|전화\s*요청|전화\s*바람|통화\s*필요|통화\s*요청|통화\s*바람|연락\s*필요|연락\s*요청|연락\s*바람|비면\s*변경|자리\s*비면)/;
+    const doneRe = /(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/;
+    const done = doneRe.test(text);
+    if (done && !pendingRe.test(text)) return false;
+    if (pendingRe.test(text)) return true;
+    // 룸 요청('홀/룸 (네이버)' 기본 표기는 제외)이 있는데 '확정'이 없으면 확인 필요
+    const roomText = text.replace(/홀\s*\/\s*룸\s*\(?\s*네이버\s*\)?/g, "");
+    const hasRoomRequest = /룸/.test(roomText);
+    const hasConfirmed = /확정/.test(text);
+    if (hasRoomRequest && !hasConfirmed) return true;
     return false;
   }
 
@@ -2867,8 +2899,8 @@ button.todo-tag {
       title.textContent = fmtShortDate(r.date) + " " + r.time + " · " + (r.name || "예약자") + " " + (Number(r.pax) || 0) + "명";
 
       const subParts = [];
-      if (r.seat) subParts.push(r.seat);
-      if (r.memo) subParts.push(r.memo);
+      const todoOwnerText = mergeOwnerText(r.seat, r.memo);
+      if (todoOwnerText) subParts.push(todoOwnerText);
       const parsedStaff = parseStaffMemo(r.staffMemo);
       if (parsedStaff.tables.length) subParts.push("자리: " + parsedStaff.tables.join(", "));
       if (parsedStaff.text) subParts.push("직원: " + parsedStaff.text);
@@ -3190,60 +3222,47 @@ button.todo-tag {
 
       main.appendChild(topLine);
 
-      if (r.seat || r.phone) {
+      if (r.phone) {
         const meta = document.createElement("div");
         meta.className = "resv-meta";
-        if (r.seat) {
-          const seatSpan = document.createElement("span");
-          const isAutoNaverSeat = /^홀\/룸\s*\(네이버\)$/.test(String(r.seat).trim()) || /\(네이버\)/.test(String(r.seat).trim());
-          if (isAutoNaverSeat) seatSpan.className = "resv-meta-muted";
-          seatSpan.textContent = r.seat;
-          meta.appendChild(seatSpan);
-        }
-        if (r.phone) {
-          if (r.seat) {
-            const sep = document.createElement("span");
-            sep.className = "resv-meta-phone";
-            sep.textContent = " · ";
-            meta.appendChild(sep);
-          }
-          const phoneHref = telHrefFromPhone(r.phone);
-          if (phoneHref) {
-            const phoneLink = document.createElement("a");
-            phoneLink.className = "resv-meta-phone phone-link";
-            phoneLink.href = phoneHref;
-            phoneLink.textContent = "📞 " + r.phone;
-            phoneLink.setAttribute("aria-label", r.phone + "로 전화 걸기");
-            phoneLink.addEventListener("click", (ev) => ev.stopPropagation());
-            meta.appendChild(phoneLink);
-          } else {
-            const phoneSpan = document.createElement("span");
-            phoneSpan.className = "resv-meta-phone";
-            phoneSpan.textContent = r.phone;
-            meta.appendChild(phoneSpan);
-          }
+        const phoneHref = telHrefFromPhone(r.phone);
+        if (phoneHref) {
+          const phoneLink = document.createElement("a");
+          phoneLink.className = "resv-meta-phone phone-link";
+          phoneLink.href = phoneHref;
+          phoneLink.textContent = "📞 " + r.phone;
+          phoneLink.setAttribute("aria-label", r.phone + "로 전화 걸기");
+          phoneLink.addEventListener("click", (ev) => ev.stopPropagation());
+          meta.appendChild(phoneLink);
+        } else {
+          const phoneSpan = document.createElement("span");
+          phoneSpan.className = "resv-meta-phone";
+          phoneSpan.textContent = r.phone;
+          meta.appendChild(phoneSpan);
         }
         main.appendChild(meta);
       }
 
-      const memoStr = r.memo ? String(r.memo).trim() : "";
+      // 통합 '네이버 요청사항' 한 줄(= 예전 홀/룸 확정 + 고정 메모). 네이버 예약번호만 회색으로 낮춘다.
+      const memoStr = mergeOwnerText(r.seat, r.memo);
       if (memoStr) {
         const memo = document.createElement("div");
         memo.className = "resv-memo";
-        const autoNaverMatch = memoStr.match(/^(네이버\s*#\d+)([\s\S]*)$/);
-        if (autoNaverMatch) {
+        const naverIdRe = /\(?\s*네이버\s*#\d+\s*\)?/g;
+        let lastIdx = 0;
+        let idMatch;
+        while ((idMatch = naverIdRe.exec(memoStr))) {
+          if (idMatch.index > lastIdx) {
+            memo.appendChild(document.createTextNode(memoStr.slice(lastIdx, idMatch.index)));
+          }
           const idSpan = document.createElement("span");
           idSpan.className = "resv-memo-muted";
-          const rest = autoNaverMatch[2].replace(/^[\s·\/,-]+/, "");
-          idSpan.textContent = autoNaverMatch[1] + (rest ? " · " : "");
+          idSpan.textContent = idMatch[0].trim();
           memo.appendChild(idSpan);
-          if (rest) {
-            const restSpan = document.createElement("span");
-            restSpan.textContent = rest;
-            memo.appendChild(restSpan);
-          }
-        } else {
-          memo.textContent = memoStr;
+          lastIdx = idMatch.index + idMatch[0].length;
+        }
+        if (lastIdx < memoStr.length) {
+          memo.appendChild(document.createTextNode(memoStr.slice(lastIdx)));
         }
         main.appendChild(memo);
       }
@@ -3366,20 +3385,26 @@ button.todo-tag {
   }
 
   function setOwnerLockUI(unlocked) {
-    // 🎤 날짜·홀룸 음성 버튼은 사장님 모드에서만 보임
+    // 🎤 날짜 음성 버튼은 사장님 모드에서만 보임
     const ownerMic = unlocked ? "inline-flex" : "none";
     dateMicBtn.style.display = ownerMic;
-    seatAddMicBtn.style.display = ownerMic;
+    ownerConfirmDoneField.style.display = "none";
     if (!editingId) {
-      // 예약 추가: 날짜·홀/룸 입력은 기존처럼 가능(수정 잠금은 기존 예약에만 적용)
+      // 예약 추가: 날짜는 기존처럼 입력 가능(수정 잠금은 기존 예약에만 적용).
+      // '네이버 요청사항' 한 칸은 사장님만 입력할 수 있고 직원에게는 잠긴 박스로 보인다.
       dateField.style.display = "flex";
       lockedDateField.style.display = "none";
-      seatField.style.display = "flex";
-      lockedSeatField.style.display = "none";
-      ownerSeatEditField.style.display = "none";
-      ownerConfirmDoneField.style.display = "none";
-      lockedMemoField.style.display = "none";
-      ownerMemoEditField.style.display = "none";
+      memoInput.value = editingMemo;
+      updateMemoClearState();
+      if (unlocked) {
+        lockedRequestField.style.display = "none";
+        ownerRequestEditField.style.display = "flex";
+      } else {
+        ownerRequestEditField.style.display = "none";
+        lockedRequestText.textContent = editingMemo || "없음";
+        lockedRequestText.classList.toggle("is-empty", !editingMemo);
+        lockedRequestField.style.display = "flex";
+      }
       ownerDeleteField.style.display = "none";
       deleteBtn.style.display = "none";
       resetDeleteConfirm();
@@ -3395,36 +3420,28 @@ button.todo-tag {
       lockedDateText.textContent = editingDate ? fmtLongDate(editingDate) : "없음";
       lockedDateText.classList.toggle("is-empty", !editingDate);
     }
-    seatField.style.display = "none";
     if (unlocked) {
-      lockedSeatField.style.display = "none";
-      ownerSeatEditField.style.display = "flex";
-      seatInput.value = editingSeat;
-      ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
-      // 사장님만 고정 메모(네이버 요청사항)를 고치거나 지울 수 있음
-      lockedMemoField.style.display = "none";
-      ownerMemoEditField.style.display = "flex";
+      // 사장님만 '네이버 요청사항' 한 칸을 고치거나 지울 수 있음
+      lockedRequestField.style.display = "none";
+      ownerRequestEditField.style.display = "flex";
       memoInput.value = editingMemo;
       updateMemoClearState();
+      ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
       ownerDeleteField.style.display = "block";
       deleteBtn.style.display = "inline-flex";
       resetDeleteConfirm();
     } else {
-      lockedSeatField.style.display = "flex";
-      ownerSeatEditField.style.display = "none";
+      // 직원은 볼 수만 있고 고치거나 지울 수 없음
+      ownerRequestEditField.style.display = "none";
       ownerConfirmDoneField.style.display = "none";
-      // 직원은 고정 메모를 볼 수만 있고 고치거나 지울 수 없음 (내용이 있을 때만 표시)
-      ownerMemoEditField.style.display = "none";
       memoInput.value = editingMemo;
       updateMemoClearState();
-      lockedMemoText.textContent = editingMemo || "없음";
-      lockedMemoField.style.display = editingMemo ? "flex" : "none";
+      lockedRequestText.textContent = editingMemo || "없음";
+      lockedRequestText.classList.toggle("is-empty", !editingMemo);
+      lockedRequestField.style.display = "flex";
       ownerDeleteField.style.display = "none";
       deleteBtn.style.display = "none";
       resetDeleteConfirm();
-      lockedSeatText.textContent = editingSeat || "없음";
-      lockedSeatText.classList.toggle("is-empty", !editingSeat);
-      seatInput.value = editingSeat;
     }
   }
 
@@ -3514,11 +3531,13 @@ button.todo-tag {
   }
 
   function applyConfirmedOwnerFields() {
-    seatInput.value = cleanFollowUpText(seatInput.value);
-    // 고정 메모(기존 memo)는 건드리지 않고, 확인 대기 문구가 남아 있으면 홀/룸 칸에 확인완료를 붙임
-    if (needsFollowUp({ status: "confirmed", seat: seatInput.value, memo: editingMemo, staffMemo: fStaffMemo.value })) {
-      const s = seatInput.value.trim();
-      if (s.indexOf("확인완료") === -1) seatInput.value = s ? (s + " · 확인완료") : "확인완료";
+    memoInput.value = cleanFollowUpText(memoInput.value);
+    updateMemoClearState();
+    // 확인 대기 문구가 남아 있으면 통합 '네이버 요청사항' 칸 끝에 확인완료를 붙임
+    if (needsFollowUp({ status: "confirmed", seat: "", memo: memoInput.value, staffMemo: fStaffMemo.value })) {
+      const s = memoInput.value.trim();
+      if (s.indexOf("확인완료") === -1) memoInput.value = s ? (s + " · 확인완료") : "확인완료";
+      updateMemoClearState();
     }
     const saveBtnEl = document.getElementById("saveBtn");
     if (saveBtnEl) {
@@ -3553,10 +3572,9 @@ button.todo-tag {
       fName.value = item.name || "";
       fPax.value = item.pax || 4;
       fPaxDetail.value = item.paxDetail || "";
-      editingSeat = item.seat || "";
-      fSeat.value = editingSeat;
       fPhone.value = item.phone || "";
-      editingMemo = item.memo || "";
+      // 홀/룸 확정(seat)과 고정 메모(memo)를 한 칸의 '네이버 요청사항'으로 합쳐서 보여 준다.
+      editingMemo = mergeOwnerText(item.seat, item.memo);
       memoInput.value = editingMemo;
       const parsedOpenStaff = parseStaffMemo(item.staffMemo);
       editingAssignedTables = parsedOpenStaff.tables;
@@ -3575,8 +3593,6 @@ button.todo-tag {
       fName.value = "";
       fPax.value = "4";
       fPaxDetail.value = "";
-      editingSeat = "";
-      fSeat.value = "";
       fPhone.value = "";
       editingMemo = "";
       memoInput.value = "";
@@ -3596,23 +3612,22 @@ button.todo-tag {
     voicePanel.hidden = true;
   }
 
-  seatUnlockBtn.addEventListener("click", requestOwnerUnlock);
+  requestUnlockBtn.addEventListener("click", requestOwnerUnlock);
   dateUnlockBtn.addEventListener("click", requestOwnerUnlock);
-  lockedSeatField.addEventListener("click", requestOwnerUnlock);
+  lockedRequestField.addEventListener("click", requestOwnerUnlock);
   lockedDateField.addEventListener("click", requestOwnerUnlock);
-  lockedMemoField.addEventListener("click", requestOwnerUnlock);
   ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
 
-  // 사장님 전용 고정 메모(네이버 요청사항) 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
+  // 사장님 전용 '네이버 요청사항' 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
   memoInput.addEventListener("input", updateMemoClearState);
   fPhone.addEventListener("input", updatePhoneCallLink);
   memoClearBtn.addEventListener("click", () => {
-    if (!editingId || !ownerUnlockedPin) { notifyOwnerOnly(); return; }
+    if (!ownerUnlockedPin) { notifyOwnerOnly(); return; }
     memoInput.value = "";
     updateMemoClearState();
     memoInput.dispatchEvent(new Event("input", { bubbles: true }));
     memoInput.focus();
-    showToast("고정 메모를 비웠어요. 저장을 누르면 카드에서 사라져요");
+    showToast("네이버 요청사항을 비웠어요. 저장을 누르면 카드에서 사라져요");
   });
 
   // 사장님 폰 전용 예약 삭제 (인라인 2단계 확인 → owner_delete_reservation RPC)
@@ -4032,9 +4047,9 @@ button.todo-tag {
     if (p.name) fName.value = p.name;
     if (p.pax) fPax.value = String(p.pax);
     if (p.paxDetail) fPaxDetail.value = p.paxDetail;
-    // 고정 메모 입력칸은 없어졌고, 사장님 전용 홀/룸 · 확정 여부 칸에 남은 내용까지 함께 적는다
+    // 수정 창에 홀/룸·고정 메모 두 칸이 없어져, 말한 좌석과 남은 내용을 통합 '네이버 요청사항' 한 칸에 함께 적는다
     const seatMemo = [p.seat, p.memo].filter(Boolean).join(" · ");
-    if (seatMemo) fSeat.value = seatMemo;
+    if (seatMemo) { memoInput.value = seatMemo; updateMemoClearState(); }
     if (p.phone) { fPhone.value = p.phone; updatePhoneCallLink(); }
   }
 
@@ -4104,8 +4119,8 @@ button.todo-tag {
     const parts = [];
     if (p.seat) parts.push(p.seat);
     if (p.memo) parts.push(p.memo);
-    if (parts.length) return parts.join(" · ").slice(0, 80);
-    return t.replace(/\s+/g, " ").replace(/(입니다|이에요|이요|에요|요)$/, "").trim().slice(0, 80);
+    if (parts.length) return parts.join(" · ").slice(0, 500);
+    return t.replace(/\s+/g, " ").replace(/(입니다|이에요|이요|에요|요)$/, "").trim().slice(0, 500);
   }
 
   function setFieldValue(field, value) {
@@ -4227,6 +4242,12 @@ button.todo-tag {
     if (kind === "seat") {
       const v = parseSeatVoice(text, new Date());
       if (v) { setFieldValue(field, v); showToast("홀/룸 · 확정 여부를 넣었어요"); }
+      else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
+      return;
+    }
+    if (kind === "request") {
+      const v = parseSeatVoice(text, new Date());
+      if (v) { appendDictation(field, v); showToast("네이버 요청사항을 넣었어요"); }
       else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
       return;
     }
@@ -4452,7 +4473,8 @@ button.todo-tag {
 
   document.getElementById("saveBtn").addEventListener("click", async () => {
     const isEdit = !!editingId;
-    const unlocked = isEdit && !!ownerUnlockedPin;
+    const ownerUnlocked = !!ownerUnlockedPin;
+    const unlocked = isEdit && ownerUnlocked;
     // 직원은 기존 예약의 날짜를 바꿀 수 없음 (날짜는 사장님 전용)
     const date = (isEdit && !unlocked) ? editingDate : fDate.value.trim();
     const time = fTime.value.trim();
@@ -4472,10 +4494,9 @@ button.todo-tag {
       return;
     }
 
-    const ownerSeat = unlocked ? seatInput.value.trim() : editingSeat;
-    const ownerMemo = unlocked ? memoInput.value.trim() : editingMemo;
-    // 사장님 폰 인증 상태에서만 홀/룸 · 확정 여부와 고정 메모(네이버 요청사항)를 바꿀 수 있습니다
-    const ownerChanged = unlocked && (ownerSeat !== editingSeat || ownerMemo !== editingMemo);
+    // '네이버 요청사항' 한 칸(예전 홀/룸 확정 + 고정 메모) — 사장님 폰 인증 상태에서만 바꿀 수 있습니다
+    const ownerText = ownerUnlocked ? memoInput.value.trim() : (isEdit ? editingMemo : "");
+    const ownerChanged = unlocked && (ownerText !== editingMemo);
 
     // 자리 배정은 수정 팝업에서 바꾸지 않으므로, 팝업을 연 뒤 다른 기기에서 바뀐 자리까지
     // 덮어쓰지 않도록 저장 직전 최신 기록의 [자리:...] 접두사를 그대로 보존합니다.
@@ -4492,10 +4513,11 @@ button.todo-tag {
       name: name,
       pax: pax,
       paxDetail: fPaxDetail.value.trim(),
-      seat: isEdit ? editingSeat : fSeat.value.trim(),
+      seat: "",
       phone: fPhone.value.trim(),
-      // 고정 메모(memo) 변경은 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다
-      memo: isEdit ? editingMemo : "",
+      // 통합 칸(memo) 변경은 수정 시 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다.
+      // 새 예약 추가(사장님 인증 상태)는 이 칸 내용을 memo에 바로 넣습니다.
+      memo: isEdit ? editingMemo : ownerText,
       staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim()),
       status: isEdit ? formStatus : "confirmed",
       updatedAt: Date.now()
@@ -4521,16 +4543,15 @@ button.todo-tag {
       lastSync = Date.now();
 
       if (ownerChanged) {
-        // 2) 사장님 폰 토큰으로 확인된 경우에만 RPC로 seat·memo를 수정 (memo는 비울 수도 있음)
+        // 2) 사장님 폰 토큰으로 확인된 경우에만 RPC로 통합 칸(memo)을 수정하고 seat는 비워 둡니다 (memo는 비울 수도 있음)
         const ok = await callOwnerRpc("owner_update_reservation", {
           p_pin: ownerUnlockedPin,
           p_id: editingId,
-          p_seat: ownerSeat,
-          p_memo: ownerMemo
+          p_seat: "",
+          p_memo: ownerText
         });
         if (ok === true) {
-          editingSeat = ownerSeat;
-          editingMemo = ownerMemo;
+          editingMemo = ownerText;
           editingNeedsFollowUp = false;
           // 서버가 기록한 최종 행(updatedAt 포함)을 바로 읽어 로컬 사본을 맞춘 뒤 전체 재조회
           try {
