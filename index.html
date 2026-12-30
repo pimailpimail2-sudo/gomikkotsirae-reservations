@@ -3901,17 +3901,7 @@ button.todo-tag {
     try { voiceRec.stop(); } catch (e) { stopVoice(); }
   }
 
-  function appendDictation(field, text) {
-    const t = String(text || "").trim();
-    if (!t) return;
-    const cur = String(field.value || "");
-    if (!cur.trim()) field.value = t;
-    else if (/\s$|[,.!?~·\n]$/.test(cur)) field.value = cur + t;
-    else field.value = cur + " " + t;
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-
-  // ---- 한국어 음성 예약 파서 ----
+  // ---- 한국어 음성 예약 공통 파서 (모든 🎤 마이크가 같은 파서·같은 반영 규칙을 씀) ----
   function koNumToInt(raw) {
     const s = String(raw || "").replace(/\s+/g, "");
     if (!s) return null;
@@ -3941,22 +3931,160 @@ button.todo-tag {
     return null;
   }
 
+  // 전화번호처럼 한 글자씩 부른 숫자 나열("육삼오")은 수(35)로 바꾸지 않는다. 실제 수(다섯, 스물다섯, 이십오)만 단위와 합친다.
+  function isSpokenNumberWord(s) {
+    if (!s) return false;
+    if (/[십백]/.test(s)) return true;
+    const tens = ["스물", "스무", "서른", "마흔", "쉰", "열"];
+    const natives = { "하나": 1, "한": 1, "첫": 1, "두": 2, "둘": 2, "세": 3, "셋": 3, "네": 4, "넷": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9 };
+    for (let i = 0; i < tens.length; i++) {
+      if (s.indexOf(tens[i]) === 0) {
+        const rest = s.slice(tens[i].length);
+        return !rest || !!natives[rest];
+      }
+    }
+    if (s.length === 1) return true;
+    return !!natives[s];
+  }
+
   function normalizeSpokenNumbers(text) {
-    const numeral = "[영공일이삼사오육륙칠팔구십백한두세네다섯여섯일곱여덟아홉열스물서른마흔쉰첫하나둘셋넷]";
+    const numeral = "[영공일이삼사오육륙칠팔구십백한두세네다섯여섯일곱여덟아홉열스물무서른마흔쉰첫하나둘셋넷]";
     const re = new RegExp("(" + numeral + "+?)\\s*(시|분|명|인|일|월)", "g");
     return String(text || "").replace(re, (m, num, unit) => {
       if (num === "일" && (unit === "월" || unit === "일")) return m;
+      if (!isSpokenNumberWord(num)) return m;
       const n = koNumToInt(num);
       if (n === null || n === 0) return m;
       return n + unit;
     });
   }
 
-  function parseVoiceReservation(raw, now) {
+  // 전화번호·뒷번호(끝번호)용 숫자 토큰 변환: "공하나팔육" → "0186", "86" → "86"
+  const VOICE_KO_DIGIT_MAP = { "공": "0", "영": "0", "빵": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
+  const VOICE_KO_NATIVE_DIGITS = [
+    ["하나", "1"], ["한", "1"], ["둘", "2"], ["두", "2"], ["셋", "3"], ["세", "3"],
+    ["넷", "4"], ["네", "4"], ["다섯", "5"], ["여섯", "6"], ["일곱", "7"], ["여덟", "8"], ["아홉", "9"]
+  ];
+
+  function tokenToDigitString(tok) {
+    const s = String(tok || "").replace(/[-–—.]/g, "");
+    if (!s) return null;
+    let out = "";
+    let i = 0;
+    while (i < s.length) {
+      const ch = s.charAt(i);
+      if (ch >= "0" && ch <= "9") { out += ch; i += 1; continue; }
+      let matched = null;
+      for (let k = 0; k < VOICE_KO_NATIVE_DIGITS.length; k++) {
+        const w = VOICE_KO_NATIVE_DIGITS[k][0];
+        if (s.slice(i, i + w.length) === w) { matched = VOICE_KO_NATIVE_DIGITS[k]; break; }
+      }
+      if (matched) { out += matched[1]; i += matched[0].length; continue; }
+      if (VOICE_KO_DIGIT_MAP[ch] !== undefined) { out += VOICE_KO_DIGIT_MAP[ch]; i += 1; continue; }
+      return null;
+    }
+    return out || null;
+  }
+
+  function isValidFullPhoneDigits(d) {
+    if (!/^\d+$/.test(d)) return false;
+    if (/^01[016789]\d{7,8}$/.test(d)) return true;
+    if (/^02\d{7,8}$/.test(d)) return true;
+    if (/^0[3-9]\d\d{7,8}$/.test(d)) return true;
+    return false;
+  }
+
+  function formatPhoneDigits(digits) {
+    const d = String(digits || "");
+    if (d.length < 4) return "";
+    if (d.length <= 8) return d;
+    if (d.length > 11) return d;
+    if (/^01[016789]/.test(d)) {
+      if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+      if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+      return d;
+    }
+    if (d.slice(0, 2) === "02") {
+      if (d.length === 10) return d.slice(0, 2) + "-" + d.slice(2, 6) + "-" + d.slice(6);
+      if (d.length === 9) return d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5);
+      return d;
+    }
+    if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+    if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+    return d;
+  }
+
+  function telHrefFromPhone(raw) {
+    const s = String(raw || "").trim();
+    const digits = s.replace(/[^0-9]/g, "");
+    if (digits.length < 7) return "";
+    const plus = s.indexOf("+") === 0 ? "+" : "";
+    return "tel:" + plus + digits;
+  }
+
+  // 전체 전화번호(010-…/지역번호)는 phone으로, 4자리 뒷번호(9388번/공하나 86번/끝번호 9388)는 shortId로 분리한다.
+  // 뒷번호는 phone에 절대 넣지 않는다(사용자 확정 규칙).
+  function extractPhoneAndShortId(text) {
+    let phone = "";
+    let shortId = "";
+    let shortHint = false;
+    let src = String(text || "");
+    src = src.replace(/(?:^|\s)(?:끝|뒷|뒤|마지막)\s*(?:번호|자리)(?:\s*(?:는|은|이|가))?(?=\s|$)/g, () => {
+      shortHint = true;
+      return " ";
+    });
+    const tokens = src.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    const marks = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const rawTok = tokens[i];
+      let hasBeon = false;
+      let core = rawTok.replace(/(?:입니다|이에요|이요|에요)$/, "");
+      if (/번$/.test(core)) { hasBeon = true; core = core.replace(/번$/, ""); }
+      const digits = tokenToDigitString(core);
+      marks.push(digits ? { digits: digits, beon: hasBeon } : null);
+    }
+    const consumed = new Array(tokens.length).fill(false);
+    let i = 0;
+    while (i < tokens.length) {
+      if (!marks[i]) { i += 1; continue; }
+      let j = i;
+      let digits = "";
+      let hasBeon = false;
+      while (j < tokens.length && marks[j]) {
+        digits += marks[j].digits;
+        if (marks[j].beon) hasBeon = true;
+        j += 1;
+        if (hasBeon) break;
+        if (!hasBeon && isValidFullPhoneDigits(digits)) break;
+        if (digits.length >= 12) break;
+      }
+      let consumedCount = 0;
+      if (!phone && !hasBeon && isValidFullPhoneDigits(digits)) {
+        phone = formatPhoneDigits(digits);
+        consumedCount = j - i;
+      } else if (!shortId && digits.length >= 3 && digits.length <= 4 && (
+        hasBeon || shortHint || digits.length === 4
+      )) {
+        shortId = digits + "번";
+        consumedCount = j - i;
+      }
+      if (consumedCount > 0) {
+        for (let k = i; k < i + consumedCount; k++) consumed[k] = true;
+        i += consumedCount;
+      } else {
+        i = j;
+      }
+    }
+    const remain = tokens.filter((_, idx) => !consumed[idx]).join(" ");
+    return { phone: phone, shortId: shortId, text: remain };
+  }
+
+  // 단일 공통 파서: 어느 🎤 마이크에서 불러도 이 함수 하나가 날짜·시간·예약자명·인원·연락처·메모를 나눈다.
+  function parseVoiceReservationText(raw, now) {
     const base = now instanceof Date ? now : new Date();
     let text = normalizeSpokenNumbers(String(raw || ""));
-    text = text.replace(/[,\u3000]/g, " ").replace(/\s+/g, " ").trim();
-    const out = { date: "", time: "", name: "", pax: 0, paxDetail: "", seat: "", phone: "", memo: "" };
+    text = text.replace(/[,\u3000]/g, " ").replace(/[.!?~"'()[\]{}]/g, " ").replace(/\s+/g, " ").trim();
+    const out = { date: "", time: "", name: "", shortId: "", pax: 0, paxDetail: "", seat: "", phone: "", memo: "" };
     if (!text) return out;
 
     function pad2(n) { return String(n).padStart(2, "0"); }
@@ -3966,7 +4094,15 @@ button.todo-tag {
 
     // 날짜
     let dm;
-    if ((dm = text.match(/내일\s*모레/))) {
+    if ((dm = text.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/))) {
+      let yy = parseInt(dm[1], 10);
+      if (yy < 100) yy += 2000;
+      const mm = parseInt(dm[2], 10), dd = parseInt(dm[3], 10);
+      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+        out.date = yy + "-" + pad2(mm) + "-" + pad2(dd);
+        text = text.replace(dm[0], " ");
+      }
+    } else if ((dm = text.match(/내일\s*모레/))) {
       out.date = ymd(new Date(y, mo, da + 2));
       text = text.replace(dm[0], " ");
     } else if ((dm = text.match(/모레|모래/))) {
@@ -3994,10 +4130,10 @@ button.todo-tag {
         out.date = ymd(new Date(y, mo + (dd < da ? 1 : 0), dd));
         text = text.replace(dm[0], " ");
       }
-    } else if ((dm = text.match(/(다음\s*주\s*)?(월|화|수|목|금|토|일)요일/))) {
+    } else if ((dm = text.match(/(?:(다음|이번)\s*주\s*)?(월|화|수|목|금|토|일)요일/))) {
       const dowMap = { "일": 0, "월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6 };
       let diff = (dowMap[dm[2]] - baseDay.getDay() + 7) % 7;
-      if (/다음\s*주/.test(dm[1] || "")) diff += 7;
+      if (dm[1] === "다음") diff += 7;
       out.date = ymd(new Date(y, mo, da + diff));
       text = text.replace(dm[0], " ");
     }
@@ -4038,14 +4174,15 @@ button.todo-tag {
       text = text.replace(tMatch, " ");
     }
 
-    // 인원
+    // 인원 ("어른 4 아이 2", "어른 넷 아이 둘", "3명", "5명")
     const paxParts = [];
-    const paxCatRe = /(어른|성인|아이|유아|어린이|아동|초등)\s*(\d{1,2})\s*(?:명|인)?/g;
+    const paxCatRe = /(어른|성인|아이|유아|어린이|아동|초등)(?:은|는|이|가)?(?:\s+|(?=\d))([^\s]+)/g;
     let pcm;
     while ((pcm = paxCatRe.exec(text))) {
-      const cnt = parseInt(pcm[2], 10);
-      if (!cnt || cnt > 60) continue;
-      const label = pcm[1] === "성인" ? "성인" : pcm[1] === "어른" ? "어른" : pcm[1] === "유아" ? "유아" : "아이";
+      const tok = pcm[2].replace(/(명|인)$/, "");
+      const cnt = /^\d{1,2}$/.test(tok) ? parseInt(tok, 10) : koNumToInt(tok);
+      if (!cnt || cnt < 1 || cnt > 60) continue;
+      const label = (pcm[1] === "성인" || pcm[1] === "어른") ? "어른" : (pcm[1] === "유아" ? "유아" : "아이");
       paxParts.push({ label: label, cnt: cnt });
     }
     let paxClean = text.replace(paxCatRe, " ");
@@ -4060,7 +4197,7 @@ button.todo-tag {
       paxTotal = mergedPax.reduce((s, p) => s + p.cnt, 0);
       out.paxDetail = mergedPax.map(p => p.label + " " + p.cnt).join(", ");
       out.pax = paxTotal;
-      paxClean = paxClean.replace(/(\d{1,2})\s*(?:명|인)/g, (m, n) => (parseInt(n, 10) === paxTotal ? " " : m));
+      paxClean = paxClean.replace(/(\d{1,2})\s*(?:명|인)/g, " ");
     } else {
       const pm3 = paxClean.match(/(\d{1,2})\s*(?:명|인)/);
       if (pm3) {
@@ -4108,256 +4245,93 @@ button.todo-tag {
       }
     }
 
-    // 연락처
-    let shortId = "";
-    let ph;
-    if ((ph = text.match(/(01[016789])\s*[-. ]?\s*(\d{3,4})\s*[-. ]?\s*(\d{4})/))) {
-      out.phone = ph[1] + "-" + ph[2] + "-" + ph[3];
-      text = text.replace(ph[0], " ");
-    } else {
-      const digitMap = { "공": "0", "영": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
-      const kdRe = /[공영일이삼사오육륙칠팔구](?:[\s에의]*[공영일이삼사오육륙칠팔구]){3,}/g;
-      let km;
-      while ((km = kdRe.exec(text))) {
-        const digits = km[0].replace(/[\s에의]/g, "").split("").map(ch => digitMap[ch] || "").join("");
-        if (/^01[016789]\d{7,8}$/.test(digits)) {
-          out.phone = digits.length === 11
-            ? digits.slice(0, 3) + "-" + digits.slice(3, 7) + "-" + digits.slice(7)
-            : digits.slice(0, 3) + "-" + digits.slice(3, 6) + "-" + digits.slice(6);
-          text = text.replace(km[0], " ");
-          break;
-        } else if (digits.length === 4) {
-          out.phone = digits;
-          shortId = digits + "번";
-          const afterKm = text.slice(km.index + km[0].length).match(/^\s*번/);
-          text = text.slice(0, km.index) + " " + text.slice(km.index + km[0].length + (afterKm ? afterKm[0].length : 0));
-          break;
-        }
-      }
-    }
-    if (!out.phone) {
-      if ((ph = text.match(/(?:^|\s)(0\d{2,3}|\d{3,4})\s*번/))) {
-        out.phone = ph[1];
-        shortId = ph[1] + "번";
-        text = text.replace(ph[0], " ");
-      } else if ((ph = text.match(/(?:^|\s)(\d{4})(?=\s|$)/))) {
-        out.phone = ph[1];
-        shortId = ph[1] + "번";
-        text = text.replace(ph[0], " ");
-      }
-    }
+    // 연락처(전체 번호) / 뒷번호(끝번호) — 뒷번호는 phone에 넣지 않고 name 후보로만 둔다
+    const phRes = extractPhoneAndShortId(text);
+    out.phone = phRes.phone;
+    out.shortId = phRes.shortId;
+    text = phRes.text;
 
     // 요일 단어 정리
-    text = text.replace(/(다음\s*주\s*)?(월|화|수|목|금|토|일)요일/g, " ");
+    text = text.replace(/(?:(?:다음|이번)\s*주\s*)?(월|화|수|목|금|토|일)요일/g, " ");
+    text = text.replace(/(다음|이번)\s*주/g, " ");
 
-    // 이름
+    // 예약자명
     const sur1 = "김 이 박 최 정 강 조 윤 장 임 한 오 서 신 권 황 안 송 류 유 홍 전 고 문 양 손 배 백 허 남 심 노 하 곽 성 차 주 우 구 민 진 지 엄 채 원 천 방 공 현 함 변 염 여 추 도 소 석 선 설 마 길 연 위 표 명 기 반 라 왕 금 옥 육 인 맹 제 모 탁 국 어 은 편 용 예 경 봉 사 부 귀".split(" ");
     const sur2 = ["남궁", "황보", "제갈", "사공", "선우", "서문", "독고"];
-    const stopWords = /^(?:어른|성인|아이|유아|어린이|아동|초등|홀|룸|확정|희망|미확정|단독|합석|요청|부탁|부탁해요|부탁드려요|부탁드립니다|예약|예약자|예약이요|손님|고객|오늘|내일|모레|글피|아침|점심|저녁|낮|밤|새벽|오전|오후|월요일|화요일|수요일|목요일|금요일|토요일|일요일|이번|다음|주말|창가|자리|유모차|유모|아기|아기의자|의자|생신|기념일|기념|조용한|조용|넓은|테이블|인원|전화|번호|문자|카톡|네이버|예약금|가능|있으면|입니다|이요|에요|이에요|그리고|그냥|정도|쯤|경|때|시간|이거|이게|이번|이분|저기|그거|그분|사장|사장님|주차|주차권|모임|단체|가족|친구|부모님|어머니|아버지|회사|방문|픽업|대기|이모|고모|삼촌|김밥|김치)$/;
-    const badParts = ["확정", "희망", "미확정", "미정", "부탁", "요청", "예약", "손님", "인원", "시간", "자리", "테이블", "유모차", "의자", "생신", "기념", "조용", "넓은", "주차", "단체", "가족", "친구", "모임", "방문", "전화", "번호", "문자", "음식", "메뉴", "주문", "잔치", "파티", "환갑", "칠순", "팔순", "어른", "성인", "아이", "유아", "어린이", "아동", "주말", "평일", "오전", "오후", "아침", "점심", "저녁", "모레", "오늘", "내일", "창가", "가능", "있으면", "없으면", "입니다", "이에요"];
-    const tokens = text.split(/[\s,./·~!?"'()\[\]]+/).filter(Boolean);
-    const nameCands = [];
-    for (let i = 0; i < tokens.length; i++) {
-      let rawTok = tokens[i];
-      // "김 철수"처럼 성이 분리된 경우
-      if (/^[가-힣]$/.test(rawTok) && sur1.indexOf(rawTok) !== -1) {
-        const next = tokens[i + 1] || "";
-        if (/^[가-힣]{1,2}$/.test(next) && !stopWords.test(next)) {
-          let nb = false;
-          for (let b = 0; b < badParts.length; b++) { if (next.indexOf(badParts[b]) !== -1) { nb = true; break; } }
-          if (!nb) nameCands.push({ name: rawTok + next, score: 5, index: i, raw: rawTok + " " + next });
-        }
-        continue;
+    const stopWords = /^(?:어른|성인|아이|유아|어린이|아동|초등|홀|룸|확정|희망|미확정|단독|합석|요청|부탁|부탁해요|부탁드려요|부탁드립니다|예약|예약자|예약자명|예약이요|손님|고객|오늘|내일|모레|글피|아침|점심|저녁|낮|밤|새벽|오전|오후|월요일|화요일|수요일|목요일|금요일|토요일|일요일|이번|다음|주말|창가|자리|유모차|유모|아기|아기의자|강아지|고양이|멍멍이|의자|생신|기념일|기념|조용한|조용|넓은|테이블|인원|전화|번호|문자|카톡|네이버|예약금|가능|있으면|입니다|이요|에요|이에요|그리고|그냥|정도|쯤|경|때|시간|이거|이게|이분|저기|그거|그분|사장|사장님|주차|주차권|모임|단체|가족|친구|부모님|어머니|아버지|회사|방문|픽업|대기|이모|고모|삼촌|김밥|김치|선물|백일|금연|흡연|한정식|돌상|돌잔치|케이크|꽃다발|화환|음료|음료수|주류|와인|콜키지|연락처|전화번호|끝번호|뒷번호|차량|소규모|문의)$/;
+    const badParts = ["확정", "희망", "미확정", "미정", "부탁", "요청", "예약", "손님", "인원", "시간", "자리", "테이블", "유모차", "의자", "생신", "기념", "조용", "넓은", "주차", "단체", "가족", "친구", "모임", "방문", "전화", "번호", "문자", "음식", "메뉴", "주문", "잔치", "파티", "환갑", "칠순", "팔순", "어른", "성인", "아이", "유아", "어린이", "아동", "주말", "평일", "오전", "오후", "아침", "점심", "저녁", "모레", "오늘", "내일", "창가", "가능", "있으면", "없으면", "입니다", "이에요", "강아지", "고양이", "멍멍이", "선물", "백일", "금연", "흡연", "한정식", "돌상", "돌잔치", "케이크", "꽃다발", "화환", "음료", "주류", "와인", "콜키지", "연락처", "차량", "소규모", "문의", "아기"];
+
+    let nameCue = "";
+    const cueRe = /(?:예약자명|예약자|성함|이름)\s*[:：]?\s*(?:은|는|이|가)?\s*([가-힣]{2,4})/;
+    const cm = text.match(cueRe);
+    if (cm) {
+      const nm = cm[1].replace(/(님|씨)$/, "");
+      if (nm.length >= 2 && !stopWords.test(nm)) {
+        nameCue = nm;
+        text = text.replace(cm[0], " ");
       }
-      let suffixBonus = 0;
-      if (/(님|씨)$/.test(rawTok) && rawTok.length >= 3) { rawTok = rawTok.replace(/(님|씨)$/, ""); suffixBonus = 2; }
-      rawTok = rawTok.replace(/(이요|이에요|에요|입니다|요)$/, "");
-      if (!rawTok) continue;
-      if (!/^[가-힣]{2,4}$/.test(rawTok)) continue;
-      if (stopWords.test(rawTok)) continue;
-      let bad = false;
-      for (let b = 0; b < badParts.length; b++) { if (rawTok.indexOf(badParts[b]) !== -1) { bad = true; break; } }
-      if (bad) continue;
-      let surLen = 0;
-      if (rawTok.length >= 3 && sur2.indexOf(rawTok.slice(0, 2)) !== -1) surLen = 2;
-      else if (sur1.indexOf(rawTok[0]) !== -1) surLen = 1;
-      if (!surLen) continue;
-      if (rawTok.length - surLen < 1 || rawTok.length - surLen > 2) continue;
-      let score = 2 + suffixBonus;
-      if (rawTok.length === 3 || rawTok.length === 4) score += 2;
-      if (i === 0) score += 1;
-      nameCands.push({ name: rawTok, score: score, index: i, raw: tokens[i] });
-    }
-    if (nameCands.length) {
-      nameCands.sort((a, b) => b.score - a.score || a.index - b.index);
-      out.name = nameCands[0].name;
-      text = text.replace(nameCands[0].raw, " ");
-    } else if (shortId) {
-      out.name = shortId;
     }
 
-    // 메모 (남은 요청사항)
+    if (!nameCue) {
+      const tokens = text.split(/[\s,./·~!?"'()\[\]]+/).filter(Boolean);
+      const nameCands = [];
+      for (let i = 0; i < tokens.length; i++) {
+        let rawTok = tokens[i];
+        // "김 철수"처럼 성이 분리된 경우
+        if (/^[가-힣]$/.test(rawTok) && sur1.indexOf(rawTok) !== -1) {
+          const next = tokens[i + 1] || "";
+          if (/^[가-힣]{1,2}$/.test(next) && !stopWords.test(next)) {
+            let nb = false;
+            for (let b = 0; b < badParts.length; b++) { if (next.indexOf(badParts[b]) !== -1) { nb = true; break; } }
+            if (!nb) nameCands.push({ name: rawTok + next, score: 5, index: i, raw: rawTok + " " + next });
+          }
+          continue;
+        }
+        let suffixBonus = 0;
+        if (/(님|씨)$/.test(rawTok) && rawTok.length >= 3) { rawTok = rawTok.replace(/(님|씨)$/, ""); suffixBonus = 2; }
+        rawTok = rawTok.replace(/(이요|이에요|에요|입니다|요)$/, "");
+        if (!rawTok) continue;
+        if (!/^[가-힣]{2,4}$/.test(rawTok)) continue;
+        if (stopWords.test(rawTok)) continue;
+        let bad = false;
+        for (let b = 0; b < badParts.length; b++) { if (rawTok.indexOf(badParts[b]) !== -1) { bad = true; break; } }
+        if (bad) continue;
+        let surLen = 0;
+        if (rawTok.length >= 3 && sur2.indexOf(rawTok.slice(0, 2)) !== -1) surLen = 2;
+        else if (sur1.indexOf(rawTok[0]) !== -1) surLen = 1;
+        if (!surLen) continue;
+        if (rawTok.length - surLen < 1 || rawTok.length - surLen > 2) continue;
+        let score = 2 + suffixBonus;
+        if (rawTok.length === 3 || rawTok.length === 4) score += 2;
+        if (i === 0) score += 1;
+        nameCands.push({ name: rawTok, score: score, index: i, raw: tokens[i] });
+      }
+      if (nameCands.length) {
+        nameCands.sort((a, b) => b.score - a.score || a.index - b.index);
+        out.name = nameCands[0].name;
+        text = text.replace(nameCands[0].raw, " ");
+      }
+    }
+    if (nameCue) out.name = nameCue;
+    if (out.shortId) {
+      // 뒷번호만 말했으면 예약자명 칸에 "XXXX번"으로 넣는다. 이름도 같이 말했으면 둘 다 예약자명에 남긴다.
+      out.name = out.name ? (out.name + " " + out.shortId) : out.shortId;
+    }
+
+    // 메모 (남은 요청사항) — 좌석 표현(예: "룸 확정")은 앞에, 나머지 메모는 뒤에 " · "로 붙인다
     let memo = text;
     memo = memo.replace(/[,.!?~"'()[\]{}]/g, " ");
-    memo = memo.replace(/(^|\s)(예약이요|예약|부탁드립니다|부탁드려요|부탁해요|부탁|요청사항|요청|입니다|이에요|이요|에요|으로|로|에|에서|총|정도|쯤|경|그리고)(?=\s|$)/g, " ");
+    memo = memo.replace(/(^|\s)(예약이요|예약자명|예약자|예약|부탁드립니다|부탁드려요|부탁해요|부탁|요청사항|요청|입니다|이에요|이요|에요|으로|로|에|에서|총|정도|쯤|경|그리고|전화번호|연락처|전화|번호|인원|날짜|시간)(?=\s|$)/g, " ");
     memo = memo.replace(/\s+/g, " ").trim();
     memo = memo.replace(/창가\s*자리/g, "창가 자리");
-    out.memo = memo;
+    out.memo = [out.seat, memo].filter(Boolean).join(" · ");
     return out;
   }
 
-  function applyVoiceAddTranscript(raw) {
-    const p = parseVoiceReservation(raw, new Date());
-    if (p.date) fDate.value = p.date;
-    if (p.time) fTime.value = p.time;
-    if (p.name) fName.value = p.name;
-    if (p.pax) fPax.value = String(p.pax);
-    if (p.paxDetail) fPaxDetail.value = p.paxDetail;
-    // 수정 창에 홀/룸·고정 메모 두 칸이 없어져, 말한 좌석과 남은 내용을 통합 '네이버 요청사항' 한 칸에 함께 적는다
-    const seatMemo = [p.seat, p.memo].filter(Boolean).join(" · ");
-    if (seatMemo) { memoInput.value = seatMemo; updateMemoClearState(); }
-    if (p.phone) { fPhone.value = p.phone; updatePhoneCallLink(); }
-  }
-
-  // ---- 항목별 음성 입력 파서 (기존 한국어 예약 파서 재사용) ----
-  function parseDateVoice(raw, now) {
-    const t = String(raw || "").trim();
-    if (!t) return "";
-    // "2027년 1월 3일"처럼 연도까지 말한 경우
-    const ym = t.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-    if (ym) {
-      let yy = parseInt(ym[1], 10);
-      if (yy < 100) yy += 2000;
-      const mm = parseInt(ym[2], 10), dd = parseInt(ym[3], 10);
-      if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-        return yy + "-" + String(mm).padStart(2, "0") + "-" + String(dd).padStart(2, "0");
-      }
-    }
-    return parseVoiceReservation(t, now).date || "";
-  }
-
-  function parseTimeVoice(raw, now) {
-    return parseVoiceReservation(String(raw || ""), now).time || "";
-  }
-
-  function parseNameVoice(raw) {
-    let s = String(raw || "").replace(/[,.!?~"'()\[\]]/g, " ").replace(/\s+/g, " ").trim();
-    if (!s) return "";
-    s = s.replace(/^(예약자명|예약자|성함|이름)\s*(은|는|이|가)?\s*/, "");
-    s = s.replace(/(입니다|이에요|이요|에요|요)$/, "").trim();
-    s = s.replace(/(님|씨)$/, "").trim();
-    if (/^[가-힣]\s[가-힣]{1,2}$/.test(s)) s = s.replace(/\s+/g, "");
-    if (s === "고객" || s === "손님") return "";
-    return s.slice(0, 30);
-  }
-
-  function parsePaxVoice(raw, now) {
-    const p = parseVoiceReservation(String(raw || ""), now);
-    if (p.pax) return { pax: p.pax, detail: p.paxDetail || "" };
-    // "어른 넷 아이 둘"처럼 단위 없이 말한 경우 보완
-    const t = String(raw || "").replace(/[,\u3000]/g, " ").replace(/\s+/g, " ").trim();
-    const parts = [];
-    const catRe = /(어른|성인|아이|유아|어린이|아동|초등)\s*(\S+)/g;
-    let m;
-    while ((m = catRe.exec(t))) {
-      const n = koNumToInt(m[2].replace(/(명|인)$/, ""));
-      if (n && n > 0 && n <= 60) {
-        const label = (m[1] === "어른" || m[1] === "성인") ? "어른" : (m[1] === "유아" ? "유아" : "아이");
-        parts.push(label + " " + n);
-      }
-    }
-    if (parts.length) {
-      const total = parts.reduce((s, x) => s + parseInt(x.split(" ")[1], 10), 0);
-      return { pax: total, detail: parts.join(", ") };
-    }
-    const toks = t.split(/\s+/).filter(Boolean);
-    for (let i = 0; i < toks.length; i++) {
-      const n = koNumToInt(toks[i].replace(/(명|인)$/, ""));
-      if (n && n >= 1 && n <= 60) return { pax: n, detail: "" };
-    }
-    return { pax: 0, detail: "" };
-  }
-
-  function parseSeatVoice(raw, now) {
-    const t = String(raw || "").trim();
-    if (!t) return "";
-    const p = parseVoiceReservation(t, now);
-    const parts = [];
-    if (p.seat) parts.push(p.seat);
-    if (p.memo) parts.push(p.memo);
-    if (parts.length) return parts.join(" · ").slice(0, 500);
-    return t.replace(/\s+/g, " ").replace(/(입니다|이에요|이요|에요|요)$/, "").trim().slice(0, 500);
-  }
-
   function setFieldValue(field, value) {
+    if (!field) return;
     field.value = value;
     field.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-
-  // ---- 전화번호: tel: 링크 · 음성 입력 파서 ----
-  function telHrefFromPhone(raw) {
-    const s = String(raw || "").trim();
-    const digits = s.replace(/[^0-9]/g, "");
-    if (digits.length < 7) return "";
-    const plus = s.indexOf("+") === 0 ? "+" : "";
-    return "tel:" + plus + digits;
-  }
-
-  function formatPhoneDigits(digits) {
-    const d = String(digits || "");
-    if (d.length < 4) return "";
-    if (d.length <= 8) return d;
-    if (d.length > 11) return d;
-    if (/^01[016789]/.test(d)) {
-      if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
-      if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
-      return d;
-    }
-    if (d.slice(0, 2) === "02") {
-      if (d.length === 10) return d.slice(0, 2) + "-" + d.slice(2, 6) + "-" + d.slice(6);
-      if (d.length === 9) return d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5);
-      return d;
-    }
-    if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
-    if (d.length === 11) return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
-    return d;
-  }
-
-  function parseSpokenPhone(raw) {
-    const src = String(raw || "").replace(/[(),.\u3000]/g, " ").replace(/\s+/g, " ").trim();
-    if (!src) return "";
-    const koDigits = { "공": "0", "영": "0", "빵": "0", "일": "1", "이": "2", "삼": "3", "사": "4", "오": "5", "육": "6", "륙": "6", "칠": "7", "팔": "8", "구": "9" };
-    const koWords = [
-      ["하나", "1"], ["한", "1"], ["둘", "2"], ["셋", "3"], ["넷", "4"],
-      ["다섯", "5"], ["여섯", "6"], ["일곱", "7"], ["여덟", "8"], ["아홉", "9"]
-    ];
-    const suffixRe = /(?:입니다|이에요|이요|에요|번)$/;
-    function tokenToDigits(tok) {
-      let out = "";
-      let i = 0;
-      while (i < tok.length) {
-        const ch = tok.charAt(i);
-        if (ch >= "0" && ch <= "9") { out += ch; i += 1; continue; }
-        let matched = null;
-        for (let k = 0; k < koWords.length; k++) {
-          const w = koWords[k][0];
-          if (tok.slice(i, i + w.length) === w) { matched = koWords[k]; break; }
-        }
-        if (matched) { out += matched[1]; i += matched[0].length; continue; }
-        if (koDigits[ch] !== undefined) { out += koDigits[ch]; i += 1; continue; }
-        return null;
-      }
-      return out;
-    }
-    const tokens = src.split(/\s+/);
-    let digits = "";
-    for (let t = 0; t < tokens.length; t++) {
-      let tok = tokens[t].replace(/[-–—]/g, "").replace(suffixRe, "");
-      if (!tok) continue;
-      const d = tokenToDigits(tok);
-      if (d) digits += d;
-    }
-    return formatPhoneDigits(digits);
   }
 
   function updatePhoneCallLink() {
@@ -4374,57 +4348,97 @@ button.todo-tag {
     }
   }
 
+  // 메모 칸은 기존 글자를 지우지 않고 이어붙인다(같은 문구가 이미 있으면 중복으로 넣지 않음).
+  function appendMemoText(field, text) {
+    if (!field) return;
+    const add = String(text || "").trim();
+    if (!add) return;
+    const cur = String(field.value || "").trim();
+    if (!cur) {
+      field.value = add;
+    } else if (cur !== add && cur.indexOf(add) === -1) {
+      field.value = cur + " · " + add;
+    }
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // 어느 마이크로 들어온 발화든 같은 파서 결과를 "권한·누른 마이크" 규칙에 맞는 칸에만 배분한다.
+  // - 사장님(isOwner)이 아니면 날짜·고정 메모(memoInput)는 절대 건드리지 않고, 남는 메모는 직원 메모로 보낸다.
+  // - 직원 메모 🎤를 눌렀으면 메모는 직원 메모로, 고정 메모 🎤를 눌렀으면(사장님) 고정 메모로 보낸다.
+  function buildVoicePatch(raw, now, opts) {
+    const p = parseVoiceReservationText(raw, now);
+    const isOwner = !!(opts && opts.isOwner);
+    const mic = String((opts && opts.micFieldId) || "");
+    const patch = {
+      date: "", time: "", name: "", pax: 0, paxDetail: "", phone: "",
+      memoInput: "", staffMemo: "", labels: [], parsed: p
+    };
+    if (isOwner && p.date) { patch.date = p.date; patch.labels.push("날짜"); }
+    if (p.time) { patch.time = p.time; patch.labels.push("시간"); }
+    if (p.name) { patch.name = p.name; patch.labels.push("예약자명"); }
+    if (p.pax) {
+      patch.pax = p.pax;
+      if (p.paxDetail) patch.paxDetail = p.paxDetail;
+      patch.labels.push("인원");
+    }
+    if (p.phone) { patch.phone = p.phone; patch.labels.push("연락처"); }
+    if (p.memo) {
+      let target;
+      if (mic === "memoInput") target = isOwner ? "memoInput" : "staffMemo";
+      else if (mic === "fStaffMemo") target = "staffMemo";
+      else target = isOwner ? "memoInput" : "staffMemo";
+      if (target === "memoInput") { patch.memoInput = p.memo; patch.labels.push("고정 메모"); }
+      else if (target === "staffMemo") { patch.staffMemo = p.memo; patch.labels.push("직원 메모"); }
+    }
+    return patch;
+  }
+
+  function applyVoiceFields(patch) {
+    if (!patch) return;
+    if (patch.date) setFieldValue(fDate, patch.date);
+    if (patch.time) setFieldValue(fTime, patch.time);
+    if (patch.name) setFieldValue(fName, patch.name);
+    if (patch.pax) {
+      setFieldValue(fPax, String(patch.pax));
+      if (patch.paxDetail) setFieldValue(fPaxDetail, patch.paxDetail);
+    }
+    if (patch.phone) {
+      setFieldValue(fPhone, patch.phone);
+      updatePhoneCallLink();
+    }
+    if (patch.memoInput) {
+      appendMemoText(memoInput, patch.memoInput);
+      updateMemoClearState();
+    }
+    if (patch.staffMemo) appendMemoText(fStaffMemo, patch.staffMemo);
+  }
+
+  function applyVoiceTranscript(text, micFieldId) {
+    const patch = buildVoicePatch(text, new Date(), {
+      isOwner: !!ownerUnlockedPin,
+      micFieldId: micFieldId || ""
+    });
+    applyVoiceFields(patch);
+    if (!patch.labels.length) {
+      showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
+      return patch;
+    }
+    const summary = patch.labels.length === 1
+      ? (patch.labels[0] + " 넣었어요")
+      : ("한 번에 채웠어요 · " + patch.labels.join(", "));
+    showToast(summary);
+    return patch;
+  }
+
+  // 상단 🎤 말로 추가 / 말하기 패널 / 말한 내용 직접 수정 → 공통 파서
+  function applyVoiceAddTranscript(raw) {
+    return applyVoiceTranscript(raw, "");
+  }
+
+  // 각 항목 옆 🎤 버튼 → (마이크 종류와 상관없이) 똑같이 공통 파서
   function applyFieldVoice(btn, field, text) {
-    const kind = (btn && btn.dataset && btn.dataset.micKind) || "text";
-    if (kind === "date") {
-      const v = parseDateVoice(text, new Date());
-      if (v) { setFieldValue(field, v); showToast("날짜를 넣었어요"); }
-      else showToast("날짜를 알아듣지 못했어요. 다시 말해 주세요.", true);
-      return;
-    }
-    if (kind === "time") {
-      const v = parseTimeVoice(text, new Date());
-      if (v) { setFieldValue(field, v); showToast("시간을 넣었어요"); }
-      else showToast("시간을 알아듣지 못했어요. 다시 말해 주세요.", true);
-      return;
-    }
-    if (kind === "name") {
-      const v = parseNameVoice(text);
-      if (v) { setFieldValue(field, v); showToast("이름을 넣었어요"); }
-      else showToast("이름을 알아듣지 못했어요. 다시 말해 주세요.", true);
-      return;
-    }
-    if (kind === "pax") {
-      const p = parsePaxVoice(text, new Date());
-      if (p.pax) {
-        setFieldValue(fPax, String(p.pax));
-        if (p.detail) setFieldValue(fPaxDetail, p.detail);
-        showToast(p.detail ? ("인원을 넣었어요 (" + p.detail + ")") : "인원을 넣었어요");
-      } else {
-        showToast("인원을 알아듣지 못했어요. 다시 말해 주세요.", true);
-      }
-      return;
-    }
-    if (kind === "seat") {
-      const v = parseSeatVoice(text, new Date());
-      if (v) { setFieldValue(field, v); showToast("홀/룸 · 확정 여부를 넣었어요"); }
-      else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
-      return;
-    }
-    if (kind === "request") {
-      const v = parseSeatVoice(text, new Date());
-      if (v) { appendDictation(field, v); showToast("고정 메모 (네이버 요청사항)에 넣었어요"); }
-      else showToast("알아듣지 못했어요. 다시 말해 주세요.", true);
-      return;
-    }
-    if (kind === "phone") {
-      const v = parseSpokenPhone(text);
-      if (v) { setFieldValue(field, v); showToast("연락처를 넣었어요"); }
-      else showToast("전화번호를 알아듣지 못했어요", true);
-      return;
-    }
-    appendDictation(field, text);
-    showToast("음성 입력을 넣었어요");
+    const micFieldId = (btn && btn.dataset && btn.dataset.mic) || (field && field.id) || "";
+    return applyVoiceTranscript(text, micFieldId);
   }
 
   function beginAddListening() {
