@@ -2092,7 +2092,7 @@ button.todo-tag {
 
 <div class="fab-bar">
   <div class="fab-inner">
-    <button type="button" class="btn primary fab voice-fab" id="voiceAddBtn" style="display:none;">🎤 말로 추가</button>
+    <button type="button" class="btn primary fab voice-fab" id="voiceAddBtn">🎤 말로 추가</button>
     <button type="button" class="btn primary fab" id="addBtn">+ 예약 추가</button>
   </div>
 </div>
@@ -3323,7 +3323,8 @@ button.todo-tag {
   }
 
   function render(opts) {
-    voiceAddBtn.style.display = ownerUnlockedPin ? "inline-flex" : "none";
+    // 🎤 말로 추가는 사장님·직원 모두 첫 페이지에서 사용
+    voiceAddBtn.style.display = "inline-flex";
     if (opts && opts.slide) {
       listEl.classList.remove("slide-from-left", "slide-from-right");
       void listEl.offsetWidth;
@@ -4490,17 +4491,19 @@ button.todo-tag {
   }
 
   // 어느 마이크로 들어온 발화든 같은 파서 결과를 "권한·누른 마이크" 규칙에 맞는 칸에만 배분한다.
-  // - 사장님(isOwner)이 아니면 날짜·고정 메모(memoInput)는 절대 건드리지 않고, 남는 메모는 직원 메모로 보낸다.
+  // - 사장님이 아니면 고정 메모(memoInput)는 절대 건드리지 않고, 남는 메모는 직원 메모로 보낸다.
+  // - 날짜는 사장님이 아니어도 '새 예약 추가'(수정 중이 아닐 때)면 채운다 — 직원의 + 예약 추가 날짜 입력과 같은 범위.
   // - 직원 메모 🎤를 눌렀으면 메모는 직원 메모로, 고정 메모 🎤를 눌렀으면(사장님) 고정 메모로 보낸다.
   function buildVoicePatch(raw, now, opts) {
     const p = parseVoiceReservationText(raw, now);
     const isOwner = !!(opts && opts.isOwner);
+    const allowDate = isOwner || !!(opts && opts.allowDate);
     const mic = String((opts && opts.micFieldId) || "");
     const patch = {
       date: "", time: "", name: "", pax: 0, paxDetail: "", phone: "",
       memoInput: "", staffMemo: "", labels: [], parsed: p
     };
-    if (isOwner && p.date) { patch.date = p.date; patch.labels.push("날짜"); }
+    if (allowDate && p.date) { patch.date = p.date; patch.labels.push("날짜"); }
     if (p.time) { patch.time = p.time; patch.labels.push("시간"); }
     if (p.name) { patch.name = p.name; patch.labels.push("예약자명"); }
     if (p.pax) {
@@ -4543,6 +4546,7 @@ button.todo-tag {
   function applyVoiceTranscript(text, micFieldId) {
     const patch = buildVoicePatch(text, new Date(), {
       isOwner: !!ownerUnlockedPin,
+      allowDate: !editingId,
       micFieldId: micFieldId || ""
     });
     applyVoiceFields(patch);
