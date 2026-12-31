@@ -2355,6 +2355,97 @@ button.todo-tag {
     return h * 60 + mi;
   }
 
+  // ===== 같은 날짜·시간대 '들어온 순서' 정렬 (v=sortorder1) =====
+  // 목록은 날짜 → 시간 → 들어온 순(먼저 들어온 게 위, 새로 추가된 게 아래)로 정렬한다.
+  // 자리·메모·완료 처리로 updatedAt이 바뀌어도 순서가 뒤집히지 않도록,
+  // 접수 시각은 id에 박힌 생성 정보에서 먼저 꺼내고 updatedAt은 최후의 fallback으로만 쓴다.
+  // - 웹 앱에서 새로 만든 예약 id: newId() = Date.now().toString(36) + "_" + 랜덤 → 앞부분이 생성 ms
+  // - 네이버 예약 id: naver_<예약번호> → 예약번호 오름차순이 곧 접수 순서. 메일 실측 앵커로 시각(ms)으로 환산
+  // - 예전 전화/수동 id(phone_<날짜>_<시간>_<번호>)에는 생성 시각이 없어 updatedAt을 fallback으로 쓴다
+  // (Supabase reservations에 createdAt 컬럼은 없다 — 있으면 함께 읽어 쓰도록 만든 코드)
+  // [예약번호, 예약신청 시각 ms] — pimail@naver.com 네이버 예약 메일 '예약신청 일시' 실측 (2026-12-18 ~ 2026-12-31 18:31)
+  const NAVER_ARRIVAL_ANCHORS = [
+    [1441417050, 1797593033000], [1446706294, 1798010903000], [1448328624, 1798116579000], [1448329383, 1798116627000],
+    [1448408480, 1798121838000], [1448560284, 1798155798000], [1448668074, 1798162856000], [1448722317, 1798165462000],
+    [1448820483, 1798169990000], [1448895043, 1798173461000], [1448967116, 1798176921000], [1449076857, 1798182345000],
+    [1449682973, 1798249943000], [1449854422, 1798258660000], [1449950385, 1798263900000], [1449995161, 1798266430000],
+    [1450356728, 1798295195000], [1450402420, 1798302877000], [1450488534, 1798332899000], [1450523537, 1798335536000],
+    [1450538854, 1798336589000], [1450613193, 1798341335000], [1450789754, 1798352419000], [1450809359, 1798353715000],
+    [1451006904, 1798368682000], [1451102555, 1798376402000], [1451280766, 1798414038000], [1451408964, 1798421261000],
+    [1451780714, 1798438095000], [1451894769, 1798443344000], [1452053850, 1798451462000], [1452151220, 1798457757000],
+    [1452289888, 1798467553000], [1452331844, 1798471965000], [1452841645, 1798521800000], [1452851324, 1798522278000],
+    [1453014376, 1798530230000], [1453352957, 1798550985000], [1453382765, 1798553147000], [1453462290, 1798563848000],
+    [1453720401, 1798597089000], [1453921957, 1798606758000], [1454172169, 1798618983000], [1454346183, 1798629133000],
+    [1454501681, 1798639556000], [1454546855, 1798643463000], [1454710688, 1798677320000], [1454805462, 1798682283000],
+    [1455090603, 1798696746000], [1455150737, 1798699861000], [1455223628, 1798703602000], [1455332657, 1798709511000]
+  ];
+  // 앵커 이후에 새로 들어온 네이버 예약번호를 시각으로 외삽할 때 쓰는 시간대별 번호 증가 속도(분당)
+  const NAVER_RATE_BY_HOUR = [450, 450, 410, 284, 279, 200, 500, 800, 905, 991, 1006, 1049, 1249, 1035, 1162, 1209, 1169, 1000, 1029, 860, 743, 873, 886, 628];
+
+  function naverNumberToArrivalTs(num) {
+    const A = NAVER_ARRIVAL_ANCHORS;
+    if (!num) return 0;
+    if (num <= A[0][0]) return A[0][1];
+    for (let i = 1; i < A.length; i++) {
+      if (num <= A[i][0]) {
+        const a = A[i - 1];
+        const b = A[i];
+        const span = b[0] - a[0];
+        if (span <= 0) return b[1];
+        return a[1] + (b[1] - a[1]) * ((num - a[0]) / span);
+      }
+    }
+    // 앵커 범위 밖(배포 뒤 새로 오는 네이버 예약): 마지막 앵커에서 시간대별 속도로 외삽
+    const last = A[A.length - 1];
+    let t = last[1];
+    let remain = num - last[0];
+    while (remain > 0) {
+      const d = new Date(t);
+      const h = d.getHours();
+      const m = d.getMinutes() + d.getSeconds() / 60;
+      const rate = NAVER_RATE_BY_HOUR[h] * (1 - m / 60) + NAVER_RATE_BY_HOUR[(h + 1) % 24] * (m / 60);
+      if (rate <= 0) return t;
+      if (remain <= rate) return t + (remain / rate) * 60000;
+      remain -= rate;
+      t += 60000;
+    }
+    return t;
+  }
+
+  // 예약이 보드에 '들어온 시각' 추정값(ms). 수정(updatedAt)으로는 바뀌지 않는다.
+  function getArrivalOrderKey(r) {
+    if (!r) return 0;
+    const created = Number(r.createdAt);
+    if (created > 1500000000000 && created < 4100000000000) return created;
+    const id = String(r.id == null ? "" : r.id);
+    const nv = id.match(/^naver_(\d{6,})$/);
+    if (nv) return naverNumberToArrivalTs(Number(nv[1]));
+    // 웹 앱이 만든 id: 밑줄 앞부분이 base36 Date.now() (예: myaxq0xj_ahgtv)
+    const pre = id.match(/^([0-9a-z]{6,12})_/i);
+    if (pre) {
+      const ts = parseInt(pre[1], 36);
+      if (ts > 1500000000000 && ts < 4100000000000) return ts;
+    }
+    // phone_<13자리 ms> · voice_<13자리 ms> 처럼 id에 ms 타임스탬프가 들어 있는 경우
+    const emb = id.match(/(?:^|_)(1[5-9]\d{11})(?:_|$)/);
+    if (emb) return Number(emb[1]);
+    // 최후 fallback: 마지막 수정 시각 (생성 정보가 없는 옛 전화_... id)
+    return Number(r.updatedAt) || 0;
+  }
+
+  // 같은 날짜·시간대 안에서 들어온 순서 비교 (오래된 것 위 → 새로 추가된 것 아래). 같으면 id로 고정
+  function compareArrivalOrder(a, b) {
+    const diff = getArrivalOrderKey(a) - getArrivalOrderKey(b);
+    if (diff) return diff;
+    return String((a && a.id) || "").localeCompare(String((b && b.id) || ""));
+  }
+
+  function compareReservationOrder(a, b) {
+    return String((a && a.date) || "").localeCompare(String((b && b.date) || ""))
+      || String((a && a.time) || "").localeCompare(String((b && b.time) || ""))
+      || compareArrivalOrder(a, b);
+  }
+
   // 이 예약(cur)에서 다른 예약이 쓰고 있어 잠긴 자리 -> { 자리id: {time, name} }
   function computeSeatLocks(cur, all) {
     const locks = {};
@@ -3110,7 +3201,7 @@ button.todo-tag {
     const todoList = document.getElementById("todoList");
     const items = all
       .filter(needsFollowUp)
-      .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      .sort(compareReservationOrder);
 
     if (items.length === 0) {
       todoCard.style.display = "none";
@@ -3395,7 +3486,7 @@ button.todo-tag {
 
     const filtered = dayAll
       .slice()
-      .sort((a, b) => a.time.localeCompare(b.time) || (a.name || "").localeCompare(b.name || ""));
+      .sort(compareReservationOrder);
 
     listTitle.textContent = fmtTitle(selectedDate) + " 예약";
     listCount.textContent = filtered.length + "건";
