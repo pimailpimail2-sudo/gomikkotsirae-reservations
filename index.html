@@ -537,20 +537,20 @@ input:focus, select:focus, textarea:focus {
   transition: transform 120ms ease-out, opacity 120ms ease-out;
 }
 .resv-row:active { transform: scale(.985); }
-/* 저녁 예약(16:00 이후)은 점심 예약과 바탕색을 다르게 — 분명한 보라/플럼 톤 */
-.resv-row.is-evening {
+/* 점심 예약(16:00 이전)은 저녁 예약과 바탕색을 다르게 — 분명한 보라/플럼 톤 */
+.resv-row.is-lunch {
   background: #F3E8FF;
   box-shadow: inset 0 0 0 1.5px #A78BFA;
 }
-.resv-row.is-evening .resv-staff {
+.resv-row.is-lunch .resv-staff {
   color: #854D0E;
 }
 @media (prefers-color-scheme: dark) {
-  .resv-row.is-evening {
+  .resv-row.is-lunch {
     background: #422C5C;
     box-shadow: inset 0 0 0 1.5px #9B72D1;
   }
-  .resv-row.is-evening .resv-staff {
+  .resv-row.is-lunch .resv-staff {
     color: #FDE047;
   }
 }
@@ -3432,10 +3432,10 @@ button.todo-tag {
     filtered.forEach(r => {
       const row = document.createElement("div");
       const st = r.status || "confirmed";
-      // 저녁 예약(16:00 이상)은 바탕색을 달리해 점심 예약과 한눈에 구분한다.
+      // 점심 예약(16:00 이전)은 바탕색을 달리해 저녁 예약과 한눈에 구분한다.
       const rowMin = parseTimeMinutes(r.time);
-      const isEvening = rowMin !== null && rowMin >= 16 * 60;
-      row.className = "resv-row" + (isEvening ? " is-evening" : "") + (st === "done" ? " is-done" : st === "cancelled" ? " is-cancel" : "");
+      const isLunch = rowMin !== null && rowMin < 16 * 60;
+      row.className = "resv-row" + (isLunch ? " is-lunch" : "") + (st === "done" ? " is-done" : st === "cancelled" ? " is-cancel" : "");
       const parsedStaff = parseStaffMemo(r.staffMemo);
 
       const timeEl = document.createElement("div");
