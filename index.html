@@ -42,10 +42,10 @@
   --staff-bg: rgb(71 85 105 / .12);
   --resv: #DB2777;
   --resv-bg: rgb(236 72 153 / .16);
-  /* 좌석 상태 색: 아주 연한 노란색=선택 가능 / 진한 녹색=확정(선택됨) / 회색+🔒=선택 불가(잠김) */
-  --seat-bg: #FEFCE8;
-  --seat-border: #FACC15;
-  --seat-text: #422006;
+  /* 좌석 상태 색: 아주 연한 초록색=선택 가능 / 진한 초록=확정(선택됨) / 회색+🔒=선택 불가(잠김) */
+  --seat-bg: #DCFCE7;
+  --seat-border: #86EFAC;
+  --seat-text: #14532D;
   --seat-sel: #15803D;
   --seat-sel-border: #166534;
   --seat-sel-pending: #166534;
@@ -76,10 +76,10 @@
     --staff-bg: rgb(148 163 184 / .18);
     --resv: #F472B6;
     --resv-bg: rgb(244 114 182 / .24);
-    /* 다크 모드에서도 선택 가능 자리는 밝은 연노랑 + 어두운 글자(대비 확보), 잠김은 어두운 회색으로 구분 */
-    --seat-bg: #FEF9C3;
-    --seat-border: #EAB308;
-    --seat-text: #422006;
+    /* 다크 모드에서도 선택 가능 자리는 아주 연한 초록 + 어두운 초록 글자(대비 8.3:1), 확정(진한 초록 #15803D)과 한눈에 구분, 잠김은 어두운 회색 */
+    --seat-bg: #DCFCE7;
+    --seat-border: #86EFAC;
+    --seat-text: #14532D;
     --seat-sel: #15803D;
     --seat-sel-border: #166534;
     --seat-sel-pending: #166534;
@@ -956,7 +956,7 @@ input:focus, select:focus, textarea:focus {
   filter: grayscale(1);
   pointer-events: none;
 }
-/* 범례: 아주 연한 노란색=선택 가능 / 진한 녹색=확정(선택됨) / 회색+🔒=선택 불가 */
+/* 범례: 아주 연한 초록색=선택 가능 / 진한 초록=확정(선택됨) / 회색+🔒=선택 불가 */
 .seatmap-legend {
   display: flex;
   flex-wrap: wrap;
@@ -3293,7 +3293,7 @@ button.todo-tag {
     });
     wrap.appendChild(zonesEl);
 
-    // 범례: 아주 연한 노란색=선택 가능 / 진한 녹색=확정(선택됨) / 회색+🔒=선택 불가
+    // 범례: 아주 연한 초록색=선택 가능 / 진한 초록=확정(선택됨) / 회색+🔒=선택 불가
     const legend = document.createElement("div");
     legend.className = "seatmap-legend";
     legend.setAttribute("aria-label", "자리 색 안내");
