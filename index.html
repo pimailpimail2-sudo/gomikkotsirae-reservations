@@ -2197,7 +2197,7 @@ button.todo-tag {
         <div class="memo-edit-hint">홀/룸 확정 여부와 고정 메모(네이버 요청사항)를 합친 한 칸이에요. 사장님만 고치거나 지울 수 있고, 지우기를 누르고 저장하면 카드에서 사라져요.</div>
         <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
           <button type="button" class="btn confirm-done-btn" id="ownerConfirmDoneBtn">✅ 확인 완료 (일반 목록으로 이동)</button>
-          <div class="confirm-done-hint">확인 대기 문구를 정리해 채워 드려요. 내용을 확인한 뒤 아래 저장을 눌러 주세요.</div>
+          <div class="confirm-done-hint">기존 문구는 그대로 두고 끝에 '확인완료'만 붙여 일반 목록으로 내려요.</div>
         </div>
         <div id="ownerCheckUpField" style="display:none;margin-top:4px;">
           <button type="button" class="btn request-check-btn" id="ownerCheckUpBtn">🔔 확인 · 연락 필요로 올리기</button>
@@ -3178,8 +3178,9 @@ button.todo-tag {
     if (!text) return false;
     const pendingRe = /(미확정|확인\s*필요|확인\s*요망|확인\s*요청|확인\s*바람|전화\s*해야|전화\s*필요|전화\s*요청|전화\s*바람|통화\s*필요|통화\s*요청|통화\s*바람|연락\s*필요|연락\s*요청|연락\s*바람|비면\s*변경|자리\s*비면)/;
     const doneRe = /(확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)/;
-    const done = doneRe.test(text);
-    if (done && !pendingRe.test(text)) return false;
+    // 완료 문구가 있으면 원문에 '미확정' 같은 대기 문구가 남아 있어도 완료가 이긴다.
+    // (다시 위로 올릴 때는 applyMoveToFollowUpOwner가 완료 문구를 지우고 '확인 필요'를 붙인다.)
+    if (doneRe.test(text)) return false;
     if (pendingRe.test(text)) return true;
     // 룸 요청('홀/룸 (네이버)' 기본 표기는 제외)이 있는데 '확정'이 없으면 확인 필요
     const roomText = text.replace(/홀\s*\/\s*룸\s*\(?\s*네이버\s*\)?/g, "");
@@ -3870,50 +3871,39 @@ button.todo-tag {
     notifyOwnerOnly();
   }
 
+  // 예약 메모의 원문은 자동으로 바꾸거나 지우지 않는다. (미확정→확정, 희망 삭제, 확인 필요 삭제 금지)
   function cleanFollowUpText(value) {
-    let t = String(value || "");
-    t = t.replace(/\s*\(?\s*미확정\s*\)?/g, "확정");
-    t = t.replace(/\s*\(?\s*확인\s*필요\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*확인\s*요망\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*전화\s*해야\s*함\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*전화\s*바람\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*통화\s*필요\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*통화\s*바람\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*연락\s*필요\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*연락\s*바람\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*룸\s*자리\s*비면\s*변경\s*\)?/g, "");
-    t = t.replace(/\s*\(?\s*자리\s*비면\s*변경\s*\)?/g, "");
-    t = t.replace(/\s*희망\s*/g, " ");
-    t = t.replace(/\(\s*확정\s*\)/g, "확정");
-    t = t.replace(/\(\s*\)/g, "");
-    t = t.replace(/\s{2,}/g, " ");
-    t = t.replace(/^[\s·,]+|[\s·,]+$/g, "");
-    return t.trim();
+    return String(value == null ? "" : value).trim();
   }
 
+  const FOLLOW_UP_DONE_RE = /확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료/;
+
   function applyConfirmedOwnerFields() {
-    memoInput.value = cleanFollowUpText(memoInput.value);
-    updateMemoClearState();
-    // 확인 대기 문구가 남아 있으면 통합 '네이버 요청사항' 칸 끝에 확인완료를 붙임
-    if (needsFollowUp({ status: "confirmed", seat: "", memo: memoInput.value, staffMemo: fStaffMemo.value })) {
-      const s = memoInput.value.trim();
-      if (s.indexOf("확인완료") === -1) memoInput.value = s ? (s + " · 확인완료") : "확인완료";
-      updateMemoClearState();
+    // 원문은 한 글자도 바꾸지 않고, 끝에 ' · 확인완료'만 붙인다(이미 있으면 그대로 둠).
+    const raw = String(memoInput.value == null ? "" : memoInput.value);
+    if (!FOLLOW_UP_DONE_RE.test(raw)) {
+      memoInput.value = raw ? (raw + " · 확인완료") : "확인완료";
     }
+    updateMemoClearState();
     const saveBtnEl = document.getElementById("saveBtn");
     if (saveBtnEl) {
       showToast("확인 완료 처리 중… 일반 목록으로 이동해요");
       saveBtnEl.click();
     } else {
-      showToast("확인 대기 문구를 정리했어요. 내용을 확인한 뒤 저장을 눌러 주세요.");
+      showToast("끝에 '확인완료'를 붙였어요. 저장을 누르면 일반 목록으로 내려가요.");
     }
   }
 
   function applyMoveToFollowUpOwner() {
     // 다시 연락이 안 될 때 일반 예약을 맨 위 '확인 · 연락 필요한 예약'으로 되돌린다 (사장님 전용).
+    // 완료 문구(확인완료 등)만 떼어 내고 원문은 그대로 둔 채 ' · 확인 필요'를 붙인다.
     formStatus = "confirmed";
     setSeg(document.getElementById("statusSeg"), formStatus);
-    let s = memoInput.value.trim();
+    let s = String(memoInput.value == null ? "" : memoInput.value);
+    if (FOLLOW_UP_DONE_RE.test(s)) {
+      s = s.replace(/\s*·?\s*(?:확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료)\s*·?\s*/g, " · ");
+      s = s.replace(/^[\s·]+|[\s·]+$/g, "").replace(/\s*·\s*·\s*/g, " · ");
+    }
     if (!/확인\s*필요/.test(s)) s = s ? (s + " · 확인 필요") : "확인 필요";
     memoInput.value = s;
     updateMemoClearState();
