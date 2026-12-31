@@ -42,13 +42,16 @@
   --staff-bg: rgb(71 85 105 / .12);
   --resv: #DB2777;
   --resv-bg: rgb(236 72 153 / .16);
-  --seat-bg: #FFFFFF;
-  --seat-border: #B4BCC8;
-  --seat-text: #111214;
-  --seat-sel: #0F766E;
-  --seat-lock-bg: #E7EAEE;
-  --seat-lock-border: #B9BFC8;
-  --seat-lock-text: #8A9099;
+  /* 좌석 상태 색: 아주 연한 노란색=선택 가능 / 진한 녹색=확정(선택됨) / 회색+🔒=선택 불가(잠김) */
+  --seat-bg: #FEFCE8;
+  --seat-border: #FACC15;
+  --seat-text: #713F12;
+  --seat-sel: #15803D;
+  --seat-sel-border: #166534;
+  --seat-sel-pending: #16A34A;
+  --seat-lock-bg: #E5E7EB;
+  --seat-lock-border: #C4C9D1;
+  --seat-lock-text: #9AA1AC;
   --shadow: 0 8px 28px rgb(0 0 0 / .14);
 }
 @media (prefers-color-scheme: dark) {
@@ -73,13 +76,15 @@
     --staff-bg: rgb(148 163 184 / .18);
     --resv: #F472B6;
     --resv-bg: rgb(244 114 182 / .24);
-    --seat-bg: #2B2F37;
-    --seat-border: #4C5463;
-    --seat-text: #F4F5F7;
-    --seat-sel: #0F766E;
+    --seat-bg: #3A3212;
+    --seat-border: #CA8A04;
+    --seat-text: #FEF08A;
+    --seat-sel: #15803D;
+    --seat-sel-border: #166534;
+    --seat-sel-pending: #16A34A;
     --seat-lock-bg: #24272E;
-    --seat-lock-border: #4C5463;
-    --seat-lock-text: #7E8694;
+    --seat-lock-border: #3F4552;
+    --seat-lock-text: #6E7583;
     --shadow: 0 12px 32px rgb(0 0 0 / .5);
   }
 }
@@ -887,38 +892,46 @@ input:focus, select:focus, textarea:focus {
   -webkit-tap-highlight-color: transparent;
 }
 .seat-btn:active { transform: scale(.95); }
+/* 선택해서 확정된 자리(저장됨) — 진한 녹색 + 흰색 굵은 글자 */
 .seat-btn.is-selected {
   background: var(--seat-sel);
-  border-color: var(--seat-sel);
+  border-color: var(--seat-sel-border);
   color: #FFFFFF;
-  box-shadow: 0 1px 2px rgb(15 118 110 / .35);
+  -webkit-text-fill-color: #FFFFFF;
+  box-shadow: 0 1px 2px rgb(21 128 61 / .35);
 }
-/* 확인 전 임시 선택(저장 전) — 진한 테두리 + 연한 초록 바탕 */
+/* 확인 전 임시 선택(저장 전) — 진한 녹색 계열 + 흰 점선 테두리로 '확인 전' 표시 */
 .seat-btn.is-pending {
-  background: rgb(15 118 110 / .16);
-  border: 1.5px solid var(--seat-sel);
-  color: #0F766E;
-}
-@media (prefers-color-scheme: dark) {
-  .seat-btn.is-pending {
-    background: rgb(45 212 191 / .18);
-    border-color: #2DD4BF;
-    color: #99F6E4;
-  }
+  background: var(--seat-sel-pending);
+  border: 1.5px dashed #FFFFFF;
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+  box-shadow: 0 0 0 1px var(--seat-sel-border);
 }
 /* 저장된 자리지만 임시로 해제해 둔 상태(확인 전) */
 .seat-btn.is-removing {
-  border: 1px dashed var(--seat-border);
-  color: var(--quiet);
-  text-decoration: line-through;
-}
-.seat-btn.is-locked {
   background: var(--seat-lock-bg);
   border: 1px dashed var(--seat-lock-border);
   color: var(--seat-lock-text);
-  cursor: not-allowed;
+  -webkit-text-fill-color: var(--seat-lock-text);
+  text-decoration: line-through;
 }
-.seat-btn.is-locked:active { transform: none; }
+/* 선택 불가능한 자리(잠김) — 회색 + 🔒 + disabled(눌러도 아무 반응 없음) */
+.seat-btn.is-locked,
+.seat-btn:disabled {
+  background: var(--seat-lock-bg);
+  border: 1px dashed var(--seat-lock-border);
+  color: var(--seat-lock-text);
+  -webkit-text-fill-color: var(--seat-lock-text);
+  cursor: not-allowed;
+  opacity: 1;
+  box-shadow: none;
+  filter: grayscale(1);
+  transform: none;
+  pointer-events: none;
+}
+.seat-btn.is-locked:active,
+.seat-btn:disabled:active { transform: none; }
 .seat-label { display: block; }
 .seat-lock-ico {
   position: absolute;
@@ -927,8 +940,51 @@ input:focus, select:focus, textarea:focus {
   display: block;
   font-size: 8px;
   line-height: 1;
-  opacity: .9;
+  opacity: .75;
+  filter: grayscale(1);
   pointer-events: none;
+}
+/* 범례: 아주 연한 노란색=선택 가능 / 진한 녹색=확정(선택됨) / 회색+🔒=선택 불가 */
+.seatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+  margin-top: 1px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.seatmap-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.seatmap-legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid var(--seat-border);
+  background: var(--seat-bg);
+  font-size: 7.5px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.seatmap-legend-swatch.is-sel {
+  background: var(--seat-sel);
+  border-color: var(--seat-sel-border);
+}
+.seatmap-legend-swatch.is-lock {
+  background: var(--seat-lock-bg);
+  border: 1px dashed var(--seat-lock-border);
+  color: var(--seat-lock-text);
+  filter: grayscale(1);
 }
 .badge.seat-badge {
   background: rgb(15 118 110 / .13);
@@ -2368,10 +2424,8 @@ button.todo-tag {
     const has = tables.indexOf(tableId) >= 0;
     if (!has) {
       const lock = computeSeatLocks(cur, all)[tableId];
-      if (lock) {
-        showToast(lock.time + " " + lock.name + "님 사용 중 (1시간 이내 잠금)");
-        return;
-      }
+      // 잠긴 자리는 버튼이 disabled라 여기까지 오지 않지만, 혹시 눌려도 조용히 무시(토스트·선택 변화 없음)
+      if (lock) return;
       tables.push(tableId);
     } else {
       tables = tables.filter(t => t !== tableId);
@@ -3191,36 +3245,62 @@ button.todo-tag {
         label.textContent = seat.id;
         btn.appendChild(label);
         if (lock) {
+          // 선택 불가능한 자리: 회색 + 🔒 + disabled — 눌러도 선택·토스트·피드백이 전혀 일어나지 않는다
           const ico = document.createElement("span");
           ico.className = "seat-lock-ico";
           ico.textContent = "🔒";
           ico.setAttribute("aria-hidden", "true");
           btn.appendChild(ico);
+          btn.disabled = true;
           btn.setAttribute("aria-disabled", "true");
-          btn.setAttribute("aria-label", seat.id + " 잠김 · " + lock.time + " " + lock.name + "님 사용 중");
-        } else if (!editing) {
-          btn.setAttribute("aria-pressed", inSelected ? "true" : "false");
-          btn.setAttribute("aria-label", seat.id + (inSelected ? " 배정됨" : "") + " · 자리 선택 버튼을 먼저 눌러 주세요");
-        } else if (inSelected) {
-          btn.setAttribute("aria-pressed", "true");
-          btn.setAttribute("aria-label", seat.id + (inSaved ? " 선택됨" : " 선택 중 · 확인 전") + " · 누르면 해제");
-        } else if (inSaved) {
-          btn.setAttribute("aria-pressed", "false");
-          btn.setAttribute("aria-label", seat.id + " 해제 선택됨 · 확인 전 · 누르면 되돌리기");
+          btn.setAttribute("aria-label", seat.id + " 잠김 · " + lock.time + " " + lock.name + "님 사용 중 · 선택 불가");
+          btn.title = lock.time + " " + lock.name + "님 사용 중 (90분 잠금)";
         } else {
-          btn.setAttribute("aria-pressed", "false");
-          btn.setAttribute("aria-label", seat.id + " 선택");
+          if (!editing) {
+            btn.setAttribute("aria-pressed", inSelected ? "true" : "false");
+            btn.setAttribute("aria-label", seat.id + (inSelected ? " 배정됨" : "") + " · 자리 선택 버튼을 먼저 눌러 주세요");
+          } else if (inSelected) {
+            btn.setAttribute("aria-pressed", "true");
+            btn.setAttribute("aria-label", seat.id + (inSaved ? " 선택됨" : " 선택 중 · 확인 전") + " · 누르면 해제");
+          } else if (inSaved) {
+            btn.setAttribute("aria-pressed", "false");
+            btn.setAttribute("aria-label", seat.id + " 해제 선택됨 · 확인 전 · 누르면 되돌리기");
+          } else {
+            btn.setAttribute("aria-pressed", "false");
+            btn.setAttribute("aria-label", seat.id + " 선택");
+          }
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            // 편집 모드가 아니면 안내만 하고, 편집 모드에서는 최신 잠금을 확인한 뒤 임시 선택만 토글
+            toggleSeatDraft(r.id, seat.id);
+          });
         }
-        btn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          // 편집 모드가 아니면 안내만 하고, 편집 모드에서는 최신 잠금을 확인한 뒤 임시 선택만 토글
-          toggleSeatDraft(r.id, seat.id);
-        });
         z.appendChild(btn);
       });
       zonesEl.appendChild(z);
     });
     wrap.appendChild(zonesEl);
+
+    // 범례: 아주 연한 노란색=선택 가능 / 진한 녹색=확정(선택됨) / 회색+🔒=선택 불가
+    const legend = document.createElement("div");
+    legend.className = "seatmap-legend";
+    legend.setAttribute("aria-label", "자리 색 안내");
+    [
+      { cls: "", icon: "", text: "선택 가능" },
+      { cls: " is-sel", icon: "", text: "확정(선택됨)" },
+      { cls: " is-lock", icon: "🔒", text: "선택 불가" }
+    ].forEach(item => {
+      const span = document.createElement("span");
+      span.className = "seatmap-legend-item";
+      const sw = document.createElement("span");
+      sw.className = "seatmap-legend-swatch" + item.cls;
+      sw.setAttribute("aria-hidden", "true");
+      sw.textContent = item.icon;
+      span.appendChild(sw);
+      span.appendChild(document.createTextNode(item.text));
+      legend.appendChild(span);
+    });
+    wrap.appendChild(legend);
     return wrap;
   }
 
