@@ -537,15 +537,21 @@ input:focus, select:focus, textarea:focus {
   transition: transform 120ms ease-out, opacity 120ms ease-out;
 }
 .resv-row:active { transform: scale(.985); }
-/* 저녁 예약(16:00 이후)은 점심 예약과 바탕색을 다르게 — 은은한 라벤더/네이비 */
+/* 저녁 예약(16:00 이후)은 점심 예약과 바탕색을 다르게 — 분명한 보라/플럼 톤 */
 .resv-row.is-evening {
-  background: #E9EDFF;
-  box-shadow: inset 0 0 0 1px rgb(99 102 241 / .22);
+  background: #F3E8FF;
+  box-shadow: inset 0 0 0 1.5px #A78BFA;
+}
+.resv-row.is-evening .resv-staff {
+  color: #854D0E;
 }
 @media (prefers-color-scheme: dark) {
   .resv-row.is-evening {
-    background: #212A44;
-    box-shadow: inset 0 0 0 1px rgb(129 140 248 / .34);
+    background: #422C5C;
+    box-shadow: inset 0 0 0 1.5px #9B72D1;
+  }
+  .resv-row.is-evening .resv-staff {
+    color: #FDE047;
   }
 }
 .resv-row.is-cancel { opacity: .55; }
@@ -602,18 +608,18 @@ input:focus, select:focus, textarea:focus {
   font-weight: 600;
   color: var(--quiet);
 }
-/* 6명 이상 인원 배지 — 고정 좌석/메모와 같은 하늘색으로 통일 */
+/* 6명 이상 인원 배지 — 빨간색 강조 */
 .resv-pax.is-large {
-  color: #0369A1;
-  background: rgb(3 105 161 / .12);
+  color: #B91C1C;
+  background: rgb(220 38 38 / .12);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
 }
 @media (prefers-color-scheme: dark) {
   .resv-pax.is-large {
-    color: #7DD3FC;
-    background: rgb(125 211 252 / .16);
+    color: #FCA5A5;
+    background: rgb(248 113 113 / .20);
   }
 }
 .badge {
