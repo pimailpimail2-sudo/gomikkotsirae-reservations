@@ -822,6 +822,29 @@ input:focus, select:focus, textarea:focus {
     color: #99F6E4;
   }
 }
+/* 아직 자리를 하나도 고르지 않은 진행 중 예약의 '자리 선택' 버튼 — 빨간색으로 깜빡이며 움직임 */
+@keyframes seatEnterBlink {
+  0%, 100% {
+    background: #C81E1E;
+    border-color: #7F1D1D;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 0 rgb(220 38 38 / .70), 0 1px 3px rgb(127 29 29 / .50);
+    transform: scale(1);
+  }
+  50% {
+    background: #FEE2E2;
+    border-color: #DC2626;
+    color: #991B1B;
+    box-shadow: 0 0 0 4px rgb(220 38 38 / .30), 0 1px 3px rgb(153 27 27 / .25);
+    transform: scale(1.08);
+  }
+}
+.seat-enter.is-unassigned {
+  border-width: 1.5px;
+  font-weight: 900;
+  animation: seatEnterBlink .95s ease-in-out infinite;
+  will-change: transform, background-color;
+}
 /* 읽기 전용 잠금 상태: 자리 버튼은 누르는 느낌을 줄이고 선택이 바뀌지 않는다 */
 .seatmap.is-readonly .seat-btn:active { transform: none; }
 .seatmap-zones {
@@ -3112,7 +3135,10 @@ button.todo-tag {
       // 기본(잠금) 상태에서는 배정 자리 유무와 무관하게 '자리 선택' 버튼 하나 — 누구나 누를 수 있다
       const enterBtn = document.createElement("button");
       enterBtn.type = "button";
-      enterBtn.className = "seat-act seat-enter";
+      // 진행 중(confirmed)인데 저장된 자리가 비어 있으면 빨간 깜빡임으로 알린다.
+      // 완료(done)·취소(cancelled) 예약은 접힌 요약에서 펼쳤을 때도 깜빡이지 않는다.
+      const isUnassignedConfirmed = (r.status || "confirmed") === "confirmed" && savedTables.length === 0;
+      enterBtn.className = "seat-act seat-enter" + (isUnassignedConfirmed ? " is-unassigned" : "");
       enterBtn.textContent = "자리 선택";
       enterBtn.setAttribute("aria-label", (r.name || "예약자") + " 자리 선택 열기");
       enterBtn.addEventListener("click", (ev) => {
