@@ -76,10 +76,11 @@
     --staff-bg: rgb(148 163 184 / .18);
     --resv: #F472B6;
     --resv-bg: rgb(244 114 182 / .24);
-    /* 다크 모드에서도 선택 가능 자리는 아주 연한 초록 + 어두운 초록 글자(대비 8.3:1), 확정(진한 초록 #15803D)과 한눈에 구분, 잠김은 어두운 회색 */
-    --seat-bg: #DCFCE7;
-    --seat-border: #86EFAC;
-    --seat-text: #14532D;
+    /* 다크 모드(삼성 인터넷 강제 다크 포함)에서 선택 가능 자리 = 속 빈 윤곽선(투명 바탕 + 밝은 초록 테두리 + 밝은 글자),
+       확정(선택됨) = 진한 초록 꽉 찬 바탕 + 2px 흰 테두리 + ✓ — 색이 뒤집혀도 '빈 윤곽 vs 꽉 찬 ✓'로 구분되게 한다. 잠김은 어두운 회색 */
+    --seat-bg: transparent;
+    --seat-border: #6EE7B7;
+    --seat-text: #D1FAE5;
     --seat-sel: #15803D;
     --seat-sel-border: #166534;
     --seat-sel-pending: #166534;
@@ -919,22 +920,41 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
   transition: transform 100ms ease-out;
   -webkit-tap-highlight-color: transparent;
+  forced-color-adjust: none;
 }
 .seat-btn:active { transform: scale(.95); }
-/* 선택해서 확정된 자리(저장됨) — 진한 녹색 + 흰색 굵은 글자 */
+/* 선택해서 확정된 자리(저장됨) — 진한 녹색 꽉 찬 바탕 + 2px 흰 테두리 + ✓ + 흰색 900 굵은 글자.
+   색만이 아니라 모양(굵은 테두리)·표시(✓)·굵기로 확정 자리를 구분한다(강제 다크 모드에서 색이 뒤집혀도 유지). */
 .seat-btn.is-selected {
   background: var(--seat-sel);
-  border-color: var(--seat-sel-border);
+  border: 2px solid #FFFFFF;
   color: #FFFFFF;
   -webkit-text-fill-color: #FFFFFF;
-  box-shadow: 0 1px 2px rgb(21 128 61 / .35);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  padding: 0;
+  box-shadow: 0 0 0 1px var(--seat-sel-border), 0 1px 2px rgb(21 128 61 / .45);
 }
-/* 확인 전 임시 선택(저장 전) — 진한 녹색 계열 + 흰 점선 테두리로 '확인 전' 표시 */
+.seat-btn.is-selected::before,
+.seat-btn.is-pending::before {
+  content: "✓";
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  margin-right: 0.5px;
+  -webkit-text-fill-color: currentColor;
+}
+/* 확인 전 임시 선택(저장 전) — 진한 녹색 계열 + 흰 점선 테두리 + ✓로 '확인 전' 표시 */
 .seat-btn.is-pending {
   background: var(--seat-sel-pending);
   border: 1.5px dashed #FFFFFF;
   color: #FFFFFF;
   -webkit-text-fill-color: #FFFFFF;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  padding: 0;
   box-shadow: 0 0 0 1px var(--seat-sel-border);
 }
 /* 저장된 자리지만 임시로 해제해 둔 상태(확인 전) */
@@ -1004,10 +1024,19 @@ input:focus, select:focus, textarea:focus {
   font-size: 7.5px;
   line-height: 1;
   flex-shrink: 0;
+  forced-color-adjust: none;
 }
+/* 확정(선택됨) 범례 칸 — 자리 버튼(.seat-btn.is-selected)과 똑같이 꽉 찬 진초록 + 2px 흰 테두리 + ✓ */
 .seatmap-legend-swatch.is-sel {
+  width: 17px;
+  height: 13px;
   background: var(--seat-sel);
-  border-color: var(--seat-sel-border);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px var(--seat-sel-border);
+  color: #FFFFFF;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1;
 }
 .seatmap-legend-swatch.is-lock {
   background: var(--seat-lock-bg);
@@ -3408,7 +3437,7 @@ button.todo-tag {
     legend.setAttribute("aria-label", "자리 색 안내");
     [
       { cls: "", icon: "", text: "선택 가능" },
-      { cls: " is-sel", icon: "", text: "확정(선택됨)" },
+      { cls: " is-sel", icon: "✓", text: "확정(선택됨)" },
       { cls: " is-lock", icon: "🔒", text: "선택 불가" }
     ].forEach(item => {
       const span = document.createElement("span");
