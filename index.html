@@ -1195,13 +1195,13 @@ input:focus, select:focus, textarea:focus {
   align-items: flex-end;
   gap: 4px;
 }
-/* 카드 오른쪽 빠른 버튼 줄 — '완료' 옆에 '노쇼'가 나란히 선다 */
+/* 카드 오른쪽 빠른 버튼 줄 — '노쇼'(왼쪽)와 '완료'(오른쪽)를 여유 있게 띄워 나란히 선다(오터치 방지) */
 .resv-quick {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 12px;
 }
-.resv-quick .btn.small { padding: 0 10px; }
+.resv-quick .btn.small { padding: 0 9px; }
 .noshow-btn {
   background: rgb(127 29 29 / .12);
   color: #991B1B;
@@ -4445,7 +4445,7 @@ button.todo-tag {
         }
       });
       quickBar.appendChild(quickBtn);
-      // 일반 예약(네이버·전화) 예정 카드: '완료' 옆에 '노쇼' 1탭 — 확인 모달 뒤 status cancelled + [노쇼] 태그로 저장(자리 잠금 즉시 해제)
+      // 일반 예약(네이버·전화) 예정 카드: '왼쪽 노쇼 · 오른쪽 완료'(간격 12px) — 확인 모달 뒤 status cancelled + [노쇼] 태그로 저장(자리 잠금 즉시 해제)
       if (st === "confirmed" && !walkinRow) {
         const noshowBtn = document.createElement("button");
         noshowBtn.type = "button";
@@ -4467,7 +4467,7 @@ button.todo-tag {
             render();
           });
         });
-        quickBar.appendChild(noshowBtn);
+        quickBar.insertBefore(noshowBtn, quickBtn); // 왼쪽에 노쇼, 오른쪽에 완료
       }
       right.appendChild(quickBar);
 
