@@ -1267,7 +1267,7 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid #92400E;
   font-weight: 800;
   forced-color-adjust: none;
-  /* 워크인 버튼만 원래 크기(40px) 유지 — 말로 추가·+ 예약 추가는 35px 그대로 */
+  /* 워크인 버튼만 원래 크기(40px) 유지 — 말로 추가(32px) · + 예약 추가(29px)는 더 작게 */
   min-height: 40px;
   padding: 0 12px;
   font-size: 13px;
@@ -2098,7 +2098,8 @@ button.todo-tag {
 /* 음성 입력 */
 /* 하단 버튼 3개(워크인 · 말로 추가 · + 예약 추가)가 390px 폭에서도 한 줄에 들어가게 한다 */
 .fab-inner { gap: 6px; flex-wrap: nowrap; justify-content: center; align-items: center; }
-.voice-fab { padding: 0 9px; }
+.voice-fab { min-height: 32px; padding: 0 8px; font-size: 11.5px; }
+#addBtn { min-height: 29px; padding: 0 7px; font-size: 11px; }
 @media (min-width: 560px) {
   .fab-inner { justify-content: flex-end; }
 }
