@@ -3300,15 +3300,18 @@ button.todo-tag {
   // 모달을 history.go(-1)로 닫으면 브라우저가 그 이전 스크롤 위치를 되돌릴 수 있다.
   // 뒤로가기 처리(popstate)가 끝난 뒤(안 오면 최대 200ms 뒤) 이동을 실행해 이동한 위치가 유지되게 한다.
   function waitForHistoryBackThen(fn) {
-    let done = false;
-    const run = () => {
-      if (done) return;
-      done = true;
-      try { window.removeEventListener("popstate", run); } catch (e) {}
-      try { fn(); } catch (e) {}
+    let scheduled = false;
+    const schedule = (delay) => {
+      if (scheduled) return;
+      scheduled = true;
+      try { window.removeEventListener("popstate", onPop); } catch (e) {}
+      setTimeout(() => { try { fn(); } catch (e) {} }, delay);
     };
-    try { window.addEventListener("popstate", run); } catch (e) {}
-    setTimeout(run, 200);
+    // history.go(-1) 뒤 브라우저가 이전 스크롤 위치를 복원하느라 popstate 직후에 스크롤을 되돌릴 수 있다.
+    // 복원이 끝난 다음 박자에 이동해야 부드러운 스크롤이 취소되지 않는다(실측: popstate 직후 이동은 되돌려짐).
+    const onPop = () => schedule(120);
+    try { window.addEventListener("popstate", onPop); } catch (e) {}
+    setTimeout(() => schedule(0), 320); // popstate가 오지 않는 환경용
   }
   function closeWalkinThenJump(fn) {
     closeWalkin();
