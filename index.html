@@ -1473,6 +1473,51 @@ input:focus, select:focus, textarea:focus {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: var(--cancel); color: #FFFFFF; }
+/* '이동 ›' 가 붙은 토스트(편집 모드·워크인 시트)는 토스트 전체를 눌러 이동할 수 있다 (v=lockjump1) */
+.toast.has-action {
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: max-content;
+  max-width: min(94vw, 460px);
+}
+.toast .toast-action {
+  appearance: none;
+  flex: 0 0 auto;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 6px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  forced-color-adjust: none;
+}
+
+/* 잠긴 자리 탭 → 선점자 예약 카드로 이동했을 때 약 2.2초간 뚜렷하게 강조 (v=lockjump1) */
+@keyframes lockjumpPulse {
+  from { outline-color: #FBBF24; outline-offset: 1px; filter: drop-shadow(0 0 2px rgb(249 115 22 / .55)); }
+  to { outline-color: #F97316; outline-offset: 6px; filter: drop-shadow(0 0 12px rgb(249 115 22 / .95)); }
+}
+.resv-row.lockjump-hit {
+  position: relative;
+  z-index: 3;
+  outline: 4px solid #F97316;
+  outline-offset: 3px;
+  animation: lockjumpPulse .55s ease-in-out 4 alternate;
+  scroll-margin-top: 16px;
+  scroll-margin-bottom: 96px;
+}
+@media (prefers-color-scheme: dark) {
+  .resv-row.lockjump-hit { outline-color: #FBBF24; }
+}
 
 .cal-open-btn {
   min-height: 52px;
@@ -3062,8 +3107,10 @@ button.todo-tag {
         // 통합 워크인 행의 pax 는 '사람 수'가 아니라 자리 수라서 선점자 안내에는 인원을 붙이지 않는다
         const holderIsBoard = isWalkinBoardId(other.id) || Object.keys(parsedOther.walkinTimes || {}).length > 0;
         const holderPax = holderIsBoard ? 0 : (Number(other.pax) || 0);
-        const holder = { time: holderTime, name: other.name || (otherIsWalkin ? "워크인" : "예약자"), pax: holderPax };
-        if (!locks[t]) locks[t] = { time: holder.time, name: holder.name, pax: holder.pax, holders: [] };
+        // id·walkin·status 를 함께 담아 잠긴 자리를 누르면 선점자 예약 카드로 바로 이동할 수 있게 한다(v=lockjump1).
+        // 방문완료(done)라도 아직 퇴장하지 않았으면 잠금을 유지하므로 그 카드로도 이동한다.
+        const holder = { id: String(other.id), time: holderTime, name: other.name || (otherIsWalkin ? "워크인" : "예약자"), pax: holderPax, walkin: !!otherIsWalkin, status: otherStatus };
+        if (!locks[t]) locks[t] = { id: holder.id, time: holder.time, name: holder.name, pax: holder.pax, walkin: holder.walkin, status: holder.status, holders: [] };
         locks[t].holders.push(holder);
       });
     });
@@ -3071,8 +3118,8 @@ button.todo-tag {
   }
 
   // 잠긴 자리를 누르면 보여 줄 선점자 — "12:30 정나영(8명)" (겹치는 팀이 여럿이면 시간순으로 모두 나열)
-  function lockHolderSummary(lock) {
-    if (!lock) return "";
+  function sortedLockHolders(lock) {
+    if (!lock) return [];
     const raw = Array.isArray(lock.holders) && lock.holders.length ? lock.holders.slice() : [lock];
     raw.sort((a, b) => {
       const am = parseTimeMinutes(a.time);
@@ -3080,15 +3127,90 @@ button.todo-tag {
       const diff = (am === null ? 9999 : am) - (bm === null ? 9999 : bm);
       return diff || String(a.name || "").localeCompare(String(b.name || ""));
     });
-    return raw.map(h => String(h.time || "") + " " + (h.name || "예약자") + (Number(h.pax) > 0 ? "(" + Number(h.pax) + "명)" : "")).join(", ");
+    return raw;
+  }
+  function lockHolderSummary(lock) {
+    if (!lock) return "";
+    return sortedLockHolders(lock).map(h => String(h.time || "") + " " + (h.name || "예약자") + (Number(h.pax) > 0 ? "(" + Number(h.pax) + "명)" : "")).join(", ");
   }
   function lockInfoMessage(lock) {
     return "🔒 " + lockHolderSummary(lock) + " 예약이 사용 중이에요";
   }
-  // 잠긴 자리 안내: 선택·저장은 절대 하지 않고 토스트만 띄운다(DB 쓰기 없음)
-  function showLockInfo(lock) {
+
+  // ===== 잠긴 자리 탭 → 선점자 예약 카드로 바로 이동 (v=lockjump1) =====
+  // 토스트의 시간·이름과 같은 순서(가장 이른 팀)의 선점자 카드로 부드럽게 스크롤하고 약 2.2초 강조한다.
+  // 선점자가 워크인이면 예약 카드가 없으므로 워크인 자리 통합 시트를 연다. 선택·저장·DB 쓰기는 없다.
+  let lockJumpTimer = null;
+  const LOCK_JUMP_HIGHLIGHT_MS = 2300;
+
+  function clearLockJumpHighlight() {
+    if (lockJumpTimer) { clearTimeout(lockJumpTimer); lockJumpTimer = null; }
+    document.querySelectorAll(".resv-row.lockjump-hit").forEach(el => el.classList.remove("lockjump-hit"));
+  }
+
+  function findReservationRow(resvId) {
+    const id = String(resvId == null ? "" : resvId);
+    if (!id) return null;
+    const rows = document.querySelectorAll(".resv-row[data-resv-id]");
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute("data-resv-id") === id) return rows[i];
+    }
+    return null;
+  }
+
+  function highlightReservationRow(row) {
+    if (!row) return;
+    // 같은 카드로 다시 이동하면 강조 애니메이션을 처음부터 다시 시작한다
+    row.classList.remove("lockjump-hit");
+    void row.offsetWidth;
+    row.classList.add("lockjump-hit");
+    if (lockJumpTimer) clearTimeout(lockJumpTimer);
+    lockJumpTimer = setTimeout(() => {
+      row.classList.remove("lockjump-hit");
+      lockJumpTimer = null;
+    }, LOCK_JUMP_HIGHLIGHT_MS);
+  }
+
+  // 선점자 카드(또는 워크인 시트)로 이동. 이동했으면 true
+  function jumpToLockHolder(lock) {
+    if (!lock) return false;
+    const first = sortedLockHolders(lock)[0] || lock;
+    if (first.walkin) {
+      openWalkinSheet();
+      showToast(lockInfoMessage(lock) + " · 워크인 자리 시트를 열었어요", false, 4200);
+      return false;
+    }
+    const row = findReservationRow(first.id || lock.id);
+    if (!row) {
+      showToast(lockInfoMessage(lock) + " · 예약 카드를 찾지 못했어요", false, 4200);
+      return false;
+    }
+    clearLockJumpHighlight();
+    highlightReservationRow(row);
+    try { row.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { row.scrollIntoView(); }
+    return true;
+  }
+
+  // 잠긴 자리 안내: 선택·저장은 절대 하지 않는다(DB 쓰기 없음).
+  // opts.needTapToJump=true('자리 선택' 수정 모드·워크인 자리 시트)이면 작업 중인 선택을 지키기 위해
+  // 바로 이동하지 않고, 토스트의 '이동 ›'를 한 번 더 탭해야 이동한다.
+  // opts.beforeJump 는 '이동 ›'를 누른 순간 이동 전에 실행한다(워크인 시트 닫기).
+  function showLockInfo(lock, opts) {
     if (!lock) return;
+    const o = opts || {};
+    if (o.needTapToJump) {
+      showToast(lockInfoMessage(lock), false, 5200, {
+        label: "이동 ›",
+        ariaLabel: lockHolderSummary(lock) + " 예약 카드로 이동",
+        onTap: () => {
+          if (typeof o.beforeJump === "function") { try { o.beforeJump(); } catch (e) {} }
+          jumpToLockHolder(lock);
+        }
+      });
+      return;
+    }
     showToast(lockInfoMessage(lock), false, 4200);
+    jumpToLockHolder(lock);
   }
 
   // ===== 자리 선택 임시 상태(draft) =====
@@ -3156,8 +3278,8 @@ button.todo-tag {
     const has = tables.indexOf(tableId) >= 0;
     if (!has) {
       const lock = computeSeatLocks(cur, all)[tableId];
-      // 잠긴 자리는 절대 선택하지 않고, 누가 선점 중인지 바로 알려 준다
-      if (lock) { showLockInfo(lock); return; }
+      // 잠긴 자리는 절대 선택하지 않고, 누가 선점 중인지 바로 알려 준다(수정 중 선택을 지키도록 '이동 ›' 탭 시 이동)
+      if (lock) { showLockInfo(lock, { needTapToJump: true }); return; }
       tables.push(tableId);
     } else {
       tables = tables.filter(t => t !== tableId);
@@ -3288,13 +3410,52 @@ button.todo-tag {
     syncBadge.dataset.state = state;
     syncText.textContent = text || (state === "live" ? "실시간 동기화 중" : state === "error" ? "연결 끊김 · 자동 재연결" : "연결 중…");
   }
-  function showToast(msg, isError, durationMs) {
+  let toastAction = null; // 토스트를 누르면 실행할 동작('이동 ›' 토스트에서만 사용, v=lockjump1)
+  function hideToast() {
     if (!toastEl) return;
-    toastEl.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastAction = null;
+    toastEl.classList.remove("show");
+  }
+  function showToast(msg, isError, durationMs, action) {
+    if (!toastEl) return;
+    toastEl.textContent = "";
+    toastEl.classList.remove("has-action");
+    toastAction = null;
     toastEl.classList.toggle("error", !!isError);
+    if (action && typeof action.onTap === "function") {
+      const txt = document.createElement("span");
+      txt.className = "toast-msg";
+      txt.textContent = msg;
+      const act = document.createElement("button");
+      act.type = "button";
+      act.className = "toast-action";
+      act.textContent = action.label || "이동 ›";
+      act.setAttribute("aria-label", action.ariaLabel || act.textContent);
+      toastEl.appendChild(txt);
+      toastEl.appendChild(act);
+      toastEl.classList.add("has-action");
+      toastAction = action.onTap;
+    } else {
+      toastEl.textContent = msg;
+    }
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), Number(durationMs) > 0 ? Number(durationMs) : 3400);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove("show");
+      toastAction = null;
+    }, Number(durationMs) > 0 ? Number(durationMs) : 3400);
+  }
+  if (toastEl) {
+    // '이동 ›' 토스트는 토스트 전체(또는 버튼)를 탭하면 한 번만 실행하고 닫는다
+    toastEl.addEventListener("click", (ev) => {
+      if (typeof toastAction !== "function") return;
+      ev.stopPropagation();
+      const run = toastAction;
+      hideToast();
+      run();
+    });
   }
 
   function fromDb(row) {
@@ -4054,7 +4215,8 @@ button.todo-tag {
             const allNow = loadAll();
             const curNow = allNow.find(x => String(x.id) === String(r.id));
             const latest = curNow ? computeSeatLocks(curNow, allNow)[seat.id] : null;
-            showLockInfo(latest || lock);
+            // 읽기 전용이면 바로 선점자 카드로 이동, '자리 선택' 수정 중이면 토스트의 '이동 ›'를 한 번 더 탭해야 이동
+            showLockInfo(latest || lock, { needTapToJump: editing });
           });
         } else {
           if (!editing) {
@@ -4229,6 +4391,7 @@ button.todo-tag {
       const parsedStaff = parseStaffMemo(r.staffMemo);
       const noshowRow = isNoshow(r); // 취소(cancelled) + [노쇼] 태그
       row.className = "resv-row" + (isLunch ? " is-lunch" : isEvening ? " is-evening" : "") + (st === "done" ? " is-done" : st === "cancelled" ? (noshowRow ? " is-noshow" : " is-cancel") : "");
+      row.dataset.resvId = String(r.id); // 잠긴 자리 탭 시 선점자 카드를 정확히 찾기 위한 id (v=lockjump1)
 
       const timeEl = document.createElement("div");
       timeEl.className = "resv-time";
@@ -4965,7 +5128,8 @@ button.todo-tag {
             ev.stopPropagation();
             // 최신 예약 기준으로 다시 확인해 안내만 한다(선택·저장 없음)
             const latest = walkinLocksAt(nowHHMM())[seat.id];
-            showLockInfo(latest || lock);
+            // 워크인 시트는 작업 중인 착석 선택을 지키도록 토스트의 '이동 ›'를 한 번 더 탭하면 시트를 닫고 이동한다
+            showLockInfo(latest || lock, { needTapToJump: true, beforeJump: closeWalkin });
           });
         } else {
           btn.setAttribute("aria-pressed", "false");
@@ -4991,7 +5155,7 @@ button.todo-tag {
     } else {
       const t = nowHHMM();
       const lock = walkinLocksAt(t)[seatId];
-      if (lock) { showLockInfo(lock); return; }
+      if (lock) { showLockInfo(lock, { needTapToJump: true, beforeJump: closeWalkin }); return; }
       walkinDraftSeats.push(seatId);
       walkinDraftTimes[seatId] = t;
     }
