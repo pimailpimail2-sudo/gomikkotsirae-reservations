@@ -567,7 +567,20 @@ input:focus, select:focus, textarea:focus {
   }
 }
 .resv-row.is-cancel { opacity: .55; }
-/* 완료 카드는 바탕·내용을 흐리게 보이되, 퇴석·예정으로 같은 동작 버튼은 그 위(z-index:1)에 또렷하게 둔다.
+/* 노쇼 카드: 취소처럼 흐리게 하되 '노쇼' 배지와 '복구' 버튼은 또렷하게(z-index:1) — 완료 카드와 같은 방식 */
+.resv-row.is-noshow { position: relative; }
+.resv-row.is-noshow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--card);
+  opacity: .45;
+  pointer-events: none;
+  z-index: 0;
+}
+.resv-row.is-noshow .resv-right { position: relative; z-index: 1; }
+/* 완료 카드는 바탕·내용을 흐리게 보이되, 퇴장·예정으로 같은 동작 버튼은 그 위(z-index:1)에 또렷하게 둔다.
    ::before 가 카드 바탕색(var(--card))을 50%로 덮는 방식이라 기존 opacity:.5 와 같은 흐림 효과를 낸다. */
 .resv-row.is-done {
   position: relative;
@@ -664,7 +677,20 @@ input:focus, select:focus, textarea:focus {
 }
 .badge.done { background: var(--naver-bg); color: var(--done); }
 .badge.cancel { background: rgb(220 38 38 / .12); color: var(--cancel); }
-/* 퇴석됨 배지 — 완료 카드의 흐림 위에 또렷하게(라이트/다크 모두 구분되는 남보라) */
+/* 노쇼 배지 — 일반 '취소'(연한 빨강)와 구분되는 짙은 빨강 바탕 + 흰 글자, 라이트/다크 모두 또렷하게 */
+.badge.noshow {
+  position: relative;
+  z-index: 1;
+  background: #7F1D1D;
+  color: #FFFFFF;
+  border: 1px solid #7F1D1D;
+  font-weight: 800;
+  forced-color-adjust: none;
+}
+@media (prefers-color-scheme: dark) {
+  .badge.noshow { background: #FCA5A5; color: #450A0A; border-color: #FECACA; }
+}
+/* 퇴장됨 배지 — 완료 카드의 흐림 위에 또렷하게(라이트/다크 모두 구분되는 남보라) */
 .badge.departed {
   position: relative;
   z-index: 1;
@@ -1113,7 +1139,7 @@ input:focus, select:focus, textarea:focus {
   gap: 6px;
   flex-shrink: 0;
 }
-/* 완료 카드의 퇴석 버튼: 완료 카드 흐림 위에 또렷하게 보이도록 z-index:1 */
+/* 완료 카드의 퇴장 버튼: 완료 카드 흐림 위에 또렷하게 보이도록 z-index:1 */
 .resv-row.is-done .seat-summary {
   position: relative;
   z-index: 1;
@@ -1168,6 +1194,27 @@ input:focus, select:focus, textarea:focus {
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
+}
+/* 카드 오른쪽 빠른 버튼 줄 — '완료' 옆에 '노쇼'가 나란히 선다 */
+.resv-quick {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.resv-quick .btn.small { padding: 0 10px; }
+.noshow-btn {
+  background: rgb(127 29 29 / .12);
+  color: #991B1B;
+  font-weight: 700;
+  forced-color-adjust: none;
+}
+.noshow-btn:active { background: rgb(127 29 29 / .22); }
+@media (prefers-color-scheme: dark) {
+  .noshow-btn {
+    background: rgb(252 165 165 / .18);
+    color: #FECACA;
+  }
+  .noshow-btn:active { background: rgb(252 165 165 / .30); }
 }
 
 .empty {
@@ -2169,7 +2216,7 @@ button.todo-tag {
     border-color: #FBBF24;
   }
 }
-/* 진행 중(예정) 워크인 카드 하단의 1탭 '🚪 퇴석' 줄 */
+/* 진행 중(예정) 워크인 카드 하단의 1탭 '🚪 퇴장' 줄 */
 .walkin-footer {
   grid-column: 1 / -1;
   display: flex;
@@ -2653,7 +2700,7 @@ button.todo-tag {
     </div>
 
     <div class="walkin-summary">
-      <div class="walkin-summary-main" id="walkinSummaryText">워크인 0자리</div>
+      <div class="walkin-summary-main" id="walkinSummaryText">남은 자리 · …</div>
       <div class="walkin-delta" id="walkinDeltaText">변경 없음</div>
     </div>
 
@@ -2806,15 +2853,18 @@ button.todo-tag {
   }
 
   // staffMemo -> { tables: [유효한 자리 id…], text: 접두사를 뺀 나머지 원문,
-  //               departed: 퇴석 처리 여부, departedAt: 퇴석 시각("HH:MM") 또는 null,
+  //               departed: 퇴장 처리 여부, departedAt: 퇴장 시각("HH:MM") 또는 null,
+  //               noshow: 노쇼 여부(status cancelled + [노쇼] 태그),
   //               walkinTimes: { 자리: "HH:MM" } (워크인 통합 행의 자리별 착석 시각) }
-  // 구조화 태그는 앞쪽에 "[자리:룸1,룸2] [워크인시각:룸1=13:12] [퇴석:12:15] " 순서로 붙고, 직원 메모 원문(text)에는 드러나지 않는다.
-  // [퇴석] / [퇴석:HH:MM] 둘 다 읽으며, DB 컬럼 변경 없이 staffMemo 안에서 모든 기기가 그대로 동기화된다.
+  // 구조화 태그는 앞쪽에 "[자리:룸1,룸2] [워크인시각:룸1=13:12] [노쇼] [퇴석:12:15] " 순서로 붙고, 직원 메모 원문(text)에는 드러나지 않는다.
+  // 저장 태그는 기존 형식([퇴석] / [퇴석:HH:MM]) 그대로 쓰고, 화면 표시는 "퇴장"이다.
+  // [퇴석]·[퇴장] 과 [퇴석:HH:MM]·[퇴장:HH:MM] 을 모두 읽으며, DB 컬럼 변경 없이 staffMemo 안에서 모든 기기가 그대로 동기화된다.
   function parseStaffMemo(raw) {
     let s = String(raw == null ? "" : raw);
     const found = [];
     let departed = false;
     let departedAt = null;
+    let noshow = false;
     const walkinTimes = {};
     let m;
     // 앞쪽의 구조화 태그를 순서와 무관하게 떼어 낸다(옛 "[자리:..] " 형식 그대로 읽힘)
@@ -2832,7 +2882,9 @@ button.todo-tag {
       if (m) { s = s.slice(m[0].length); continue; }
       m = s.match(/^\[워크인시각:([^\]]*)\]\s*/);
       if (m) { Object.assign(walkinTimes, parseWalkinTimes(m[1])); s = s.slice(m[0].length); continue; }
-      m = s.match(/^\[퇴석(?::([^\]]*))?\]\s*/);
+      m = s.match(/^\[노쇼\]\s*/);
+      if (m) { noshow = true; s = s.slice(m[0].length); continue; }
+      m = s.match(/^\[(?:퇴석|퇴장)(?::([^\]]*))?\]\s*/);
       if (m) {
         departed = true;
         const tm = String(m[1] || "").trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -2842,10 +2894,10 @@ button.todo-tag {
       }
       break;
     }
-    // 본문 중간에 섞여 들어온 [퇴석] 태그도 상태로 읽고 원문에서는 지운다
+    // 본문 중간에 섞여 들어온 [퇴석]·[퇴장] 태그도 상태로 읽고 원문에서는 지운다
     let body = s;
-    if (/\[퇴석(?::[^\]]*)?\]/.test(body)) {
-      body = body.replace(/\s*\[퇴석(?::([^\]]*))?\]/g, (all, at) => {
+    if (/\[(?:퇴석|퇴장)(?::[^\]]*)?\]/.test(body)) {
+      body = body.replace(/\s*\[(?:퇴석|퇴장)(?::([^\]]*))?\]/g, (all, at) => {
         if (!departed) {
           departed = true;
           const tm = String(at || "").trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -2853,6 +2905,11 @@ button.todo-tag {
         }
         return "";
       }).trim();
+    }
+    // 본문 중간에 섞여 들어온 [노쇼] 태그도 노쇼 상태로 읽고 원문에서는 지운다(옛 캐시 화면이 본문에 남긴 경우 포함)
+    if (/\[노쇼\]/.test(body)) {
+      noshow = true;
+      body = body.replace(/\s*\[노쇼\]/g, "").trim();
     }
     if (/\[워크인\]/.test(body)) body = body.replace(/\s*\[워크인\]/g, "").trim();
     // 본문 중간에 섞여 들어온 [워크인시각:...] 태그도 시각 정보로 읽고 원문에서는 지운다
@@ -2862,16 +2919,19 @@ button.todo-tag {
         return "";
       }).trim();
     }
-    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: body, departed: departed, departedAt: departedAt, walkinTimes: walkinTimes };
+    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: body, departed: departed, departedAt: departedAt, noshow: noshow, walkinTimes: walkinTimes };
   }
 
-  // tables: 자리 id 배열 · text: 직원 메모 원문 · departed/departedAt: 기존 퇴석 상태(호출부에서 보존)
+  // tables: 자리 id 배열 · text: 직원 메모 원문 · departed/departedAt: 기존 퇴장 상태(호출부에서 보존)
   // walkinTimes: 워크인 통합 행의 자리별 착석 시각 { 자리: "HH:MM" } — 있으면 [워크인시각:...] 태그로 함께 저장
-  function composeStaffMemo(tables, text, departed, departedAt, walkinTimes) {
+  // noshow: 노쇼 여부 — true 면 [노쇼] 태그를 붙인다(status 는 cancelled, DB 스키마·CHECK 제약 변경 없음 · 메모 원문에는 숨김)
+  function composeStaffMemo(tables, text, departed, departedAt, walkinTimes, noshow) {
     const list = SEAT_ORDER.filter(t => (tables || []).indexOf(t) >= 0);
     let body = String(text == null ? "" : text);
-    // 원문에 섞여 들어온 [퇴석] 태그는 상태 인자로만 다시 붙이도록 본문에서 지운다
-    if (/\[퇴석(?::[^\]]*)?\]/.test(body)) body = body.replace(/\s*\[퇴석(?::[^\]]*)?\]/g, "").trim();
+    // 원문에 섞여 들어온 [퇴석]·[퇴장] 태그는 상태 인자로만 다시 붙이도록 본문에서 지운다
+    if (/\[(?:퇴석|퇴장)(?::[^\]]*)?\]/.test(body)) body = body.replace(/\s*\[(?:퇴석|퇴장)(?::[^\]]*)?\]/g, "").trim();
+    // 원문에 섞여 들어온 [노쇼] 태그도 상태 인자로만 다시 붙이도록 본문에서 지운다
+    if (/\[노쇼\]/.test(body)) body = body.replace(/\s*\[노쇼\]/g, "").trim();
     if (/\[워크인시각:[^\]]*\]/.test(body)) body = body.replace(/\s*\[워크인시각:[^\]]*\]/g, "").trim();
     const tags = [];
     if (list.length) tags.push("[자리:" + list.join(",") + "]");
@@ -2882,12 +2942,22 @@ button.todo-tag {
       }).filter(Boolean);
       if (wt.length) tags.push("[워크인시각:" + wt.join(",") + "]");
     }
+    if (noshow) tags.push("[노쇼]");
     if (departed) {
+      // 저장 태그는 기존 형식([퇴석] / [퇴석:HH:MM]) 그대로 유지 — 이미 저장된 값·옛 캐시 화면과 호환, 화면 표시만 "퇴장"
       const tm = String(departedAt || "").trim().match(/^(\d{1,2}):(\d{2})$/);
       tags.push(tm && Number(tm[1]) <= 24 && Number(tm[2]) <= 59 ? "[퇴석:" + pad(Number(tm[1])) + ":" + tm[2] + "]" : "[퇴석]");
     }
     if (!tags.length) return body;
     return tags.join(" ") + (body ? " " + body : "");
+  }
+
+  // 노쇼 — status 는 기존 취소와 같은 "cancelled" 로 두고, staffMemo 의 [노쇼] 태그로 구분한다(DB 스키마·CHECK 제약 변경 없음).
+  function hasNoshowTag(staffMemo) {
+    return parseStaffMemo(staffMemo).noshow;
+  }
+  function isNoshow(r) {
+    return !!r && (r.status || "confirmed") === "cancelled" && hasNoshowTag(r.staffMemo);
   }
 
   function parseTimeMinutes(value) {
@@ -3011,7 +3081,7 @@ button.todo-tag {
       const otherStatus = other.status || "confirmed";
       if (otherStatus === "cancelled") return;
       const parsedOther = parseStaffMemo(other.staffMemo);
-      // 이용 완료(done)된 예약이 '퇴석' 처리됐으면 그 자리는 90분이 지나지 않아도 바로 잠금 해제한다
+      // 이용 완료(done)된 예약이 '퇴장' 처리됐으면 그 자리는 90분이 지나지 않아도 바로 잠금 해제한다
       if (otherStatus === "done" && parsedOther.departed) return;
       const oMin = parseTimeMinutes(other.time);
       if (oMin === null && !Object.keys(parsedOther.walkinTimes || {}).length) return;
@@ -3170,8 +3240,8 @@ button.todo-tag {
       return;
     }
     const next = Object.assign({}, cur, {
-      // 자리만 바꿀 때도 기존 퇴석 상태([퇴석])는 그대로 보존한다
-      staffMemo: composeStaffMemo(tables, parsed.text, parsed.departed, parsed.departedAt, parsed.walkinTimes),
+      // 자리만 바꿀 때도 기존 퇴장·노쇼 상태([퇴석]·[노쇼] 저장 태그)는 그대로 보존한다
+      staffMemo: composeStaffMemo(tables, parsed.text, parsed.departed, parsed.departedAt, parsed.walkinTimes, parsed.noshow),
       updatedAt: Date.now()
     });
     seatDrafts.delete(key);
@@ -3181,13 +3251,13 @@ button.todo-tag {
     showToast("자리 저장됨 · " + (tables.length ? tables.join(", ") : "배정 없음"));
   }
 
-  // ===== 퇴석(조기 퇴실) — staffMemo 의 "[퇴석:HH:MM]" 태그로 저장 (DB 컬럼 변경 없음) =====
+  // ===== 퇴장(조기 퇴실) — staffMemo 의 "[퇴석:HH:MM]" 태그로 저장 (DB 컬럼 변경 없음 · 화면 표시는 "퇴장") =====
   function nowHHMM() {
     const d = new Date();
     return pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
-  // 이용 완료된 예약을 퇴석 처리(그 자리 90분 잠금 즉시 해제)하거나 1탭으로 되돌린다
+  // 이용 완료된 예약을 퇴장 처리(그 자리 90분 잠금 즉시 해제)하거나 1탭으로 되돌린다
   function setDeparted(revId, nextDeparted) {
     const all = loadAll();
     const cur = all.find(x => String(x.id) === String(revId));
@@ -3195,29 +3265,29 @@ button.todo-tag {
     const st = cur.status || "confirmed";
     const walkin = isWalkin(cur);
     if (nextDeparted && st !== "done") {
-      showToast("방문완료된 예약만 퇴석 처리할 수 있어요", true);
+      showToast("방문완료된 예약만 퇴장 처리할 수 있어요", true);
       return;
     }
     const parsed = parseStaffMemo(cur.staffMemo);
     const patch = {
-      staffMemo: composeStaffMemo(parsed.tables, parsed.text, !!nextDeparted, nextDeparted ? nowHHMM() : null, parsed.walkinTimes),
+      staffMemo: composeStaffMemo(parsed.tables, parsed.text, !!nextDeparted, nextDeparted ? nowHHMM() : null, parsed.walkinTimes, parsed.noshow),
       updatedAt: Date.now()
     };
-    // 워크인 카드의 '퇴석 취소'는 앉아 있던 예정 상태로 1탭 원복한다
+    // 워크인 카드의 '퇴장 취소'는 앉아 있던 예정 상태로 1탭 원복한다
     if (!nextDeparted && walkin && st === "done") patch.status = "confirmed";
     const next = Object.assign({}, cur, patch);
     saveOne(next);
     render();
     if (nextDeparted) {
       showToast(parsed.tables.length
-        ? "퇴석 처리됨 · " + parsed.tables.join("·") + "번 자리 잠금이 풀렸어요"
-        : "퇴석 처리됨 · 자리 잠금이 바로 풀렸어요");
+        ? "퇴장 처리됨 · " + parsed.tables.join("·") + "번 자리 잠금이 풀렸어요"
+        : "퇴장 처리됨 · 자리 잠금이 바로 풀렸어요");
     } else {
-      showToast("퇴석 취소됨 · 90분 잠금이 다시 적용돼요");
+      showToast("퇴장 취소됨 · 90분 잠금이 다시 적용돼요");
     }
   }
 
-  // 워크인은 이미 앉아 있는 손님이라 예정(confirmed) 상태에서도 1탭으로 바로 퇴석(완료 + [퇴석:HH:MM]) 처리한다
+  // 워크인은 이미 앉아 있는 손님이라 예정(confirmed) 상태에서도 1탭으로 바로 퇴장(완료 + [퇴석:HH:MM]) 처리한다
   function departWalkin(revId) {
     const all = loadAll();
     const cur = all.find(x => String(x.id) === String(revId));
@@ -3226,14 +3296,14 @@ button.todo-tag {
     const parsed = parseStaffMemo(cur.staffMemo);
     const next = Object.assign({}, cur, {
       status: "done",
-      staffMemo: composeStaffMemo(parsed.tables, parsed.text, true, nowHHMM(), parsed.walkinTimes),
+      staffMemo: composeStaffMemo(parsed.tables, parsed.text, true, nowHHMM(), parsed.walkinTimes, parsed.noshow),
       updatedAt: Date.now()
     });
     saveOne(next);
     render();
     showToast(parsed.tables.length
-      ? "퇴석 처리됨 · " + parsed.tables.join("·") + "번 자리 잠금이 풀렸어요"
-      : "퇴석 처리됨 · 자리 잠금이 바로 풀렸어요");
+      ? "퇴장 처리됨 · " + parsed.tables.join("·") + "번 자리 잠금이 풀렸어요"
+      : "퇴장 처리됨 · 자리 잠금이 바로 풀렸어요");
   }
 
   const DATA_URL = "data/reservations.json";
@@ -4197,8 +4267,9 @@ button.todo-tag {
       const rowMin = parseTimeMinutes(r.time);
       const isLunch = rowMin !== null && rowMin < 16 * 60;
       const isEvening = rowMin !== null && rowMin >= 16 * 60;
-      row.className = "resv-row" + (isLunch ? " is-lunch" : isEvening ? " is-evening" : "") + (st === "done" ? " is-done" : st === "cancelled" ? " is-cancel" : "");
       const parsedStaff = parseStaffMemo(r.staffMemo);
+      const noshowRow = isNoshow(r); // 취소(cancelled) + [노쇼] 태그
+      row.className = "resv-row" + (isLunch ? " is-lunch" : isEvening ? " is-evening" : "") + (st === "done" ? " is-done" : st === "cancelled" ? (noshowRow ? " is-noshow" : " is-cancel") : "");
 
       const timeEl = document.createElement("div");
       timeEl.className = "resv-time";
@@ -4247,8 +4318,13 @@ button.todo-tag {
         topLine.appendChild(sb);
       } else if (st === "cancelled") {
         const sb = document.createElement("span");
-        sb.className = "badge cancel";
-        sb.textContent = "취소";
+        if (noshowRow) {
+          sb.className = "badge noshow";
+          sb.textContent = "노쇼";
+        } else {
+          sb.className = "badge cancel";
+          sb.textContent = "취소";
+        }
         topLine.appendChild(sb);
       }
 
@@ -4261,11 +4337,11 @@ button.todo-tag {
         topLine.appendChild(seatBadge);
       }
 
-      // 퇴석된 완료 카드: 조용한 배지(시각이 있으면 "퇴석 12:15", 없으면 "퇴석됨")
+      // 퇴장된 완료 카드: 조용한 배지(시각이 있으면 "퇴장 12:15", 없으면 "퇴장됨")
       if (st === "done" && parsedStaff.departed) {
         const departBadge = document.createElement("span");
         departBadge.className = "badge departed";
-        departBadge.textContent = parsedStaff.departedAt ? ("퇴석 " + parsedStaff.departedAt) : "퇴석됨";
+        departBadge.textContent = parsedStaff.departedAt ? ("퇴장 " + parsedStaff.departedAt) : "퇴장됨";
         topLine.appendChild(departBadge);
       }
 
@@ -4332,6 +4408,8 @@ button.todo-tag {
 
       const right = document.createElement("div");
       right.className = "resv-right";
+      const quickBar = document.createElement("div");
+      quickBar.className = "resv-quick";
       const quickBtn = document.createElement("button");
       quickBtn.type = "button";
       quickBtn.className = "btn small";
@@ -4342,29 +4420,56 @@ button.todo-tag {
         const desc = fmtShortDate(r.date) + " " + r.time + " · " + (r.name || "예약자") + " · " + (Number(r.pax) || 0) + "명";
         if (nextStatus === "done") {
           askDoneConfirm("완료 처리할까요?", desc + "\n방문 완료로 표시됩니다.", "완료 처리", () => {
-            // 새로 완료 처리할 때는 옛 퇴석 태그가 남아 있지 않게 정리한다
+            // 새로 완료 처리할 때는 옛 퇴장·노쇼 태그가 남아 있지 않게 정리한다
             const qp = parseStaffMemo(r.staffMemo);
             saveOne(Object.assign({}, r, {
               status: "done",
-              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null, qp.walkinTimes) : r.staffMemo,
+              staffMemo: (qp.departed || qp.noshow) ? composeStaffMemo(qp.tables, qp.text, false, null, qp.walkinTimes, false) : r.staffMemo,
               updatedAt: Date.now()
             }));
             render();
           });
         } else {
-          askDoneConfirm("예정 상태로 되돌릴까요?", desc + "\n다시 방문 예정으로 표시됩니다.", "되돌리기", () => {
-            // 예정으로 되돌리면 퇴석 상태도 함께 풀어 90분 잠금이 다시 적용되게 한다
+          askDoneConfirm("예정 상태로 되돌릴까요?", desc + (noshowRow
+            ? "\n노쇼 표시를 지우고 다시 방문 예정으로 표시됩니다."
+            : "\n다시 방문 예정으로 표시됩니다."), "되돌리기", () => {
+            // 예정으로 되돌리면 퇴장·노쇼 상태도 함께 풀어 90분 잠금이 다시 적용되게 한다
             const qp = parseStaffMemo(r.staffMemo);
             saveOne(Object.assign({}, r, {
               status: "confirmed",
-              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null, qp.walkinTimes) : r.staffMemo,
+              staffMemo: (qp.departed || qp.noshow) ? composeStaffMemo(qp.tables, qp.text, false, null, qp.walkinTimes, false) : r.staffMemo,
               updatedAt: Date.now()
             }));
             render();
           });
         }
       });
-      right.appendChild(quickBtn);
+      quickBar.appendChild(quickBtn);
+      // 일반 예약(네이버·전화) 예정 카드: '완료' 옆에 '노쇼' 1탭 — 확인 모달 뒤 status cancelled + [노쇼] 태그로 저장(자리 잠금 즉시 해제)
+      if (st === "confirmed" && !walkinRow) {
+        const noshowBtn = document.createElement("button");
+        noshowBtn.type = "button";
+        noshowBtn.className = "btn small noshow-btn";
+        noshowBtn.textContent = "노쇼";
+        noshowBtn.setAttribute("aria-label", (r.name || "예약자") + "님 예약 노쇼 처리");
+        noshowBtn.title = "노쇼로 표시하고 자리 잠금을 풀어 줍니다";
+        noshowBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const ndesc = fmtShortDate(r.date) + " " + r.time + " · " + (r.name || "예약자") + " · " + (Number(r.pax) || 0) + "명";
+          askDoneConfirm((r.name || "예약자") + "님 예약을 노쇼 처리할까요?", ndesc + "\n자리 잠금이 풀립니다.", "노쇼 처리", () => {
+            const q = parseStaffMemo(r.staffMemo);
+            saveOne(Object.assign({}, r, {
+              status: "cancelled",
+              staffMemo: composeStaffMemo(q.tables, q.text, false, null, q.walkinTimes, true),
+              updatedAt: Date.now()
+            }));
+            showToast("노쇼 처리됨 · 자리 잠금이 풀렸어요");
+            render();
+          });
+        });
+        quickBar.appendChild(noshowBtn);
+      }
+      right.appendChild(quickBar);
 
       row.appendChild(timeEl);
       row.appendChild(main);
@@ -4373,7 +4478,7 @@ button.todo-tag {
       if (st === "confirmed") {
         // 진행 중인 예약 카드: 아래에 바로 자리 선택 배치도를 펼쳐 보여 줌
         row.appendChild(buildSeatmapEl(r, all, parsedStaff));
-        // 워크인은 이미 앉아 있으므로 예정 상태에서도 1탭 '🚪 퇴석'(완료 + 잠금 즉시 해제) 버튼을 바로 노출
+        // 워크인은 이미 앉아 있으므로 예정 상태에서도 1탭 '🚪 퇴장'(완료 + 잠금 즉시 해제) 버튼을 바로 노출
         if (walkinRow) {
           const wfoot = document.createElement("div");
           wfoot.className = "walkin-footer";
@@ -4381,9 +4486,9 @@ button.todo-tag {
           const wDepartBtn = document.createElement("button");
           wDepartBtn.type = "button";
           wDepartBtn.className = "seat-toggle depart-btn is-depart walkin-depart-btn";
-          wDepartBtn.textContent = "🚪 퇴석";
-          wDepartBtn.setAttribute("aria-label", "워크인 퇴석 처리 · 이 자리 잠금 바로 해제");
-          wDepartBtn.title = "퇴석 처리하고 이 자리를 바로 다시 열어 줍니다";
+          wDepartBtn.textContent = "🚪 퇴장";
+          wDepartBtn.setAttribute("aria-label", "워크인 퇴장 처리 · 이 자리 잠금 바로 해제");
+          wDepartBtn.title = "퇴장 처리하고 이 자리를 바로 다시 열어 줍니다";
           wDepartBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             departWalkin(r.id);
@@ -4406,18 +4511,18 @@ button.todo-tag {
         toggleBtn.className = "seat-toggle";
         const summaryActions = document.createElement("div");
         summaryActions.className = "seat-summary-actions";
-        // 완료(done) 카드에만: 1탭 '퇴석'(자리 잠금 즉시 해제) ↔ '퇴석 취소'(90분 잠금 복원), 직원·사장님 모두 가능
+        // 완료(done) 카드에만: 1탭 '퇴장'(자리 잠금 즉시 해제) ↔ '퇴장 취소'(90분 잠금 복원), 직원·사장님 모두 가능
         if (st === "done") {
           const departBtn = document.createElement("button");
           departBtn.type = "button";
           departBtn.className = "seat-toggle depart-btn " + (parsedStaff.departed ? "is-undepart" : "is-depart");
-          departBtn.textContent = parsedStaff.departed ? "퇴석 취소" : "🚪 퇴석";
+          departBtn.textContent = parsedStaff.departed ? "퇴장 취소" : "🚪 퇴장";
           departBtn.setAttribute("aria-label", (r.name || "예약자") + (parsedStaff.departed
-            ? " 퇴석 취소 · 이 자리 90분 잠금 다시 적용"
-            : " 퇴석 처리 · 이 자리 잠금 바로 해제"));
+            ? " 퇴장 취소 · 이 자리 90분 잠금 다시 적용"
+            : " 퇴장 처리 · 이 자리 잠금 바로 해제"));
           departBtn.title = parsedStaff.departed
-            ? "퇴석을 취소하고 90분 잠금을 되돌립니다"
-            : "퇴석 처리하고 이 자리를 바로 다시 열어 줍니다";
+            ? "퇴장을 취소하고 90분 잠금을 되돌립니다"
+            : "퇴장 처리하고 이 자리를 바로 다시 열어 줍니다";
           departBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             setDeparted(r.id, !parsedStaff.departed);
@@ -4790,7 +4895,7 @@ button.todo-tag {
   //   staffMemo: "[자리:룸6,9-2] [워크인시각:룸6=13:12,9-2=13:11]"
   // DB 컬럼·제약은 그대로이고, 각 자리는 그 자리의 [워크인시각] 기준 90분 잠금으로 모든 예약 카드에 반영된다.
   // 예전 개별 워크인 행(id "walkin_…")이 남아 있으면 시트를 열 때 함께 읽어 합쳐 보여 주고,
-  // 저장할 때 통합 행으로 옮기며 정리한다(개별 행은 퇴석 완료 처리 → 잠금·표시 중복 없음).
+  // 저장할 때 통합 행으로 옮기며 정리한다(개별 행은 퇴장 완료 처리 → 잠금·표시 중복 없음).
   const walkinBtn = document.getElementById("walkinBtn");
   const walkinBackdrop = document.getElementById("walkinBackdrop");
   const walkinCloseBtn = document.getElementById("walkinCloseBtn");
@@ -4823,16 +4928,24 @@ button.todo-tag {
     return walkinLocksAt(timeStr || nowHHMM())[seatId] || null;
   }
 
+  // 남은 자리 — 17자리(SEAT_ORDER) 중 워크인 착석(선택)도 아니고 예약 잠금도 아닌, 지금 바로 쓸 수 있는 빈 자리.
+  // 자리를 탭해서 켜고 끌 때마다 renderWalkinSeats → updateWalkinSaveState 가 다시 계산해 즉시 갱신한다.
+  function walkinRemainingSeats() {
+    const locks = walkinLocksAt(nowHHMM());
+    return SEAT_ORDER.filter(t => walkinDraftSeats.indexOf(t) < 0 && !locks[t]);
+  }
+
   function updateWalkinSaveState() {
     const added = walkinAddedSeats();
     const removed = walkinRemovedSeats();
     const dirty = added.length > 0 || removed.length > 0;
     walkinSaveBtn.disabled = !dirty;
     walkinClearBtn.disabled = walkinDraftSeats.length === 0;
-    walkinSummaryText.textContent = walkinDraftSeats.length
-      ? ("워크인 " + walkinDraftSeats.length + "자리 · " + walkinDraftSeats.join(", "))
-      : "워크인 0자리";
-    walkinSummaryText.classList.toggle("has-seats", walkinDraftSeats.length > 0);
+    const remaining = walkinRemainingSeats();
+    walkinSummaryText.textContent = remaining.length
+      ? ("남은 자리 " + remaining.length + " · " + remaining.join(", "))
+      : "남은 자리 없음";
+    walkinSummaryText.classList.toggle("has-seats", remaining.length > 0);
     const parts = [];
     if (added.length) parts.push("추가 +" + added.length);
     if (removed.length) parts.push("해제 −" + removed.length);
@@ -4913,7 +5026,7 @@ button.todo-tag {
   function toggleWalkinSeat(seatId) {
     const i = walkinDraftSeats.indexOf(seatId);
     if (i >= 0) {
-      // 착석 자리를 다시 누르면 해제(퇴석) — '저장'을 눌러야 실제로 반영된다
+      // 착석 자리를 다시 누르면 해제(퇴장) — '저장'을 눌러야 실제로 반영된다
       walkinDraftSeats = walkinDraftSeats.filter(t => t !== seatId);
       delete walkinDraftTimes[seatId];
     } else {
@@ -4982,14 +5095,14 @@ button.todo-tag {
     }
     const nowMs = Date.now();
     const stamp = nowHHMM();
-    // 1) 예전 개별 워크인 행이 남아 있으면 통합 행으로 옮기며 정리(퇴석 완료 처리 → 잠금·표시 중복 제거)
+    // 1) 예전 개별 워크인 행이 남아 있으면 통합 행으로 옮기며 정리(퇴장 완료 처리 → 잠금·표시 중복 제거)
     const legacy = all.filter(r => r && r.date === walkinDate && isWalkin(r)
       && !isWalkinBoardId(r.id) && (r.status || "confirmed") === "confirmed");
     legacy.forEach((r, i) => {
       const p = parseStaffMemo(r.staffMemo);
       saveOne(Object.assign({}, r, {
         status: "done",
-        staffMemo: composeStaffMemo(p.tables, p.text, true, stamp, p.walkinTimes),
+        staffMemo: composeStaffMemo(p.tables, p.text, true, stamp, p.walkinTimes, p.noshow),
         updatedAt: nowMs + i
       }));
     });
@@ -5921,9 +6034,11 @@ button.todo-tag {
       ? latestParsedStaff.tables
       : (isEdit ? editingAssignedTables : []);
     const nextStatus = isEdit ? formStatus : "confirmed";
-    // 퇴석 상태는 방문완료(done)인 예약에서만 유지 — 예정으로/취소로 바꾸면 태그를 떼어 잠금을 되돌린다
+    // 퇴장 상태는 방문완료(done)인 예약에서만 유지 — 예정으로/취소로 바꾸면 태그를 떼어 잠금을 되돌린다
     const keepDeparted = nextStatus === "done" && !!(latestParsedStaff && latestParsedStaff.departed);
     const departedAtForSave = keepDeparted && latestParsedStaff ? latestParsedStaff.departedAt : null;
+    // 노쇼 상태는 취소(cancelled)인 예약에서만 유지 — 예정/방문완료로 바꾸면 [노쇼] 태그를 떼어 일반 예약으로 되돌린다
+    const keepNoshow = nextStatus === "cancelled" && !!(latestParsedStaff && latestParsedStaff.noshow);
 
     const obj = {
       id: editingId || newId(),
@@ -5938,7 +6053,7 @@ button.todo-tag {
       // 통합 칸(memo) 변경은 수정 시 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다.
       // 새 예약 추가(사장님 인증 상태)는 이 칸 내용을 memo에 바로 넣습니다.
       memo: isEdit ? editingMemo : ownerText,
-      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim(), keepDeparted, departedAtForSave, latestParsedStaff ? latestParsedStaff.walkinTimes : null),
+      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim(), keepDeparted, departedAtForSave, latestParsedStaff ? latestParsedStaff.walkinTimes : null, keepNoshow),
       status: nextStatus,
       updatedAt: Date.now()
     };
