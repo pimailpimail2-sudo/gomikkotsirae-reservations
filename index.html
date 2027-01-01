@@ -2160,6 +2160,8 @@ button.todo-tag {
   forced-color-adjust: none;
 }
 .stat-walkin[hidden] { display: none; }
+.stat-walkin { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stat-walkin:active { transform: scale(.96); }
 @media (prefers-color-scheme: dark) {
   .stat-walkin {
     background: #78350F;
@@ -2176,114 +2178,201 @@ button.todo-tag {
   gap: 8px;
   margin-top: -6px;
 }
-.walkin-sheet { gap: 12px; }
-.walkin-when {
+/* ===== 워크인 통합 시트 (v=walkin2) — 하루 1행 walkin_board_YYYYMMDD · 17자리 한 화면 ===== */
+.walkin-sheet { gap: 11px; }
+.walkin-datebar {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-width: 0;
 }
 .walkin-date {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.3;
-  padding-bottom: 11px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
 }
-.walkin-when .field { flex: 0 0 148px; }
-.walkin-when input[type="time"] { padding: 10px 8px; font-size: 14px; }
-.walkin-label {
-  font-size: 12px;
+.walkin-hint {
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--quiet);
-}
-.walkin-pax-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  line-height: 1.3;
   min-width: 0;
-}
-.walkin-pax-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.walkin-pax-top input {
-  width: 76px;
-  flex: 0 0 auto;
-  min-height: 40px;
-  padding: 8px 10px;
-}
-.walkin-unit { font-size: 13px; font-weight: 600; color: var(--quiet); }
-.walkin-pax-btns {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 4px;
-}
-.walkin-pax-btn {
-  appearance: none;
-  border: 1px solid rgb(107 112 120 / .35);
-  background: var(--fill);
-  color: var(--text);
-  min-height: 38px;
-  padding: 0;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  forced-color-adjust: none;
-}
-.walkin-pax-btn:active { transform: scale(.96); }
-.walkin-pax-btn.active {
-  background: #B45309;
-  border-color: #92400E;
-  color: #FFFFFF;
-}
-@media (prefers-color-scheme: dark) {
-  .walkin-pax-btn { border-color: rgb(255 255 255 / .25); }
-  .walkin-pax-btn.active {
-    background: #FBBF24;
-    border-color: #F59E0B;
-    color: #111214;
-  }
 }
 .walkin-seatmap {
   max-width: none;
   border-top: 0;
   padding-top: 0;
-  gap: 6px;
+  gap: 8px;
 }
 .walkin-seatmap .seatmap-zones { gap: 8px; }
-.walkin-seatmap .seat-zone { gap: 4px; }
+.walkin-seatmap .seat-zone { gap: 6px; }
 .walkin-seatmap .seat-btn {
-  height: 36px;
-  font-size: 12.5px;
-  border-radius: 8px;
+  height: 46px;
+  font-size: 13.5px;
+  border-radius: 10px;
   padding: 0 2px;
 }
-.walkin-seatmap .seat-btn.is-selected,
-.walkin-seatmap .seat-btn.is-pending { padding: 0; }
+/* 빈 자리(선택 가능): 속 빈 연초록 윤곽선 */
+.walkin-seatmap .seat-btn.wk-free {
+  background: #FFFFFF;
+  border: 2px solid #86EFAC;
+  color: #166534;
+  -webkit-text-fill-color: #166534;
+  forced-color-adjust: none;
+}
+/* 워크인 착석 자리: 앰버/주황 진한 채움 + ✓ (누르면 해제) */
+.walkin-seatmap .seat-btn.wk-on {
+  background: #B45309;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  padding: 0;
+  box-shadow: 0 0 0 1px #92400E, 0 1px 2px rgb(146 64 14 / .45);
+  forced-color-adjust: none;
+}
+.walkin-seatmap .seat-btn.wk-on::before {
+  content: "✓";
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  margin-right: 1px;
+  -webkit-text-fill-color: currentColor;
+}
+.walkin-seatmap .seat-btn.is-locked { padding: 0 2px; }
 .walkin-seatmap .seat-lock-ico { font-size: 11px; top: 1px; right: 2px; }
+/* 워크인 자리이면서 다가오는 예약과 겹칠 때: 앰버 바탕 위에 작은 🔒 표시 */
+.walkin-seatmap .seat-btn .wk-ico {
+  filter: none;
+  opacity: 1;
+  font-size: 11px;
+  -webkit-text-fill-color: initial;
+}
 .walkin-seatmap .seatmap-legend { font-size: 10.5px; }
-.walkin-selected {
+.seatmap-legend-swatch.wk-free {
+  background: #FFFFFF;
+  border: 2px solid #86EFAC;
+  forced-color-adjust: none;
+}
+.seatmap-legend-swatch.wk-on {
+  width: 17px;
+  height: 13px;
+  background: #B45309;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px #92400E;
+  color: #FFFFFF;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1;
+  forced-color-adjust: none;
+}
+@media (prefers-color-scheme: dark) {
+  .walkin-seatmap .seat-btn.wk-free {
+    background: transparent;
+    border-color: #6EE7B7;
+    color: #D1FAE5;
+    -webkit-text-fill-color: #D1FAE5;
+  }
+  .walkin-seatmap .seat-btn.wk-on {
+    background: #D97706;
+    border-color: #FDE68A;
+    box-shadow: 0 0 0 1px #78350F;
+  }
+  .seatmap-legend-swatch.wk-free { background: transparent; border-color: #6EE7B7; }
+  .seatmap-legend-swatch.wk-on { background: #D97706; border-color: #FDE68A; box-shadow: 0 0 0 1px #78350F; }
+}
+.walkin-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--fill);
+  border: 1px solid rgb(107 112 120 / .22);
+}
+.walkin-summary-main {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.walkin-summary-main.has-seats { color: #92400E; }
+.walkin-delta {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--quiet);
-  min-height: 18px;
 }
-.walkin-selected.has-seats { color: var(--seat-sel); }
+.walkin-delta.is-dirty { color: #B45309; }
 @media (prefers-color-scheme: dark) {
-  .walkin-selected.has-seats { color: #5EEAD4; }
+  .walkin-summary-main.has-seats { color: #FCD34D; }
+  .walkin-delta.is-dirty { color: #FCD34D; }
 }
-#walkinSaveBtn {
-  min-height: 46px;
-  font-size: 15px;
-  font-weight: 800;
+.walkin-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
 }
+.walkin-actions .btn { min-height: 48px; font-size: 15px; }
+#walkinClearBtn { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; font-weight: 700; forced-color-adjust: none; }
+#walkinClearBtn:disabled { opacity: .45; cursor: default; }
+#walkinClearBtn:disabled:active { transform: none; }
+#walkinSaveBtn { flex: 1 1 auto; font-weight: 800; }
 #walkinSaveBtn:disabled { opacity: .45; cursor: default; }
 #walkinSaveBtn:disabled:active { transform: none; }
+/* 예약 목록 맨 위 워크인 통합 요약 한 줄 — 누르면 통합 시트가 바로 열린다 */
+.walkin-summary-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #F59E0B;
+  background: #FEF3C7;
+  color: #92400E;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  forced-color-adjust: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.walkin-summary-card:active { transform: scale(.99); }
+.walkin-summary-card .wk-card-title {
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.walkin-summary-card .wk-card-seats {
+  font-size: 13px;
+  font-weight: 700;
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.walkin-summary-card .wk-card-go {
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .walkin-summary-card { background: #78350F; border-color: #FBBF24; color: #FEF3C7; }
+}
 </style>
 </head>
 <body>
@@ -2320,7 +2409,7 @@ button.todo-tag {
           <div class="stat">
             <div class="label">네이버 / 전화</div>
             <div class="val" style="font-size:18px;margin-top:8px;"><span id="statSplit">0 / 0</span></div>
-            <div class="stat-walkin" id="statWalkin" hidden></div>
+            <div class="stat-walkin" id="statWalkin" role="button" tabindex="0" hidden></div>
           </div>
         </div>
       </div>
@@ -2545,61 +2634,34 @@ button.todo-tag {
 <div class="backdrop" id="walkinBackdrop" role="dialog" aria-modal="true" aria-labelledby="walkinTitle">
   <div class="sheet walkin-sheet">
     <div class="sheet-head">
-      <h3 id="walkinTitle">워크인 착석</h3>
+      <h3 id="walkinTitle">워크인 자리</h3>
       <button type="button" class="btn small" id="walkinCloseBtn">닫기</button>
     </div>
 
-    <div class="walkin-when">
-      <div class="walkin-date" id="walkinDateLabel">오늘</div>
-      <div class="field">
-        <label for="walkinTime">시간</label>
-        <input type="time" id="walkinTime" value="12:00">
-      </div>
+    <div class="walkin-datebar">
+      <span class="walkin-date" id="walkinDateLabel">오늘</span>
+      <span class="walkin-hint">빈자리 탭 = 착석 · 주황 자리 탭 = 해제</span>
     </div>
 
-    <div class="walkin-pax-row">
-      <div class="walkin-pax-top">
-        <label class="walkin-label" for="walkinPaxInput">인원</label>
-        <input type="number" id="walkinPaxInput" min="1" max="100" value="2" inputmode="numeric">
-        <span class="walkin-unit">명</span>
-      </div>
-      <div class="walkin-pax-btns" id="walkinPaxBtns" role="group" aria-label="인원 빠른 선택">
-        <button type="button" class="walkin-pax-btn" data-pax="1">1</button>
-        <button type="button" class="walkin-pax-btn" data-pax="2">2</button>
-        <button type="button" class="walkin-pax-btn" data-pax="3">3</button>
-        <button type="button" class="walkin-pax-btn" data-pax="4">4</button>
-        <button type="button" class="walkin-pax-btn" data-pax="5">5</button>
-        <button type="button" class="walkin-pax-btn" data-pax="6">6</button>
-        <button type="button" class="walkin-pax-btn" data-pax="7">7</button>
-        <button type="button" class="walkin-pax-btn" data-pax="8">8</button>
-      </div>
-    </div>
-
-    <div class="field">
-      <label for="walkinMemo">메모 (선택)</label>
-      <input type="text" id="walkinMemo" maxlength="80" placeholder="예: 창가, 포장 대기">
-    </div>
-
-    <div class="seatmap walkin-seatmap" id="walkinSeatMap" role="group" aria-label="워크인 자리 선택">
-      <div class="seatmap-head">
-        <div class="seatmap-head-left">
-          <span class="seatmap-title">🪑 자리 선택</span>
-          <span class="seatmap-hint">빈자리를 눌러 여러 개 선택</span>
-        </div>
-      </div>
+    <div class="seatmap walkin-seatmap" id="walkinSeatMap" role="group" aria-label="워크인 17자리 좌석 배치도">
       <div class="seatmap-zones" id="walkinSeatZones"></div>
       <div class="seatmap-legend" aria-label="자리 색 안내">
-        <span class="seatmap-legend-item"><span class="seatmap-legend-swatch" aria-hidden="true"></span>선택 가능</span>
-        <span class="seatmap-legend-item"><span class="seatmap-legend-swatch is-sel" aria-hidden="true">✓</span>선택한 자리</span>
-        <span class="seatmap-legend-item"><span class="seatmap-legend-swatch is-lock" aria-hidden="true">🔒</span>선택 불가</span>
+        <span class="seatmap-legend-item"><span class="seatmap-legend-swatch wk-free" aria-hidden="true"></span>빈 자리</span>
+        <span class="seatmap-legend-item"><span class="seatmap-legend-swatch wk-on" aria-hidden="true">✓</span>워크인 착석</span>
+        <span class="seatmap-legend-item"><span class="seatmap-legend-swatch is-lock" aria-hidden="true">🔒</span>예약 사용 중</span>
       </div>
-      <div class="walkin-selected" id="walkinSelectedText">자리를 눌러 선택하세요</div>
+    </div>
+
+    <div class="walkin-summary">
+      <div class="walkin-summary-main" id="walkinSummaryText">워크인 0자리</div>
+      <div class="walkin-delta" id="walkinDeltaText">변경 없음</div>
     </div>
 
     <div class="error-text" id="walkinErr"></div>
 
-    <div class="sheet-actions">
-      <button type="button" class="btn primary" id="walkinSaveBtn" disabled>착석 저장</button>
+    <div class="walkin-actions">
+      <button type="button" class="btn" id="walkinClearBtn">전체 비우기</button>
+      <button type="button" class="btn primary" id="walkinSaveBtn" disabled>저장</button>
     </div>
   </div>
 </div>
@@ -2680,6 +2742,7 @@ button.todo-tag {
 
   // 워크인(예약 없이 바로 앉은 손님) 판별 — DB 컬럼·source 제약을 건드리지 않도록 id 접두사 "walkin_" 로 저장하고,
   // source === "walkin" 또는 staffMemo 의 [워크인] 태그도 함께 인식한다.
+  // 통합 워크인 행 id "walkin_board_YYYYMMDD"도 "walkin_" 접두사라 함께 워크인으로 판별된다.
   function isWalkin(r) {
     if (!r) return false;
     if (String(r.source || "") === "walkin") return true;
@@ -2687,16 +2750,72 @@ button.todo-tag {
     if (/\[워크인\]/.test(String(r.staffMemo || ""))) return true;
     return false;
   }
+  function isWalkinBoardId(id) {
+    return /^walkin_board_/.test(String(id == null ? "" : id));
+  }
+  function walkinBoardId(date) {
+    return "walkin_board_" + String(date || "").replace(/-/g, "");
+  }
+  // "9:5"·"09:05" 같은 시각을 "HH:MM"으로 맞춘다(형식이 틀리면 null)
+  function normHHMM(raw) {
+    const tm = String(raw == null ? "" : raw).trim().match(/^(\d{1,2})[:.](\d{2})$/);
+    if (!tm) return null;
+    const h = Number(tm[1]);
+    const mi = Number(tm[2]);
+    if (h > 24 || mi > 59) return null;
+    return pad(h) + ":" + tm[2];
+  }
+  // "룸6=13:12,9-2=13:11" -> { "룸6": "13:12", "9-2": "13:11" }
+  function parseWalkinTimes(raw) {
+    const out = {};
+    String(raw == null ? "" : raw).split(/[,·\s]+/).forEach(pair => {
+      const m = pair.trim().match(/^(.+)=(.+)$/);
+      if (!m) return;
+      const seat = m[1].trim();
+      const tm = normHHMM(m[2]);
+      if (seat && tm && isSeatId(seat)) out[seat] = tm;
+    });
+    return out;
+  }
+  // 날짜 하나의 지금 워크인 착석 상태 — 통합 행(walkin_board_*) + 예전 개별 워크인 행(walkin_*)을 합쳐 읽는다.
+  // { seats: [유효한 자리 id…], times: { 자리: "HH:MM" }, boardRow, legacy: [개별 행…] }
+  // 완료(done)·취소(cancelled)된 워크인 행은 이미 자리가 풀렸으므로 세지 않는다.
+  function getWalkinState(all, date) {
+    const out = { seats: [], times: {}, boardRow: null, legacy: [] };
+    if (!Array.isArray(all)) return out;
+    const add = (t, tm) => {
+      if (out.seats.indexOf(t) < 0) out.seats.push(t);
+      if (tm) out.times[t] = tm;
+    };
+    const rows = all.filter(r => r && r.date === date && isWalkin(r));
+    rows.forEach(r => {
+      const st = r.status || "confirmed";
+      if (st === "cancelled" || st === "done") return;
+      const p = parseStaffMemo(r.staffMemo);
+      if (isWalkinBoardId(r.id)) out.boardRow = r;
+      else out.legacy.push(r);
+      p.tables.forEach(t => add(t, (p.walkinTimes && p.walkinTimes[t]) || r.time || ""));
+    });
+    // 통합 행의 자리별 착석 시각을 마지막에 다시 덮어쓴다(통합 행이 기준)
+    if (out.boardRow) {
+      const p = parseStaffMemo(out.boardRow.staffMemo);
+      p.tables.forEach(t => add(t, (p.walkinTimes && p.walkinTimes[t]) || out.boardRow.time || ""));
+    }
+    out.seats = SEAT_ORDER.filter(t => out.seats.indexOf(t) >= 0);
+    return out;
+  }
 
   // staffMemo -> { tables: [유효한 자리 id…], text: 접두사를 뺀 나머지 원문,
-  //               departed: 퇴석 처리 여부, departedAt: 퇴석 시각("HH:MM") 또는 null }
-  // 구조화 태그는 앞쪽에 "[자리:룸1,룸2] [퇴석:12:15] " 순서로 붙고, 직원 메모 원문(text)에는 드러나지 않는다.
+  //               departed: 퇴석 처리 여부, departedAt: 퇴석 시각("HH:MM") 또는 null,
+  //               walkinTimes: { 자리: "HH:MM" } (워크인 통합 행의 자리별 착석 시각) }
+  // 구조화 태그는 앞쪽에 "[자리:룸1,룸2] [워크인시각:룸1=13:12] [퇴석:12:15] " 순서로 붙고, 직원 메모 원문(text)에는 드러나지 않는다.
   // [퇴석] / [퇴석:HH:MM] 둘 다 읽으며, DB 컬럼 변경 없이 staffMemo 안에서 모든 기기가 그대로 동기화된다.
   function parseStaffMemo(raw) {
     let s = String(raw == null ? "" : raw);
     const found = [];
     let departed = false;
     let departedAt = null;
+    const walkinTimes = {};
     let m;
     // 앞쪽의 구조화 태그를 순서와 무관하게 떼어 낸다(옛 "[자리:..] " 형식 그대로 읽힘)
     while (true) {
@@ -2711,6 +2830,8 @@ button.todo-tag {
       }
       m = s.match(/^\[워크인\]\s*/);
       if (m) { s = s.slice(m[0].length); continue; }
+      m = s.match(/^\[워크인시각:([^\]]*)\]\s*/);
+      if (m) { Object.assign(walkinTimes, parseWalkinTimes(m[1])); s = s.slice(m[0].length); continue; }
       m = s.match(/^\[퇴석(?::([^\]]*))?\]\s*/);
       if (m) {
         departed = true;
@@ -2734,17 +2855,33 @@ button.todo-tag {
       }).trim();
     }
     if (/\[워크인\]/.test(body)) body = body.replace(/\s*\[워크인\]/g, "").trim();
-    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: body, departed: departed, departedAt: departedAt };
+    // 본문 중간에 섞여 들어온 [워크인시각:...] 태그도 시각 정보로 읽고 원문에서는 지운다
+    if (/\[워크인시각:/.test(body)) {
+      body = body.replace(/\s*\[워크인시각:([^\]]*)\]/g, (all, pairs) => {
+        Object.assign(walkinTimes, parseWalkinTimes(pairs));
+        return "";
+      }).trim();
+    }
+    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: body, departed: departed, departedAt: departedAt, walkinTimes: walkinTimes };
   }
 
   // tables: 자리 id 배열 · text: 직원 메모 원문 · departed/departedAt: 기존 퇴석 상태(호출부에서 보존)
-  function composeStaffMemo(tables, text, departed, departedAt) {
+  // walkinTimes: 워크인 통합 행의 자리별 착석 시각 { 자리: "HH:MM" } — 있으면 [워크인시각:...] 태그로 함께 저장
+  function composeStaffMemo(tables, text, departed, departedAt, walkinTimes) {
     const list = SEAT_ORDER.filter(t => (tables || []).indexOf(t) >= 0);
     let body = String(text == null ? "" : text);
     // 원문에 섞여 들어온 [퇴석] 태그는 상태 인자로만 다시 붙이도록 본문에서 지운다
     if (/\[퇴석(?::[^\]]*)?\]/.test(body)) body = body.replace(/\s*\[퇴석(?::[^\]]*)?\]/g, "").trim();
+    if (/\[워크인시각:[^\]]*\]/.test(body)) body = body.replace(/\s*\[워크인시각:[^\]]*\]/g, "").trim();
     const tags = [];
     if (list.length) tags.push("[자리:" + list.join(",") + "]");
+    if (walkinTimes && typeof walkinTimes === "object") {
+      const wt = list.map(t => {
+        const tm = normHHMM(walkinTimes[t]);
+        return tm ? t + "=" + tm : "";
+      }).filter(Boolean);
+      if (wt.length) tags.push("[워크인시각:" + wt.join(",") + "]");
+    }
     if (departed) {
       const tm = String(departedAt || "").trim().match(/^(\d{1,2}):(\d{2})$/);
       tags.push(tm && Number(tm[1]) <= 24 && Number(tm[2]) <= 59 ? "[퇴석:" + pad(Number(tm[1])) + ":" + tm[2] + "]" : "[퇴석]");
@@ -2825,6 +2962,8 @@ button.todo-tag {
     const created = Number(r.createdAt);
     if (created > 1500000000000 && created < 4100000000000) return created;
     const id = String(r.id == null ? "" : r.id);
+    // 통합 워크인 행(walkin_board_YYYYMMDD)은 정렬용 접수 시각이 없으므로 'walkin' 글자가 시각으로 읽히지 않게 먼저 걸러 낸다
+    if (isWalkinBoardId(id)) return 0;
     const nv = id.match(/^naver_(\d{6,})$/);
     if (nv) return naverNumberToArrivalTs(Number(nv[1]));
     // 워크인 id: walkin_<Date.now() base36>_<rand> → 접수 시각은 가운데 base36 타임스탬프
@@ -2875,11 +3014,24 @@ button.todo-tag {
       // 이용 완료(done)된 예약이 '퇴석' 처리됐으면 그 자리는 90분이 지나지 않아도 바로 잠금 해제한다
       if (otherStatus === "done" && parsedOther.departed) return;
       const oMin = parseTimeMinutes(other.time);
-      if (oMin === null) return;
-      if (Math.abs(oMin - curMin) >= SEAT_LOCK_MINUTES) return;
+      if (oMin === null && !Object.keys(parsedOther.walkinTimes || {}).length) return;
+      const otherIsWalkin = isWalkin(other);
       parsedOther.tables.forEach(t => {
         if (curTables.indexOf(t) >= 0) return;
-        const holder = { time: other.time, name: other.name || "예약자", pax: Number(other.pax) || 0 };
+        // 워크인 통합 행은 자리마다 착석 시각([워크인시각])이 달라 그 자리 시각 기준으로 90분을 잡는다(없으면 행 time)
+        let holderMin = oMin;
+        let holderTime = other.time;
+        const seatTime = parsedOther.walkinTimes && parsedOther.walkinTimes[t];
+        if (seatTime) {
+          const sm = parseTimeMinutes(seatTime);
+          if (sm !== null) { holderMin = sm; holderTime = seatTime; }
+        }
+        if (holderMin === null) return;
+        if (Math.abs(holderMin - curMin) >= SEAT_LOCK_MINUTES) return;
+        // 통합 워크인 행의 pax 는 '사람 수'가 아니라 자리 수라서 선점자 안내에는 인원을 붙이지 않는다
+        const holderIsBoard = isWalkinBoardId(other.id) || Object.keys(parsedOther.walkinTimes || {}).length > 0;
+        const holderPax = holderIsBoard ? 0 : (Number(other.pax) || 0);
+        const holder = { time: holderTime, name: other.name || (otherIsWalkin ? "워크인" : "예약자"), pax: holderPax };
         if (!locks[t]) locks[t] = { time: holder.time, name: holder.name, pax: holder.pax, holders: [] };
         locks[t].holders.push(holder);
       });
@@ -3019,7 +3171,7 @@ button.todo-tag {
     }
     const next = Object.assign({}, cur, {
       // 자리만 바꿀 때도 기존 퇴석 상태([퇴석])는 그대로 보존한다
-      staffMemo: composeStaffMemo(tables, parsed.text, parsed.departed, parsed.departedAt),
+      staffMemo: composeStaffMemo(tables, parsed.text, parsed.departed, parsed.departedAt, parsed.walkinTimes),
       updatedAt: Date.now()
     });
     seatDrafts.delete(key);
@@ -3048,7 +3200,7 @@ button.todo-tag {
     }
     const parsed = parseStaffMemo(cur.staffMemo);
     const patch = {
-      staffMemo: composeStaffMemo(parsed.tables, parsed.text, !!nextDeparted, nextDeparted ? nowHHMM() : null),
+      staffMemo: composeStaffMemo(parsed.tables, parsed.text, !!nextDeparted, nextDeparted ? nowHHMM() : null, parsed.walkinTimes),
       updatedAt: Date.now()
     };
     // 워크인 카드의 '퇴석 취소'는 앉아 있던 예정 상태로 1탭 원복한다
@@ -3074,7 +3226,7 @@ button.todo-tag {
     const parsed = parseStaffMemo(cur.staffMemo);
     const next = Object.assign({}, cur, {
       status: "done",
-      staffMemo: composeStaffMemo(parsed.tables, parsed.text, true, nowHHMM()),
+      staffMemo: composeStaffMemo(parsed.tables, parsed.text, true, nowHHMM(), parsed.walkinTimes),
       updatedAt: Date.now()
     });
     saveOne(next);
@@ -3537,6 +3689,7 @@ button.todo-tag {
     const map = {};
     all.forEach(r => {
       if (r.status === "cancelled") return;
+      if (isWalkin(r)) return; // 워크인은 통합 시트로 따로 관리 — 날짜 칩의 예약 팀 수에는 넣지 않는다
       map[r.date] = (map[r.date] || 0) + 1;
     });
     return map;
@@ -3983,27 +4136,33 @@ button.todo-tag {
 
     const dayAll = all.filter(r => r.date === selectedDate);
     const activeDay = dayAll.filter(r => r.status !== "cancelled");
-    const totalTeams = activeDay.length;
-    const totalPax = activeDay.reduce((s, r) => s + (Number(r.pax) || 0), 0);
-    const walkinCnt = activeDay.filter(isWalkin).length;
-    const naverCnt = activeDay.filter(r => !isWalkin(r) && r.source === "naver").length;
-    const phoneCnt = activeDay.filter(r => !isWalkin(r) && r.source === "phone").length;
+    // 워크인은 '한 화면 통합 시트'로 관리하므로 예약 팀·인원 숫자와 목록 카드에서는 빼고, 착석 자리 수로만 따로 요약한다
+    const bookDay = activeDay.filter(r => !isWalkin(r));
+    const totalTeams = bookDay.length;
+    const totalPax = bookDay.reduce((s, r) => s + (Number(r.pax) || 0), 0);
+    const walkinState = getWalkinState(all, selectedDate);
+    const naverCnt = bookDay.filter(r => r.source === "naver").length;
+    const phoneCnt = bookDay.filter(r => r.source === "phone").length;
 
     statTeams.textContent = String(totalTeams);
     statPax.textContent = String(totalPax);
     statSplit.textContent = naverCnt + " / " + phoneCnt;
-    statWalkin.textContent = "워크인 " + walkinCnt + "팀";
-    statWalkin.hidden = walkinCnt === 0;
+    statWalkin.textContent = "워크인 " + walkinState.seats.length + "자리";
+    statWalkin.title = "눌러서 워크인 자리 한 번에 수정";
+    statWalkin.hidden = walkinState.seats.length === 0;
 
     const filtered = dayAll
-      .slice()
+      .filter(r => !isWalkin(r))
       .sort(compareReservationOrder);
 
     listTitle.textContent = fmtTitle(selectedDate) + " 예약";
     listCount.textContent = filtered.length + "건";
     listEl.textContent = "";
 
-    if (filtered.length === 0) {
+    // 워크인은 여러 카드로 쪼개지 않고 맨 위 요약 한 줄로만 보여 주고, 누르면 통합 시트가 바로 열린다
+    if (walkinState.seats.length > 0) listEl.appendChild(buildWalkinSummaryCard(walkinState));
+
+    if (filtered.length === 0 && walkinState.seats.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty";
       const t = document.createElement("div");
@@ -4187,7 +4346,7 @@ button.todo-tag {
             const qp = parseStaffMemo(r.staffMemo);
             saveOne(Object.assign({}, r, {
               status: "done",
-              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null) : r.staffMemo,
+              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null, qp.walkinTimes) : r.staffMemo,
               updatedAt: Date.now()
             }));
             render();
@@ -4198,7 +4357,7 @@ button.todo-tag {
             const qp = parseStaffMemo(r.staffMemo);
             saveOne(Object.assign({}, r, {
               status: "confirmed",
-              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null) : r.staffMemo,
+              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null, qp.walkinTimes) : r.staffMemo,
               updatedAt: Date.now()
             }));
             render();
@@ -4626,68 +4785,77 @@ button.todo-tag {
     if (ev.target === sheetBackdrop) closeSheet();
   });
 
-  // ===== 워크인 착석 시트 — id "walkin_<base36>_<rand>" · DB 컬럼 변경 없음 =====
+  // ===== 워크인 통합 시트 (v=walkin2) — 하루 1행 walkin_board_YYYYMMDD · 17자리 한 화면에서 추가·해제·저장 =====
+  // 개별 워크인을 여러 행으로 쌓지 않고, 하루 하나의 통합 행에 '지금 워크인으로 앉아 있는 자리'를 모두 담는다.
+  //   staffMemo: "[자리:룸6,9-2] [워크인시각:룸6=13:12,9-2=13:11]"
+  // DB 컬럼·제약은 그대로이고, 각 자리는 그 자리의 [워크인시각] 기준 90분 잠금으로 모든 예약 카드에 반영된다.
+  // 예전 개별 워크인 행(id "walkin_…")이 남아 있으면 시트를 열 때 함께 읽어 합쳐 보여 주고,
+  // 저장할 때 통합 행으로 옮기며 정리한다(개별 행은 퇴석 완료 처리 → 잠금·표시 중복 없음).
   const walkinBtn = document.getElementById("walkinBtn");
   const walkinBackdrop = document.getElementById("walkinBackdrop");
   const walkinCloseBtn = document.getElementById("walkinCloseBtn");
   const walkinDateLabel = document.getElementById("walkinDateLabel");
-  const walkinTime = document.getElementById("walkinTime");
-  const walkinPaxInput = document.getElementById("walkinPaxInput");
-  const walkinPaxBtns = document.getElementById("walkinPaxBtns");
-  const walkinMemo = document.getElementById("walkinMemo");
   const walkinSeatZones = document.getElementById("walkinSeatZones");
-  const walkinSelectedText = document.getElementById("walkinSelectedText");
+  const walkinSummaryText = document.getElementById("walkinSummaryText");
+  const walkinDeltaText = document.getElementById("walkinDeltaText");
   const walkinErr = document.getElementById("walkinErr");
+  const walkinClearBtn = document.getElementById("walkinClearBtn");
   const walkinSaveBtn = document.getElementById("walkinSaveBtn");
-  let walkinTables = [];
 
-  function newWalkinId() {
-    return "walkin_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  let walkinDate = "";           // 시트를 연 날짜(보고 있는 selectedDate)
+  let walkinOrigSeats = [];      // 열 당시 저장돼 있던 착석 자리
+  let walkinDraftSeats = [];     // 지금 화면에서 고른 자리(저장 전)
+  let walkinDraftTimes = {};     // 자리별 착석 시각 "HH:MM" (새로 켠 자리는 누른 시각)
+
+  function walkinAddedSeats() {
+    return walkinDraftSeats.filter(t => walkinOrigSeats.indexOf(t) < 0);
   }
-
-  function getWalkinPax() {
-    const n = parseInt(walkinPaxInput.value, 10);
-    return Number.isFinite(n) ? n : 0;
+  function walkinRemovedSeats() {
+    return walkinOrigSeats.filter(t => walkinDraftSeats.indexOf(t) < 0);
   }
-
-  function syncWalkinPaxButtons() {
-    const pax = getWalkinPax();
-    Array.from(walkinPaxBtns.querySelectorAll("button")).forEach(b => {
-      const on = Number(b.dataset.pax) === pax;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+  // timeStr 시각 기준으로 '예약'이 쓰고 있어 잠긴 자리 (워크인 행은 빼고 계산 — 워크인 자리는 시트가 직접 관리)
+  function walkinLocksAt(timeStr) {
+    const cand = { id: "__walkin_board__", source: "walkin", date: walkinDate, time: timeStr || nowHHMM(), staffMemo: "" };
+    return computeSeatLocks(cand, loadAll().filter(r => !isWalkin(r)));
   }
-
-  // 워크인 후보(아직 저장 전) 기준으로 다른 예약·워크인이 90분 안에 쓰는 자리 잠금을 계산
-  function walkinLocks(timeStr) {
-    const all = loadAll();
-    const cand = { id: "__walkin_new__", source: "walkin", date: selectedDate, time: timeStr, staffMemo: "" };
-    return computeSeatLocks(cand, all);
+  // 착석해 있는 자리 하나가 그 착석 시각(timeStr)에 다가오는 예약과 겹치는지
+  function walkinSeatConflict(seatId, timeStr) {
+    return walkinLocksAt(timeStr || nowHHMM())[seatId] || null;
   }
 
   function updateWalkinSaveState() {
-    walkinSaveBtn.disabled = walkinTables.length === 0;
-    walkinSelectedText.textContent = walkinTables.length
-      ? "선택한 자리: " + walkinTables.join(", ")
-      : "자리를 눌러 선택하세요";
-    walkinSelectedText.classList.toggle("has-seats", walkinTables.length > 0);
+    const added = walkinAddedSeats();
+    const removed = walkinRemovedSeats();
+    const dirty = added.length > 0 || removed.length > 0;
+    walkinSaveBtn.disabled = !dirty;
+    walkinClearBtn.disabled = walkinDraftSeats.length === 0;
+    walkinSummaryText.textContent = walkinDraftSeats.length
+      ? ("워크인 " + walkinDraftSeats.length + "자리 · " + walkinDraftSeats.join(", "))
+      : "워크인 0자리";
+    walkinSummaryText.classList.toggle("has-seats", walkinDraftSeats.length > 0);
+    const parts = [];
+    if (added.length) parts.push("추가 +" + added.length);
+    if (removed.length) parts.push("해제 −" + removed.length);
+    walkinDeltaText.textContent = dirty ? parts.join(" · ") : "변경 없음";
+    walkinDeltaText.classList.toggle("is-dirty", dirty);
   }
 
   function renderWalkinSeats() {
-    const locks = walkinLocks(walkinTime.value);
-    walkinTables = SEAT_ORDER.filter(t => walkinTables.indexOf(t) >= 0 && !locks[t]);
+    const now = nowHHMM();
+    const freeLocks = walkinLocksAt(now);
     walkinSeatZones.textContent = "";
     SEAT_ZONES.forEach(zone => {
       const z = document.createElement("div");
       z.className = "seat-zone is-" + zone.cls;
       z.style.gridTemplateColumns = "repeat(" + zone.cols + ", minmax(0, 1fr))";
       zone.seats.forEach(seat => {
-        const sel = walkinTables.indexOf(seat.id) >= 0;
-        const lock = locks[seat.id];
+        const on = walkinDraftSeats.indexOf(seat.id) >= 0;
+        const lock = on
+          ? walkinSeatConflict(seat.id, walkinDraftTimes[seat.id] || now)
+          : freeLocks[seat.id];
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "seat-btn" + (sel ? " is-selected" : lock ? " is-locked" : "");
+        btn.className = "seat-btn" + (on ? " wk-on" + (lock ? " wk-conflict" : "") : lock ? " is-locked" : " wk-free");
         btn.dataset.seat = seat.id;
         btn.style.gridRow = String(seat.r);
         btn.style.gridColumn = seat.span ? (seat.c + " / span " + seat.span) : String(seat.c);
@@ -4695,7 +4863,24 @@ button.todo-tag {
         label.className = "seat-label";
         label.textContent = seat.id;
         btn.appendChild(label);
-        if (lock) {
+        if (on) {
+          if (lock) {
+            const ico = document.createElement("span");
+            ico.className = "seat-lock-ico wk-ico";
+            ico.textContent = "🔒";
+            ico.setAttribute("aria-hidden", "true");
+            btn.appendChild(ico);
+          }
+          btn.setAttribute("aria-pressed", "true");
+          btn.setAttribute("aria-label", seat.id + " 워크인 착석 중" + (lock ? " · " + lockHolderSummary(lock) + " 예약 겹침" : "") + " · 누르면 해제");
+          btn.title = lock
+            ? lockHolderSummary(lock) + " 예약과 겹쳐요 · 누르면 해제"
+            : "워크인 착석 중 · 누르면 해제";
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            toggleWalkinSeat(seat.id);
+          });
+        } else if (lock) {
           const ico = document.createElement("span");
           ico.className = "seat-lock-ico";
           ico.textContent = "🔒";
@@ -4706,12 +4891,13 @@ button.todo-tag {
           btn.title = lockHolderSummary(lock) + " 예약 사용 중 (90분 잠금)";
           btn.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            const latest = walkinLocks(walkinTime.value)[seat.id];
+            // 최신 예약 기준으로 다시 확인해 안내만 한다(선택·저장 없음)
+            const latest = walkinLocksAt(nowHHMM())[seat.id];
             showLockInfo(latest || lock);
           });
         } else {
-          btn.setAttribute("aria-pressed", sel ? "true" : "false");
-          btn.setAttribute("aria-label", seat.id + (sel ? " 선택됨 · 누르면 해제" : " 선택"));
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", seat.id + " 빈자리 · 누르면 워크인 착석");
           btn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             toggleWalkinSeat(seat.id);
@@ -4725,35 +4911,46 @@ button.todo-tag {
   }
 
   function toggleWalkinSeat(seatId) {
-    const locks = walkinLocks(walkinTime.value);
-    if (locks[seatId]) { showLockInfo(locks[seatId]); return; }
-    const i = walkinTables.indexOf(seatId);
-    if (i >= 0) walkinTables.splice(i, 1);
-    else walkinTables.push(seatId);
-    walkinTables = SEAT_ORDER.filter(t => walkinTables.indexOf(t) >= 0);
+    const i = walkinDraftSeats.indexOf(seatId);
+    if (i >= 0) {
+      // 착석 자리를 다시 누르면 해제(퇴석) — '저장'을 눌러야 실제로 반영된다
+      walkinDraftSeats = walkinDraftSeats.filter(t => t !== seatId);
+      delete walkinDraftTimes[seatId];
+    } else {
+      const t = nowHHMM();
+      const lock = walkinLocksAt(t)[seatId];
+      if (lock) { showLockInfo(lock); return; }
+      walkinDraftSeats.push(seatId);
+      walkinDraftTimes[seatId] = t;
+    }
+    walkinDraftSeats = SEAT_ORDER.filter(t => walkinDraftSeats.indexOf(t) >= 0);
     renderWalkinSeats();
   }
 
-  function onWalkinTimeChange() {
-    const locks = walkinLocks(walkinTime.value);
-    const dropped = walkinTables.filter(t => !!locks[t]);
-    walkinTables = walkinTables.filter(t => !locks[t]);
-    if (dropped.length) {
-      const first = locks[dropped[0]];
-      showToast("🔒 " + dropped.join(", ") + "은(는) " + first.time + " " + first.name + "님 사용 중이라 선택에서 뺐어요", true);
-    }
-    renderWalkinSeats();
+  // 전체 비우기 — 확인을 받은 뒤 화면의 착석 자리만 모두 해제한다(저장을 눌러야 실제 반영)
+  function onWalkinClearAll() {
+    if (!walkinDraftSeats.length) return;
+    askDoneConfirm(
+      "워크인 자리를 모두 비울까요?",
+      "워크인 " + walkinDraftSeats.length + "자리를 모두 해제할게요.\n‘저장’을 눌러야 실제로 반영됩니다.",
+      "전체 비우기",
+      () => {
+        walkinDraftSeats = [];
+        walkinDraftTimes = {};
+        renderWalkinSeats();
+      }
+    );
   }
 
   function openWalkinSheet() {
     stopVoice();
-    walkinTables = [];
-    walkinTime.value = nowHHMM();
-    walkinPaxInput.value = "2";
-    syncWalkinPaxButtons();
-    walkinMemo.value = "";
+    walkinDate = selectedDate;
+    const state = getWalkinState(loadAll(), walkinDate);
+    walkinOrigSeats = state.seats.slice();
+    walkinDraftSeats = state.seats.slice();
+    walkinDraftTimes = Object.assign({}, state.times);
     walkinErr.textContent = "";
-    walkinDateLabel.textContent = fmtLongDate(selectedDate);
+    walkinDateLabel.textContent = fmtLongDate(walkinDate);
     renderWalkinSeats();
     walkinBackdrop.classList.add("open");
     pushModalLayer("walkin", closeWalkinDom);
@@ -4767,50 +4964,96 @@ button.todo-tag {
 
   function saveWalkin() {
     walkinErr.textContent = "";
-    const time = String(walkinTime.value || "").trim();
-    const pax = getWalkinPax();
-    const memo = String(walkinMemo.value || "").trim();
-    if (!time || parseTimeMinutes(time) === null) {
-      walkinErr.textContent = "시간을 입력해 주세요.";
-      return;
-    }
-    if (!pax || pax < 1) {
-      walkinErr.textContent = "인원은 1명 이상 입력해 주세요.";
-      return;
-    }
-    if (!walkinTables.length) {
-      walkinErr.textContent = "자리를 1개 이상 선택해 주세요.";
-      return;
-    }
-    const locks = walkinLocks(time);
-    const blocked = walkinTables.filter(t => !!locks[t]);
+    if (!walkinDate) return;
+    const all = loadAll();
+    const seats = SEAT_ORDER.filter(t => walkinDraftSeats.indexOf(t) >= 0);
+    const times = {};
+    seats.forEach(t => { times[t] = normHHMM(walkinDraftTimes[t]) || nowHHMM(); });
+    const prevState = getWalkinState(all, walkinDate); // 저장 직전 최신 상태
+    // 저장 직전 최신 예약으로 잠금을 다시 확인 — 새로 켠 자리만 막고, 이미 착석 중이던 자리는 그대로 둔다
+    const blocked = seats.filter(t => prevState.seats.indexOf(t) < 0 && !!walkinLocksAt(times[t])[t]);
     if (blocked.length) {
-      const first = locks[blocked[0]];
-      showToast("🔒 " + blocked.join(", ") + "은(는) " + first.time + " " + first.name + "님 사용 중이라 저장할 수 없어요", true);
+      walkinDraftSeats = walkinDraftSeats.filter(t => blocked.indexOf(t) < 0);
+      blocked.forEach(t => delete walkinDraftTimes[t]);
+      const first = walkinLocksAt(times[blocked[0]])[blocked[0]] || walkinLocksAt(nowHHMM())[blocked[0]];
+      showToast("🔒 " + blocked.join(", ") + "은(는) " + (first ? first.time + " " + first.name : "다른 예약") + "님 사용 중이라 제외했어요", true);
       renderWalkinSeats();
       return;
     }
-    const tables = SEAT_ORDER.filter(t => walkinTables.indexOf(t) >= 0);
-    const obj = {
-      id: newWalkinId(),
-      // DB source 제약(phone/naver)을 건드리지 않도록 source 는 phone 유지 — 워크인 판별은 id "walkin_" 접두사
-      source: "phone",
-      date: selectedDate,
-      time: time,
-      name: "워크인",
-      pax: pax,
-      paxDetail: "",
-      seat: "",
-      phone: "",
-      memo: "",
-      staffMemo: composeStaffMemo(tables, memo, false, null),
-      status: "confirmed",
-      updatedAt: Date.now()
-    };
-    saveOne(obj);
+    const nowMs = Date.now();
+    const stamp = nowHHMM();
+    // 1) 예전 개별 워크인 행이 남아 있으면 통합 행으로 옮기며 정리(퇴석 완료 처리 → 잠금·표시 중복 제거)
+    const legacy = all.filter(r => r && r.date === walkinDate && isWalkin(r)
+      && !isWalkinBoardId(r.id) && (r.status || "confirmed") === "confirmed");
+    legacy.forEach((r, i) => {
+      const p = parseStaffMemo(r.staffMemo);
+      saveOne(Object.assign({}, r, {
+        status: "done",
+        staffMemo: composeStaffMemo(p.tables, p.text, true, stamp, p.walkinTimes),
+        updatedAt: nowMs + i
+      }));
+    });
+    // 2) 통합 행 저장 — 착석 자리가 0개면 기존 통합 행을 취소 처리해 잠금을 모두 푼다
+    const boardId = walkinBoardId(walkinDate);
+    const boardRow = all.find(r => String(r.id) === boardId) || null;
+    const writeAt = nowMs + legacy.length + 1;
+    if (seats.length > 0) {
+      const obj = Object.assign({}, boardRow || {}, {
+        id: boardId,
+        // DB source 제약(phone/naver)을 건드리지 않도록 source 는 phone 유지 — 워크인 판별은 id "walkin_" 접두사
+        source: "phone",
+        date: walkinDate,
+        time: stamp,
+        name: "워크인",
+        pax: seats.length,
+        paxDetail: "",
+        seat: "",
+        phone: "",
+        memo: "",
+        staffMemo: composeStaffMemo(seats, "", false, null, times),
+        status: "confirmed",
+        updatedAt: writeAt
+      });
+      saveOne(obj);
+    } else if (boardRow && (boardRow.status || "confirmed") !== "cancelled") {
+      saveOne(Object.assign({}, boardRow, {
+        pax: 0,
+        staffMemo: composeStaffMemo([], parseStaffMemo(boardRow.staffMemo).text, false, null, null),
+        status: "cancelled",
+        updatedAt: writeAt
+      }));
+    }
+    const added = seats.filter(t => prevState.seats.indexOf(t) < 0);
+    const removed = prevState.seats.filter(t => seats.indexOf(t) < 0);
+    const parts = [];
+    if (added.length) parts.push("추가 +" + added.length);
+    if (removed.length) parts.push("해제 −" + removed.length);
     closeWalkin();
     render();
-    showToast("워크인 착석됨 · " + tables.join("·") + "번 자리 (" + pax + "명) 90분 잠금");
+    showToast("워크인 저장됨 · " + seats.length + "자리" + (parts.length ? " (" + parts.join(" · ") + ")" : ""));
+  }
+
+  // 예약 목록 맨 위 워크인 통합 요약 한 줄 — 누르면 통합 시트가 바로 열려 전체 자리를 한 번에 수정
+  function buildWalkinSummaryCard(state) {
+    const box = document.createElement("button");
+    box.type = "button";
+    box.className = "walkin-summary-card";
+    box.id = "walkinSummaryCard";
+    box.setAttribute("aria-label", "워크인 " + state.seats.length + "자리 · 눌러서 한 번에 수정");
+    const title = document.createElement("span");
+    title.className = "wk-card-title";
+    title.textContent = "🚶 워크인 " + state.seats.length + "자리";
+    const seatsEl = document.createElement("span");
+    seatsEl.className = "wk-card-seats";
+    seatsEl.textContent = state.seats.join(", ");
+    const go = document.createElement("span");
+    go.className = "wk-card-go";
+    go.textContent = "수정 ›";
+    box.appendChild(title);
+    box.appendChild(seatsEl);
+    box.appendChild(go);
+    box.addEventListener("click", () => openWalkinSheet());
+    return box;
   }
 
   walkinBtn.addEventListener("click", openWalkinSheet);
@@ -4818,16 +5061,13 @@ button.todo-tag {
   walkinBackdrop.addEventListener("click", (ev) => {
     if (ev.target === walkinBackdrop) closeWalkin();
   });
-  walkinTime.addEventListener("input", onWalkinTimeChange);
-  walkinTime.addEventListener("change", onWalkinTimeChange);
-  walkinPaxInput.addEventListener("input", syncWalkinPaxButtons);
-  walkinPaxBtns.addEventListener("click", (ev) => {
-    const b = ev.target && typeof ev.target.closest === "function" ? ev.target.closest("button[data-pax]") : null;
-    if (!b) return;
-    walkinPaxInput.value = b.dataset.pax;
-    syncWalkinPaxButtons();
-  });
+  walkinClearBtn.addEventListener("click", onWalkinClearAll);
   walkinSaveBtn.addEventListener("click", saveWalkin);
+  // 상단 요약의 '워크인 N자리' 알약을 눌러도 통합 시트가 열린다
+  statWalkin.addEventListener("click", openWalkinSheet);
+  statWalkin.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openWalkinSheet(); }
+  });
 
   // ===== 음성 입력 (Web Speech API · ko-KR) =====
   const voiceAddBtn = document.getElementById("voiceAddBtn");
@@ -5698,7 +5938,7 @@ button.todo-tag {
       // 통합 칸(memo) 변경은 수정 시 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다.
       // 새 예약 추가(사장님 인증 상태)는 이 칸 내용을 memo에 바로 넣습니다.
       memo: isEdit ? editingMemo : ownerText,
-      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim(), keepDeparted, departedAtForSave),
+      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim(), keepDeparted, departedAtForSave, latestParsedStaff ? latestParsedStaff.walkinTimes : null),
       status: nextStatus,
       updatedAt: Date.now()
     };
