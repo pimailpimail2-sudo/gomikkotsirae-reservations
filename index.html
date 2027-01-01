@@ -1474,9 +1474,10 @@ input:focus, select:focus, textarea:focus {
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: var(--cancel); color: #FFFFFF; }
 /* '이동 ›' 가 붙은 토스트(편집 모드·워크인 시트)는 토스트 전체를 눌러 이동할 수 있다 (v=lockjump1) */
-.toast.has-action {
+.toast.has-action.show {
   pointer-events: auto;
-  cursor: pointer;
+}
+.toast.has-action {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3416,7 +3417,7 @@ button.todo-tag {
     clearTimeout(toastTimer);
     toastTimer = null;
     toastAction = null;
-    toastEl.classList.remove("show");
+    toastEl.classList.remove("show", "has-action");
   }
   function showToast(msg, isError, durationMs, action) {
     if (!toastEl) return;
@@ -3443,7 +3444,8 @@ button.todo-tag {
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-      toastEl.classList.remove("show");
+      // 숨길 때 '이동 ›' 토스트의 클릭 영역(has-action)까지 지워 화면을 가리지 않게 한다
+      toastEl.classList.remove("show", "has-action");
       toastAction = null;
     }, Number(durationMs) > 0 ? Number(durationMs) : 3400);
   }
