@@ -1103,7 +1103,9 @@ input:focus, select:focus, textarea:focus {
   color: var(--quiet);
   min-width: 0;
   flex: 1 1 auto;
-  word-break: break-word;
+  /* '룸5' 같은 자리 이름이 글자 중간에서 줄바꿈되지 않게(자리가 모자랄 때만 넘침 방지로 분리) */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .seat-summary-actions {
   display: flex;
