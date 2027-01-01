@@ -567,9 +567,20 @@ input:focus, select:focus, textarea:focus {
   }
 }
 .resv-row.is-cancel { opacity: .55; }
+/* 완료 카드는 바탕·내용을 흐리게 보이되, 퇴석·예정으로 같은 동작 버튼은 그 위(z-index:1)에 또렷하게 둔다.
+   ::before 가 카드 바탕색(var(--card))을 50%로 덮는 방식이라 기존 opacity:.5 와 같은 흐림 효과를 낸다. */
 .resv-row.is-done {
   position: relative;
+}
+.resv-row.is-done::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--card);
   opacity: .5;
+  pointer-events: none;
+  z-index: 0;
 }
 .resv-row.is-done::after {
   content: "";
@@ -653,6 +664,23 @@ input:focus, select:focus, textarea:focus {
 }
 .badge.done { background: var(--naver-bg); color: var(--done); }
 .badge.cancel { background: rgb(220 38 38 / .12); color: var(--cancel); }
+/* 퇴석됨 배지 — 완료 카드의 흐림 위에 또렷하게(라이트/다크 모두 구분되는 남보라) */
+.badge.departed {
+  position: relative;
+  z-index: 1;
+  background: #E0E7FF;
+  color: #312E81;
+  border: 1px solid #6366F1;
+  font-weight: 800;
+  forced-color-adjust: none;
+}
+@media (prefers-color-scheme: dark) {
+  .badge.departed {
+    background: #312E81;
+    color: #E0E7FF;
+    border-color: #818CF8;
+  }
+}
 
 .resv-meta {
   margin-top: 5px;
@@ -1074,7 +1102,47 @@ input:focus, select:focus, textarea:focus {
   font-weight: 700;
   color: var(--quiet);
   min-width: 0;
+  flex: 1 1 auto;
   word-break: break-word;
+}
+.seat-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+/* 완료 카드의 퇴석 버튼: 완료 카드 흐림 위에 또렷하게 보이도록 z-index:1 */
+.resv-row.is-done .seat-summary {
+  position: relative;
+  z-index: 1;
+}
+.depart-btn {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  min-height: 36px;
+  forced-color-adjust: none;
+}
+.depart-btn.is-depart {
+  background: #111827;
+  color: #FFFFFF;
+  border: 1px solid #111827;
+}
+.depart-btn.is-undepart {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--quiet);
+}
+@media (prefers-color-scheme: dark) {
+  .depart-btn.is-depart {
+    background: #F4F5F7;
+    color: #111214;
+    border-color: #F4F5F7;
+  }
+  .depart-btn.is-undepart {
+    border-color: #B6BAC4;
+  }
 }
 .seat-toggle {
   appearance: none;
@@ -2368,24 +2436,66 @@ button.todo-tag {
     return SEAT_ORDER.indexOf(id) >= 0;
   }
 
-  // staffMemo -> { tables: [유효한 자리 id…], text: 접두사를 뺀 나머지 원문 }
+  // staffMemo -> { tables: [유효한 자리 id…], text: 접두사를 뺀 나머지 원문,
+  //               departed: 퇴석 처리 여부, departedAt: 퇴석 시각("HH:MM") 또는 null }
+  // 구조화 태그는 앞쪽에 "[자리:룸1,룸2] [퇴석:12:15] " 순서로 붙고, 직원 메모 원문(text)에는 드러나지 않는다.
+  // [퇴석] / [퇴석:HH:MM] 둘 다 읽으며, DB 컬럼 변경 없이 staffMemo 안에서 모든 기기가 그대로 동기화된다.
   function parseStaffMemo(raw) {
-    const s = String(raw == null ? "" : raw);
-    const m = s.match(/^\[자리:([^\]]*)\](?: ?)([\s\S]*)$/);
-    if (!m) return { tables: [], text: s };
+    let s = String(raw == null ? "" : raw);
     const found = [];
-    m[1].split(/[,·\s]+/).forEach(x => {
-      const t = x.trim();
-      if (t && isSeatId(t) && found.indexOf(t) === -1) found.push(t);
-    });
-    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: m[2] };
+    let departed = false;
+    let departedAt = null;
+    let m;
+    // 앞쪽의 구조화 태그를 순서와 무관하게 떼어 낸다(옛 "[자리:..] " 형식 그대로 읽힘)
+    while (true) {
+      m = s.match(/^\[자리:([^\]]*)\]\s*/);
+      if (m) {
+        m[1].split(/[,·\s]+/).forEach(x => {
+          const t = x.trim();
+          if (t && isSeatId(t) && found.indexOf(t) === -1) found.push(t);
+        });
+        s = s.slice(m[0].length);
+        continue;
+      }
+      m = s.match(/^\[퇴석(?::([^\]]*))?\]\s*/);
+      if (m) {
+        departed = true;
+        const tm = String(m[1] || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (tm && Number(tm[1]) <= 24 && Number(tm[2]) <= 59) departedAt = pad(Number(tm[1])) + ":" + tm[2];
+        s = s.slice(m[0].length);
+        continue;
+      }
+      break;
+    }
+    // 본문 중간에 섞여 들어온 [퇴석] 태그도 상태로 읽고 원문에서는 지운다
+    let body = s;
+    if (/\[퇴석(?::[^\]]*)?\]/.test(body)) {
+      body = body.replace(/\s*\[퇴석(?::([^\]]*))?\]/g, (all, at) => {
+        if (!departed) {
+          departed = true;
+          const tm = String(at || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+          if (tm && Number(tm[1]) <= 24 && Number(tm[2]) <= 59) departedAt = pad(Number(tm[1])) + ":" + tm[2];
+        }
+        return "";
+      }).trim();
+    }
+    return { tables: SEAT_ORDER.filter(t => found.indexOf(t) >= 0), text: body, departed: departed, departedAt: departedAt };
   }
 
-  function composeStaffMemo(tables, text) {
+  // tables: 자리 id 배열 · text: 직원 메모 원문 · departed/departedAt: 기존 퇴석 상태(호출부에서 보존)
+  function composeStaffMemo(tables, text, departed, departedAt) {
     const list = SEAT_ORDER.filter(t => (tables || []).indexOf(t) >= 0);
-    const body = String(text == null ? "" : text);
-    if (!list.length) return body;
-    return "[자리:" + list.join(",") + "]" + (body ? " " + body : "");
+    let body = String(text == null ? "" : text);
+    // 원문에 섞여 들어온 [퇴석] 태그는 상태 인자로만 다시 붙이도록 본문에서 지운다
+    if (/\[퇴석(?::[^\]]*)?\]/.test(body)) body = body.replace(/\s*\[퇴석(?::[^\]]*)?\]/g, "").trim();
+    const tags = [];
+    if (list.length) tags.push("[자리:" + list.join(",") + "]");
+    if (departed) {
+      const tm = String(departedAt || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+      tags.push(tm && Number(tm[1]) <= 24 && Number(tm[2]) <= 59 ? "[퇴석:" + pad(Number(tm[1])) + ":" + tm[2] + "]" : "[퇴석]");
+    }
+    if (!tags.length) return body;
+    return tags.join(" ") + (body ? " " + body : "");
   }
 
   function parseTimeMinutes(value) {
@@ -2498,11 +2608,15 @@ button.todo-tag {
     all.forEach(other => {
       if (!other || String(other.id) === String(cur.id)) return;
       if (other.date !== cur.date) return;
-      if ((other.status || "confirmed") === "cancelled") return;
+      const otherStatus = other.status || "confirmed";
+      if (otherStatus === "cancelled") return;
+      const parsedOther = parseStaffMemo(other.staffMemo);
+      // 이용 완료(done)된 예약이 '퇴석' 처리됐으면 그 자리는 90분이 지나지 않아도 바로 잠금 해제한다
+      if (otherStatus === "done" && parsedOther.departed) return;
       const oMin = parseTimeMinutes(other.time);
       if (oMin === null) return;
       if (Math.abs(oMin - curMin) >= SEAT_LOCK_MINUTES) return;
-      parseStaffMemo(other.staffMemo).tables.forEach(t => {
+      parsedOther.tables.forEach(t => {
         if (curTables.indexOf(t) >= 0) return;
         const holder = { time: other.time, name: other.name || "예약자", pax: Number(other.pax) || 0 };
         if (!locks[t]) locks[t] = { time: holder.time, name: holder.name, pax: holder.pax, holders: [] };
@@ -2643,7 +2757,8 @@ button.todo-tag {
       return;
     }
     const next = Object.assign({}, cur, {
-      staffMemo: composeStaffMemo(tables, parsed.text),
+      // 자리만 바꿀 때도 기존 퇴석 상태([퇴석])는 그대로 보존한다
+      staffMemo: composeStaffMemo(tables, parsed.text, parsed.departed, parsed.departedAt),
       updatedAt: Date.now()
     });
     seatDrafts.delete(key);
@@ -2651,6 +2766,38 @@ button.todo-tag {
     saveOne(next);
     render();
     showToast("자리 저장됨 · " + (tables.length ? tables.join(", ") : "배정 없음"));
+  }
+
+  // ===== 퇴석(조기 퇴실) — staffMemo 의 "[퇴석:HH:MM]" 태그로 저장 (DB 컬럼 변경 없음) =====
+  function nowHHMM() {
+    const d = new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  // 이용 완료된 예약을 퇴석 처리(그 자리 90분 잠금 즉시 해제)하거나 1탭으로 되돌린다
+  function setDeparted(revId, nextDeparted) {
+    const all = loadAll();
+    const cur = all.find(x => String(x.id) === String(revId));
+    if (!cur) return;
+    const st = cur.status || "confirmed";
+    if (nextDeparted && st !== "done") {
+      showToast("방문완료된 예약만 퇴석 처리할 수 있어요", true);
+      return;
+    }
+    const parsed = parseStaffMemo(cur.staffMemo);
+    const next = Object.assign({}, cur, {
+      staffMemo: composeStaffMemo(parsed.tables, parsed.text, !!nextDeparted, nextDeparted ? nowHHMM() : null),
+      updatedAt: Date.now()
+    });
+    saveOne(next);
+    render();
+    if (nextDeparted) {
+      showToast(parsed.tables.length
+        ? "퇴석 처리됨 · " + parsed.tables.join("·") + "번 자리 잠금이 풀렸어요"
+        : "퇴석 처리됨 · 자리 잠금이 바로 풀렸어요");
+    } else {
+      showToast("퇴석 취소됨 · 90분 잠금이 다시 적용돼요");
+    }
   }
 
   const DATA_URL = "data/reservations.json";
@@ -3653,6 +3800,14 @@ button.todo-tag {
         topLine.appendChild(seatBadge);
       }
 
+      // 퇴석된 완료 카드: 조용한 배지(시각이 있으면 "퇴석 12:15", 없으면 "퇴석됨")
+      if (st === "done" && parsedStaff.departed) {
+        const departBadge = document.createElement("span");
+        departBadge.className = "badge departed";
+        departBadge.textContent = parsedStaff.departedAt ? ("퇴석 " + parsedStaff.departedAt) : "퇴석됨";
+        topLine.appendChild(departBadge);
+      }
+
       main.appendChild(topLine);
 
       if (r.phone) {
@@ -3726,12 +3881,24 @@ button.todo-tag {
         const desc = fmtShortDate(r.date) + " " + r.time + " · " + (r.name || "예약자") + " · " + (Number(r.pax) || 0) + "명";
         if (nextStatus === "done") {
           askDoneConfirm("완료 처리할까요?", desc + "\n방문 완료로 표시됩니다.", "완료 처리", () => {
-            saveOne(Object.assign({}, r, { status: "done", updatedAt: Date.now() }));
+            // 새로 완료 처리할 때는 옛 퇴석 태그가 남아 있지 않게 정리한다
+            const qp = parseStaffMemo(r.staffMemo);
+            saveOne(Object.assign({}, r, {
+              status: "done",
+              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null) : r.staffMemo,
+              updatedAt: Date.now()
+            }));
             render();
           });
         } else {
           askDoneConfirm("예정 상태로 되돌릴까요?", desc + "\n다시 방문 예정으로 표시됩니다.", "되돌리기", () => {
-            saveOne(Object.assign({}, r, { status: "confirmed", updatedAt: Date.now() }));
+            // 예정으로 되돌리면 퇴석 상태도 함께 풀어 90분 잠금이 다시 적용되게 한다
+            const qp = parseStaffMemo(r.staffMemo);
+            saveOne(Object.assign({}, r, {
+              status: "confirmed",
+              staffMemo: qp.departed ? composeStaffMemo(qp.tables, qp.text, false, null) : r.staffMemo,
+              updatedAt: Date.now()
+            }));
             render();
           });
         }
@@ -3758,6 +3925,26 @@ button.todo-tag {
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
         toggleBtn.className = "seat-toggle";
+        const summaryActions = document.createElement("div");
+        summaryActions.className = "seat-summary-actions";
+        // 완료(done) 카드에만: 1탭 '퇴석'(자리 잠금 즉시 해제) ↔ '퇴석 취소'(90분 잠금 복원), 직원·사장님 모두 가능
+        if (st === "done") {
+          const departBtn = document.createElement("button");
+          departBtn.type = "button";
+          departBtn.className = "seat-toggle depart-btn " + (parsedStaff.departed ? "is-undepart" : "is-depart");
+          departBtn.textContent = parsedStaff.departed ? "퇴석 취소" : "🚪 퇴석";
+          departBtn.setAttribute("aria-label", (r.name || "예약자") + (parsedStaff.departed
+            ? " 퇴석 취소 · 이 자리 90분 잠금 다시 적용"
+            : " 퇴석 처리 · 이 자리 잠금 바로 해제"));
+          departBtn.title = parsedStaff.departed
+            ? "퇴석을 취소하고 90분 잠금을 되돌립니다"
+            : "퇴석 처리하고 이 자리를 바로 다시 열어 줍니다";
+          departBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            setDeparted(r.id, !parsedStaff.departed);
+          });
+          summaryActions.appendChild(departBtn);
+        }
         const seatmap = buildSeatmapEl(r, all, parsedStaff);
         const openKey = String(r.id);
         const isOpen = () => seatOpenIds.has(openKey) || seatEditIds.has(openKey) || isSeatDirty(r);
@@ -3774,8 +3961,9 @@ button.todo-tag {
           syncToggle();
         });
         syncToggle();
+        summaryActions.appendChild(toggleBtn);
         summary.appendChild(sumText);
-        summary.appendChild(toggleBtn);
+        summary.appendChild(summaryActions);
         row.appendChild(summary);
         row.appendChild(seatmap);
       }
@@ -4965,9 +5153,14 @@ button.todo-tag {
     // 자리 배정은 수정 팝업에서 바꾸지 않으므로, 팝업을 연 뒤 다른 기기에서 바뀐 자리까지
     // 덮어쓰지 않도록 저장 직전 최신 기록의 [자리:...] 접두사를 그대로 보존합니다.
     const latestForStaffMemo = isEdit ? loadAll().find(x => String(x.id) === String(editingId)) : null;
-    const tablesForStaffMemo = latestForStaffMemo
-      ? parseStaffMemo(latestForStaffMemo.staffMemo).tables
+    const latestParsedStaff = latestForStaffMemo ? parseStaffMemo(latestForStaffMemo.staffMemo) : null;
+    const tablesForStaffMemo = latestParsedStaff
+      ? latestParsedStaff.tables
       : (isEdit ? editingAssignedTables : []);
+    const nextStatus = isEdit ? formStatus : "confirmed";
+    // 퇴석 상태는 방문완료(done)인 예약에서만 유지 — 예정으로/취소로 바꾸면 태그를 떼어 잠금을 되돌린다
+    const keepDeparted = nextStatus === "done" && !!(latestParsedStaff && latestParsedStaff.departed);
+    const departedAtForSave = keepDeparted && latestParsedStaff ? latestParsedStaff.departedAt : null;
 
     const obj = {
       id: editingId || newId(),
@@ -4982,8 +5175,8 @@ button.todo-tag {
       // 통합 칸(memo) 변경은 수정 시 사장님 RPC로만 반영하고, 일반 upsert는 기존 값을 그대로 보냅니다.
       // 새 예약 추가(사장님 인증 상태)는 이 칸 내용을 memo에 바로 넣습니다.
       memo: isEdit ? editingMemo : ownerText,
-      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim()),
-      status: isEdit ? formStatus : "confirmed",
+      staffMemo: composeStaffMemo(tablesForStaffMemo, fStaffMemo.value.trim(), keepDeparted, departedAtForSave),
+      status: nextStatus,
       updatedAt: Date.now()
     };
 
