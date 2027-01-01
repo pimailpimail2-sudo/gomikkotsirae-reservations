@@ -2376,50 +2376,6 @@ button.todo-tag {
 #walkinSaveBtn { flex: 1 1 auto; font-weight: 800; }
 #walkinSaveBtn:disabled { opacity: .45; cursor: default; }
 #walkinSaveBtn:disabled:active { transform: none; }
-/* 예약 목록 맨 위 워크인 통합 요약 한 줄 — 누르면 통합 시트가 바로 열린다 */
-.walkin-summary-card {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  margin: 0 0 8px;
-  padding: 11px 12px;
-  border-radius: 14px;
-  border: 1.5px solid #F59E0B;
-  background: #FEF3C7;
-  color: #92400E;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  forced-color-adjust: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.walkin-summary-card:active { transform: scale(.99); }
-.walkin-summary-card .wk-card-title {
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.walkin-summary-card .wk-card-seats {
-  font-size: 13px;
-  font-weight: 700;
-  flex: 1 1 auto;
-  min-width: 0;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.walkin-summary-card .wk-card-go {
-  font-size: 12.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-@media (prefers-color-scheme: dark) {
-  .walkin-summary-card { background: #78350F; border-color: #FBBF24; color: #FEF3C7; }
-}
 </style>
 </head>
 <body>
@@ -4229,10 +4185,8 @@ button.todo-tag {
     listCount.textContent = filtered.length + "건";
     listEl.textContent = "";
 
-    // 워크인은 여러 카드로 쪼개지 않고 맨 위 요약 한 줄로만 보여 주고, 누르면 통합 시트가 바로 열린다
-    if (walkinState.seats.length > 0) listEl.appendChild(buildWalkinSummaryCard(walkinState));
-
-    if (filtered.length === 0 && walkinState.seats.length === 0) {
+    // 워크인 가로 요약 막대는 뺐다(v=nobar1) — 하단 작은 '워크인' 버튼과 상단 '워크인 N자리' 알약으로만 연다
+    if (filtered.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty";
       const t = document.createElement("div");
@@ -5144,29 +5098,6 @@ button.todo-tag {
     closeWalkin();
     render();
     showToast("워크인 저장됨 · " + seats.length + "자리" + (parts.length ? " (" + parts.join(" · ") + ")" : ""));
-  }
-
-  // 예약 목록 맨 위 워크인 통합 요약 한 줄 — 누르면 통합 시트가 바로 열려 전체 자리를 한 번에 수정
-  function buildWalkinSummaryCard(state) {
-    const box = document.createElement("button");
-    box.type = "button";
-    box.className = "walkin-summary-card";
-    box.id = "walkinSummaryCard";
-    box.setAttribute("aria-label", "워크인 " + state.seats.length + "자리 · 눌러서 한 번에 수정");
-    const title = document.createElement("span");
-    title.className = "wk-card-title";
-    title.textContent = "🚶 워크인 " + state.seats.length + "자리";
-    const seatsEl = document.createElement("span");
-    seatsEl.className = "wk-card-seats";
-    seatsEl.textContent = state.seats.join(", ");
-    const go = document.createElement("span");
-    go.className = "wk-card-go";
-    go.textContent = "수정 ›";
-    box.appendChild(title);
-    box.appendChild(seatsEl);
-    box.appendChild(go);
-    box.addEventListener("click", () => openWalkinSheet());
-    return box;
   }
 
   walkinBtn.addEventListener("click", openWalkinSheet);
