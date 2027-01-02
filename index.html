@@ -2495,35 +2495,6 @@ button.todo-tag {
   .seatmap-legend-swatch.wk-free { background: transparent; border-color: #6EE7B7; }
   .seatmap-legend-swatch.wk-on { background: #D97706; border-color: #FDE68A; box-shadow: 0 0 0 1px #78350F; }
 }
-.walkin-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 9px 11px;
-  border-radius: 12px;
-  background: var(--fill);
-  border: 1px solid rgb(107 112 120 / .22);
-}
-.walkin-summary-main {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.35;
-  color: var(--text);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.walkin-summary-main.has-seats { color: #92400E; }
-.walkin-delta {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--quiet);
-}
-.walkin-delta.is-dirty { color: #B45309; }
-@media (prefers-color-scheme: dark) {
-  .walkin-summary-main.has-seats { color: #FCD34D; }
-  .walkin-delta.is-dirty { color: #FCD34D; }
-}
 .walkin-actions {
   display: flex;
   gap: 8px;
@@ -2818,11 +2789,6 @@ button.todo-tag {
         <span class="seatmap-legend-item"><span class="seatmap-legend-swatch wk-on" aria-hidden="true">✓</span>워크인 착석</span>
         <span class="seatmap-legend-item"><span class="seatmap-legend-swatch is-lock" aria-hidden="true">🔒</span>예약 사용 중</span>
       </div>
-    </div>
-
-    <div class="walkin-summary">
-      <div class="walkin-summary-main" id="walkinSummaryText">남은 자리 · …</div>
-      <div class="walkin-delta" id="walkinDeltaText">변경 없음</div>
     </div>
 
     <div class="error-text" id="walkinErr"></div>
@@ -5309,8 +5275,6 @@ button.todo-tag {
   const walkinWarnBox = document.getElementById("walkinWarnBox");
   const walkinWarnHead = document.getElementById("walkinWarnHead");
   const walkinWarnList = document.getElementById("walkinWarnList");
-  const walkinSummaryText = document.getElementById("walkinSummaryText");
-  const walkinDeltaText = document.getElementById("walkinDeltaText");
   const walkinErr = document.getElementById("walkinErr");
   const walkinClearBtn = document.getElementById("walkinClearBtn");
   const walkinSaveBtn = document.getElementById("walkinSaveBtn");
@@ -5336,29 +5300,14 @@ button.todo-tag {
     return walkinLocksAt(timeStr || nowHHMM())[seatId] || null;
   }
 
-  // 남은 자리 — 17자리(SEAT_ORDER) 중 워크인 착석(선택)도 아니고 예약 잠금도 아닌, 지금 바로 쓸 수 있는 빈 자리.
-  // 자리를 탭해서 켜고 끌 때마다 renderWalkinSeats → updateWalkinSaveState 가 다시 계산해 즉시 갱신한다.
-  function walkinRemainingSeats() {
-    const locks = walkinLocksAt(nowHHMM());
-    return SEAT_ORDER.filter(t => walkinDraftSeats.indexOf(t) < 0 && !locks[t]);
-  }
-
+  // v=walkinclean1: 시트 하단 '남은 자리 N · …' / '변경 없음' 요약 박스는 화면에서 뺐다.
+  // 저장·전체 비우기 버튼의 활성/비활성만 변경 여부로 계산한다(요약 DOM 없음).
   function updateWalkinSaveState() {
     const added = walkinAddedSeats();
     const removed = walkinRemovedSeats();
     const dirty = added.length > 0 || removed.length > 0;
     walkinSaveBtn.disabled = !dirty;
     walkinClearBtn.disabled = walkinDraftSeats.length === 0;
-    const remaining = walkinRemainingSeats();
-    walkinSummaryText.textContent = remaining.length
-      ? ("남은 자리 " + remaining.length + " · " + remaining.join(", "))
-      : "남은 자리 없음";
-    walkinSummaryText.classList.toggle("has-seats", remaining.length > 0);
-    const parts = [];
-    if (added.length) parts.push("추가 +" + added.length);
-    if (removed.length) parts.push("해제 −" + removed.length);
-    walkinDeltaText.textContent = dirty ? parts.join(" · ") : "변경 없음";
-    walkinDeltaText.classList.toggle("is-dirty", dirty);
   }
 
   // ===== 자리 미배정 예약 경고 (v=walkinwarn1) =====
