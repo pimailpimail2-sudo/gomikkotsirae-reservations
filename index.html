@@ -414,6 +414,36 @@ input:focus, select:focus, textarea:focus {
     border-color: rgb(252 211 77 / .30);
   }
 }
+/* v=roomconfirm1: 사장님 전용 '룸 확정' 버튼 — 고정 메모 입력칸(textarea) 바로 위, 항상 또렷한 빨간 버튼 */
+.room-confirm-row {
+  margin: 2px 0 2px;
+}
+.room-confirm-btn {
+  width: 100%;
+  min-height: 48px;
+  background-color: #DC2626;
+  background-image: none;
+  color: #FFFFFF;
+  border: 1px solid #B91C1C;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  forced-color-adjust: none;
+  -webkit-forced-color-adjust: none;
+  color-scheme: only light;
+  opacity: 1;
+  box-shadow: 0 2px 8px rgb(220 38 38 / .28);
+}
+.room-confirm-btn:active { background-color: #B91C1C; transform: scale(.98); }
+@media (prefers-color-scheme: dark) {
+  .room-confirm-btn {
+    background-color: #DC2626;
+    color: #FFFFFF;
+    border-color: #FCA5A5;
+    box-shadow: 0 2px 10px rgb(220 38 38 / .45);
+  }
+}
 .confirm-done-hint {
   font-size: 11px;
   line-height: 1.4;
@@ -2706,6 +2736,9 @@ button.todo-tag {
           <button type="button" class="mic-btn" data-mic="memoInput" data-mic-kind="request" aria-label="고정 메모 (네이버 요청사항) 음성 입력" title="음성 입력">🎤</button>
           <span class="lock-edit-btn unlocked" style="cursor:default;margin-left:0;">🔓 사장님 폰 인증됨</span>
         </div>
+        <div class="room-confirm-row" id="ownerRoomConfirmField" style="display:none;">
+          <button type="button" class="btn room-confirm-btn" id="ownerRoomConfirmBtn" aria-label="고정 메모 앞부분을 룸 확정으로 바꾸고 저장">룸 확정</button>
+        </div>
         <textarea id="memoInput" rows="3" placeholder="예: 룸 확정, 창가 자리 확정, 네이버 요청사항 등 (비어 있으면 카드에 표시되지 않아요)" maxlength="500"></textarea>
         <div class="memo-edit-hint">홀/룸 확정 여부와 고정 메모(네이버 요청사항)를 합친 한 칸이에요. 사장님만 고치거나 지울 수 있고, 지우기를 누르고 저장하면 카드에서 사라져요.</div>
         <div id="ownerConfirmDoneField" style="display:none;margin-top:4px;">
@@ -3971,6 +4004,8 @@ button.todo-tag {
   const ownerConfirmDoneBtn = document.getElementById("ownerConfirmDoneBtn");
   const ownerCheckUpField = document.getElementById("ownerCheckUpField");
   const ownerCheckUpBtn = document.getElementById("ownerCheckUpBtn");
+  const ownerRoomConfirmField = document.getElementById("ownerRoomConfirmField");
+  const ownerRoomConfirmBtn = document.getElementById("ownerRoomConfirmBtn");
   const ownerDeleteField = document.getElementById("ownerDeleteField");
   const deleteBtn = document.getElementById("deleteBtn");
   const deleteConfirmBox = document.getElementById("deleteConfirmBox");
@@ -4966,6 +5001,8 @@ button.todo-tag {
     dateMicBtn.style.display = ownerMic;
     ownerConfirmDoneField.style.display = "none";
     ownerCheckUpField.style.display = "none";
+    // v=roomconfirm1: 빨간 '룸 확정' 버튼은 사장님 모드의 예약 수정에서만 보인다
+    ownerRoomConfirmField.style.display = "none";
     if (!editingId) {
       // 예약 추가: 날짜는 기존처럼 입력 가능(수정 잠금은 기존 예약에만 적용).
       // '네이버 요청사항' 한 칸은 사장님만 입력할 수 있고 직원에게는 잠긴 박스로 보인다.
@@ -5005,6 +5042,7 @@ button.todo-tag {
       updateMemoClearState();
       ownerConfirmDoneField.style.display = editingNeedsFollowUp ? "block" : "none";
       ownerCheckUpField.style.display = editingNeedsFollowUp ? "none" : "block";
+      ownerRoomConfirmField.style.display = "block";
       ownerDeleteField.style.display = "block";
       deleteBtn.style.display = "inline-flex";
       resetDeleteConfirm();
@@ -5094,6 +5132,49 @@ button.todo-tag {
   }
 
   const FOLLOW_UP_DONE_RE = /확인\s*완료|통화\s*완료|연락\s*완료|전화\s*완료/;
+
+  // v=roomconfirm1: 사장님 전용 '룸 확정' 버튼 — 고정 메모 맨 앞의 룸 요청/미확정/미확인 접두사만 '룸 확정'으로 바꾼다.
+  // 뒤 구분자(: · -)와 요청 본문, (네이버 #번호) 등은 한 글자도 지우거나 바꾸지 않는다.
+  //   '룸 희망 (미확정) · 요청: 룸희망합니다 (네이버 #1457212183)' → '룸 확정 · 요청: 룸희망합니다 (네이버 #1457212183)'
+  //   '룸확정: 성인 4명…' → '룸 확정: 성인 4명…' (이미 확정이면 중복으로 붙이지 않는다)
+  //   '요청: …' / '성인 4명…' (룸 접두사 없음) → '룸 확정 · ' + 원문 그대로
+  //   빈 메모 → '룸 확정'
+  const ROOM_PENDING_STATUS = "(?:미\\s*확정|미\\s*확인|확인\\s*필요|확인\\s*요망)";
+  const ROOM_PENDING_GROUP = "(?:[（(]\\s*" + ROOM_PENDING_STATUS + "\\s*[)）]|" + ROOM_PENDING_STATUS + ")";
+  const ROOM_REQUEST_PREFIX_RE = new RegExp("^룸\\s*(?:(?:희망|요청|예약)(?=$|[\\s·:：,.\\/\\-(\\[（])(?:\\s*" + ROOM_PENDING_GROUP + ")?|" + ROOM_PENDING_GROUP + ")");
+
+  function roomConfirmedMemo(value) {
+    const raw = String(value == null ? "" : value);
+    const lead = (raw.match(/^\s+/) || [""])[0];
+    const s = raw.slice(lead.length);
+    if (!s) return "룸 확정";
+    if (/^룸\s*확정/.test(s)) return lead + s.replace(/^룸\s*확정/, "룸 확정");
+    const m = s.match(ROOM_REQUEST_PREFIX_RE);
+    if (m) return lead + "룸 확정" + s.slice(m[0].length);
+    return lead + "룸 확정 · " + s;
+  }
+
+  function applyRoomConfirmedOwnerFields() {
+    // 사장님 전용: 메모 앞부분을 '룸 확정'으로 바꾸고 곧바로 저장한다(뒷내용 보존).
+    if (!ownerUnlockedPin) { notifyOwnerOnly(); return; }
+    if (!editingId) return;
+    const before = String(memoInput.value == null ? "" : memoInput.value);
+    const next = roomConfirmedMemo(before);
+    if (next === before) {
+      showToast("이미 룸 확정으로 적혀 있어요");
+      return;
+    }
+    memoInput.value = next;
+    updateMemoClearState();
+    try { memoInput.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    const saveBtnEl = document.getElementById("saveBtn");
+    if (saveBtnEl) {
+      showToast("룸 확정으로 바꿔 저장할게요");
+      saveBtnEl.click();
+    } else {
+      showToast("룸 확정으로 바꿨어요. 저장을 누르면 반영돼요.");
+    }
+  }
 
   function applyConfirmedOwnerFields() {
     // 원문은 한 글자도 바꾸지 않고, 끝에 ' · 확인완료'만 붙인다(이미 있으면 그대로 둠).
@@ -5208,6 +5289,7 @@ button.todo-tag {
   lockedDateField.addEventListener("click", requestOwnerUnlock);
   ownerConfirmDoneBtn.addEventListener("click", applyConfirmedOwnerFields);
   ownerCheckUpBtn.addEventListener("click", applyMoveToFollowUpOwner);
+  ownerRoomConfirmBtn.addEventListener("click", applyRoomConfirmedOwnerFields);
 
   // 사장님 전용 '네이버 요청사항' 한 번에 지우기 — 입력칸만 비우고 저장 버튼으로 반영
   memoInput.addEventListener("input", updateMemoClearState);
