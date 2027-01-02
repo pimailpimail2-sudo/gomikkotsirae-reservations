@@ -5364,7 +5364,7 @@ button.todo-tag {
   // ===== 자리 미배정 예약 경고 (v=walkinwarn1) =====
   // 워크인을 앉히기 전에 '아직 자리를 정하지 않은 예정 예약'을 같은 시트에 띄워, 그 자리를 워크인이
   // 먼저 차지해 버리는 사고를 막는다. 읽기 전용 계산이며 저장·DB 쓰기는 없다.
-  //  - 오늘: 예약시각 >= 현재시각 - 90분 (막 지나갔거나 앞으로 올 예정 전부), 가까운 순 정렬
+  //  - 오늘: |예약시각 - 현재시각| <= 90분 (현재 시각 기준 앞뒤 1시간 반, 경계 ±90분 포함), 가까운 순 정렬 (v=walkin90)
   //  - 다른 날짜: 그날의 confirmed 미배정 예약 전부, 시간순
   function getUnassignedReservations(date, nowMinutes) {
     const out = [];
@@ -5380,7 +5380,7 @@ button.todo-tag {
       const t = parseTimeMinutes(r.time);
       if (isToday) {
         if (t === null) return;
-        if (t < nowMin - SEAT_LOCK_MINUTES) return; // 90분 넘게 지난 예약은 경고에서 뺀다
+        if (Math.abs(t - nowMin) > SEAT_LOCK_MINUTES) return; // 앞뒤 1시간 반(90분) 밖 예약은 경고에서 뺀다 (v=walkin90)
       }
       out.push({ r: r, t: t, isToday: isToday, nowMin: nowMin });
     });
